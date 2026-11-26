@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -73,34 +74,25 @@ func refreshAccessToken(cfg *OAuthCfg, tok *TokensFile) (string, error) {
 	return res.AccessToken, nil
 }
 
-func main() {
-	if len(os.Args) < 3 || os.Args[1] != "checar-cota" {
-		fmt.Println(`{"disponivel":false,"erro":"uso: youtube_fast checar-cota <canal>"}`)
-		os.Exit(1)
-	}
-	canal := os.Args[2]
+func checarCanal(canal string) (bool, string, string, string) {
 	credPath, tokPath := resolveCredPaths(canal)
 
 	credBytes, err := os.ReadFile(credPath)
 	if err != nil {
-		fmt.Printf(`{"disponivel":false,"erro":%q}`+"\n", err.Error())
-		os.Exit(1)
+		return false, "", "", err.Error()
 	}
 	tokBytes, err := os.ReadFile(tokPath)
 	if err != nil {
-		fmt.Printf(`{"disponivel":false,"erro":%q}`+"\n", err.Error())
-		os.Exit(1)
+		return false, "", "", err.Error()
 	}
 
 	var creds CredsFile
 	var tok TokensFile
 	if err := json.Unmarshal(credBytes, &creds); err != nil {
-		fmt.Printf(`{"disponivel":false,"erro":%q}`+"\n", err.Error())
-		os.Exit(1)
+		return false, "", "", err.Error()
 	}
 	if err := json.Unmarshal(tokBytes, &tok); err != nil {
-		fmt.Printf(`{"disponivel":false,"erro":%q}`+"\n", err.Error())
-		os.Exit(1)
+		return false, "", "", err.Error()
 	}
 
 	cfg := creds.Installed
@@ -108,8 +100,7 @@ func main() {
 		cfg = creds.Web
 	}
 	if cfg == nil {
-		fmt.Println(`{"disponivel":false,"erro":"credenciais invalidas"}`)
-		os.Exit(1)
+		return false, "", "", "credenciais invalidas"
 	}
 
 	accessToken := tok.AccessToken
@@ -125,14 +116,12 @@ func main() {
 	client := &http.Client{Timeout: 8 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		fmt.Printf(`{"disponivel":false,"erro":%q}`+"\n", err.Error())
-		os.Exit(1)
+		return false, "", "", err.Error()
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != 200 {
-		fmt.Printf(`{"disponivel":false,"status":%d,"erro":%q}`+"\n", resp.StatusCode, string(bytes.TrimSpace(body)))
-		os.Exit(1)
+		return false, "", "", fmt.Sprintf("HTTP %d: %s", resp.StatusCode, string(bytes.TrimSpace(body)))
 	}
 
 	var chRes struct {
@@ -144,9 +133,53 @@ func main() {
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(body, &chRes); err != nil || len(chRes.Items) == 0 {
-		fmt.Println(`{"disponivel":false,"erro":"canal nao encontrado"}`)
+		return false, "", "", "canal nao encontrado"
+	}
+	return true, chRes.Items[0].ID, chRes.Items[0].Snippet.Title, ""
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Println(`{"disponivel":false,"erro":"uso: youtube_fast <checar-cota <canal> | status-todos>"}`)
 		os.Exit(1)
 	}
 
-	fmt.Printf(`{"disponivel":true,"channelId":%q,"title":%q}`+"\n", chRes.Items[0].ID, chRes.Items[0].Snippet.Title)
+	if os.Args[1] == "status-todos" {
+		canais := []string{
+			"jhonatan-satiro",
+			"dossies-gta-6",
+			"inside-hidden-tech",
+			"geheime-verborgene-geschichte",
+			"constelacao-sistemica-terapia",
+		}
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		for _, c := range canais {
+			wg.Add(1)
+			go func(cid string) {
+				defer wg.Done()
+				ok, id, title, errMsg := checarCanal(cid)
+				mu.Lock()
+				defer mu.Unlock()
+				if ok {
+					fmt.Printf(`{"canal":%q,"disponivel":true,"channelId":%q,"title":%q}`+"\n", cid, id, title)
+				} else {
+					fmt.Printf(`{"canal":%q,"disponivel":false,"erro":%q}`+"\n", cid, errMsg)
+				}
+			}(c)
+		}
+		wg.Wait()
+		return
+	}
+
+	if len(os.Args) < 3 || os.Args[1] != "checar-cota" {
+		fmt.Println(`{"disponivel":false,"erro":"uso: youtube_fast checar-cota <canal>"}`)
+		os.Exit(1)
+	}
+	ok, id, title, errMsg := checarCanal(os.Args[2])
+	if !ok {
+		fmt.Printf(`{"disponivel":false,"erro":%q}`+"\n", errMsg)
+		os.Exit(1)
+	}
+	fmt.Printf(`{"disponivel":true,"channelId":%q,"title":%q}`+"\n", id, title)
 }
