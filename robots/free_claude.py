@@ -54,9 +54,9 @@ CASCATA_MODELOS: dict[str, list[str]] = {
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     ],
     "roteiro_longo": [
-        "nvidia/nemotron-3-ultra-550b-a55b",
         "nvidia/nemotron-3.5-bolt-e4b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "nvidia/nemotron-3-ultra-550b-a55b",
     ],
     "padrao": [
         "nvidia/nemotron-3.5-bolt-e4b",
@@ -363,16 +363,21 @@ def _reparar_json_incompleto(texto: str) -> dict | list | None:
 
     # Se for objeto
     if s.startswith("{"):
-        abertos_colch = s.count("[") - s.count("]")
-        if abertos_colch > 0:
-            s += "]" * abertos_colch
-        abertas_chaves = s.count("{") - s.count("}")
-        if abertas_chaves > 0:
-            s += "}" * abertas_chaves
-        try:
-            return json.loads(s)
-        except Exception:
-            pass
+        for tentativa in range(15):
+            curr = s.rstrip()
+            if curr.count('"') % 2 != 0:
+                curr += '"'
+            abertos_colch = curr.count("[") - curr.count("]")
+            abertas_chaves = curr.count("{") - curr.count("}")
+            fechado = curr + ("]" * max(0, abertos_colch)) + ("}" * max(0, abertas_chaves))
+            try:
+                return json.loads(fechado)
+            except Exception:
+                last_comma = s.rfind(",")
+                if last_comma > 0:
+                    s = s[:last_comma].rstrip()
+                else:
+                    break
 
     return None
 

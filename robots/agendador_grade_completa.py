@@ -180,25 +180,35 @@ def gerar_e_publicar_short(canal_id: str, dia_str: str, tema: str) -> bool:
     print(f"=======================================================")
     
     cmd = [
-        sys.executable, "-m", "robots.shorts_maker",
+        sys.executable, "-u", "-m", "robots.shorts_maker",
         "--term", tema,
         "--channel", canal_id,
         "--privacy", "private",
         "--publish-at", publish_at
     ]
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             cmd,
             cwd=str(ROOT_DIR),
-            timeout=420,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
             creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
+        if proc.stdout:
+            for line in proc.stdout:
+                line_str = line.strip()
+                if line_str:
+                    print(line_str, flush=True)
+        proc.wait(timeout=600)
         return proc.returncode == 0
     except subprocess.TimeoutExpired:
-        print(f"> [orquestrador] ❌ Timeout na geração para {canal_id}")
+        proc.kill()
+        print(f"> [orquestrador] ❌ Timeout na geração para {canal_id}", flush=True)
         return False
     except Exception as e:
-        print(f"> [orquestrador] ❌ Erro ao rodar shorts_maker: {e}")
+        print(f"> [orquestrador] ❌ Erro ao rodar shorts_maker: {e}", flush=True)
         return False
 
 
