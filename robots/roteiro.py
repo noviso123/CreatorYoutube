@@ -1,545 +1,966 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+"""Gerador único e direto de roteiros via Free Claude Code.
+
+Sem fallbacks, sem revisores, sem curadoria em loop, sem aprendizado.
+Uma única chamada direta ao Free Claude gera roteiro + metadados SEO + termos visuais.
 """
-Motor de Roteiro por Regras (sem IA) - Modelo "Missões" (ver docs/estilo-edu-dark.md)
+from __future__ import annotations
 
-Pega os fatos extraídos do artigo (content.json -> allExtractedSentences), classifica cada
-fato por tipo (origem, nome, conflito, marco, expansão, recorde, ciência, data, curiosidade),
-monta um arco narrativo e escreve cada cena como:  PERGUNTA -> RESPOSTA (fato) -> ANALOGIA.
-
-Também gera: gancho de dor/curiosidade, título do Quest Log por missão, legenda-título
-de até 3 palavras, emoção da cena (cor) e o resumo final com CTA.
-
-100% determinístico, offline e sem dependência de IA.
-Uso: python robots/roteiro.py   (lê e grava content.json)
-"""
-
-import hashlib
-import importlib.util
 import json
 import os
 import re
-import shutil
 import sys
-from datetime import datetime
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-CONTENT_JSON = ROOT_DIR / "content.json"
-COMENTARIO_AUTOR = ROOT_DIR / "content" / "comentario-autor.txt"
-COMENTARIO_STATUS = ROOT_DIR / "content" / "comentario-status.json"
-COMENTARIOS_USADOS = ROOT_DIR / "content" / "comentarios-usados"
-COMENTARIO_MIN_CHARS = 200
+ROBOTS_DIR = Path(__file__).resolve().parent
+CONTENT_DIR = ROOT_DIR / "content"
 
-# ------------------------------------------------------------------------------
-# 1. CLASSIFICAÇÃO DOS FATOS
-# ------------------------------------------------------------------------------
-CATEGORIAS = {
-    "origem":    r"originári|surgiu|surgem|nasceu|nascid|origem|começou|lenda|descobr|primórdios|antiguidade",
-    "nome":      r"conhecid[oa] como|recebeu o nome|significado|nome de|denominad|apelid|era chamad",
-    "conflito":  r"proibid|inimig|contrári às|resistênc|condenad|persegu|banid|guerra|conflito",
-    "marco":     r"primeir|inaugur|abert[ao] |pela primeira vez|fundad|criad[oa] em|invent",
-    # expansão = espalhar-se pelo mundo (antes "chegou/levado" pegava até bandeira vermelha de corrida)
-    "expansao":  r"espalh|difundi|dissemin|se expandiu|expansão|exportad|ganhou o mundo|internacionaliz|outros países|"
-                 r"introduzid[oa] (na|no|em)",
-    "conquista": r"\bvenceu|vitória|pódio|campeão|campeã\b|campeões|título|medalha|conquistou|troféu|bola de ouro|eleit[oa] (o|a) melhor",
-    "recorde":   r"maior|recorde|ranking|mais (negociad|comercializad|vendid|consumid)|bilhões|milhões de",
-    # ciência = conteúdo científico de fato ("classifica" pegava "classificação" de corrida/campeonato)
-    "ciencia":   r"espécie|substância|composto químico|científic|cientista|naturalista|molécul|laboratório|"
-                 r"teoria d|estudo científico|pesquisador",
-}
-# prioridade de classificação (o mais específico primeiro)
-PRIORIDADE = ["conflito", "nome", "origem", "conquista", "recorde", "ciencia", "marco", "expansao"]
-# ordem do arco narrativo (como o modelo: gancho -> contexto -> virada -> impacto -> fechamento)
-ARCO = ["origem", "nome", "conflito", "marco", "conquista", "expansao", "recorde", "ciencia"]
+if str(ROBOTS_DIR) not in sys.path:
+    sys.path.insert(0, str(ROBOTS_DIR))
 
-TITULO_QUEST = {
-    "basico": "O BÁSICO", "origem": "A ORIGEM", "nome": "O NOME SECRETO", "conflito": "A PROIBIÇÃO",
-    "marco": "O PRIMEIRO", "conquista": "A CONQUISTA", "expansao": "A EXPANSÃO", "recorde": "O RECORDE", "ciencia": "A CIÊNCIA",
-    "data": "A DATA", "curiosidade": "O DETALHE",
-}
-# títulos alternativos quando a mesma categoria aparece de novo
-TITULO_EXTRA = {"curiosidade": ["A CURIOSIDADE", "O BÔNUS", "O FATO RARO"], "recorde": ["O NÚMERO"],
-                "conquista": ["O TÍTULO", "A VITÓRIA"],
-                "origem": ["O COMEÇO"], "marco": ["O MARCO"], "expansao": ["A VIAGEM"], "data": ["A ÉPOCA"]}
-EMOCAO = {"conflito": "problema", "recorde": "conquista", "marco": "conquista", "conquista": "conquista"}
+import free_claude as FC  # type: ignore
 
-PERGUNTAS = {
-    "origem":      ["Mas afinal, de onde veio {T}?", "E onde tudo isso começou?"],
-    "nome":        ["Agora me fala: {T} sempre teve esse nome?", "E você sabe como {T} já foi chamado?"],
-    "conflito":    ["Só que nem todo mundo aceitou {T} de cara. Sabe por quê?", "E aqui vem o problema."],
-    "marco":       ["E quando foi a primeira vez que isso aconteceu?", "Agora, um marco que pouca gente conhece."],
-    "expansao":    ["Beleza, mas como {T} saiu de lá e ganhou o mundo?", "E como isso se espalhou?"],
-    "conquista":   ["E aí veio a conquista que mudou tudo.", "Agora, o resultado que colocou {T} no mapa.",
-                    "E o que veio depois disso?", "Agora vem a parte que impressiona.", "E o resultado?",
-                    "Só que a história não parou aí."],
-    "recorde":     ["E quem manda nesse jogo hoje?", "E quem está no topo dessa lista?"],
-    "recorde_num": ["Agora vem um número que impressiona.", "E olha o tamanho disso."],
-    "ciencia":     ["E o que a ciência fala sobre {T}?", "Agora a parte técnica, sem complicar."],
-    "data":        ["E quando isso aconteceu?"],
-    "curiosidade": ["E tem um detalhe que quase ninguém percebe.", "Agora uma curiosidade rápida.",
-                    "Mais uma pra sua coleção.", "E essa aqui pouca gente sabe.", "E olha o que aconteceu em seguida.",
-                    "Agora presta atenção nesse ponto.", "E aqui a história muda de rumo.", "Vamos ao próximo capítulo.",
-                    "E tem mais um detalhe importante.", "Agora vem uma parte curiosa."],
-}
-CONECTORES = ["A resposta: ", "Olha só: ", "", "Presta atenção: ", "", "Veja: "]
-# quando todas as perguntas da categoria já foram usadas
-PONTES = ["Seguindo a história.", "Próximo ponto.", "Agora o capítulo seguinte.", "E continua.", "Mais um passo nessa trajetória.",
-          "Na sequência.", "Vamos em frente.", "Agora outro ponto.", "Continuando.", "Mais um fato.",
-          "E segue a história.", "Agora repara nisso."]
-
-ANALOGIAS = {
-    "origem":      "É tipo descobrir que aquele famoso começou do zero, lá no interior.",
-    "nome":        "Imagina chegar na padaria hoje e pedir com esse nome.",
-    "conflito":    "Foi igual aquela novidade que a família inteira critica no almoço de domingo... e depois todo mundo quer.",
-    "marco":       "É como abrir a primeira loja de uma rede que depois vira febre no país inteiro.",
-    "expansao":    "Espalhou mais rápido que fofoca em grupo de família.",
-    "conquista":   "É tipo virar o jogo nos acréscimos com o estádio inteiro de pé.",
-    "recorde":     "É tipo ser o artilheiro do campeonato todo santo ano.",
-    "ciencia":     "Parece nome de remédio, mas é só o jeito científico de dar nome às coisas.",
-    "data":        "Isso foi séculos atrás, bem antes dos seus bisavós nascerem.",
-    "curiosidade": "Esse é o tipo de detalhe que você conta no churrasco e todo mundo para pra ouvir.",
+IDIOMAS_NOME = {
+    "pt": "Português do Brasil (pt-BR)",
+    "pt-br": "Português do Brasil (pt-BR)",
+    "pt-ao": "Português de Angola / Europeu (pt-AO)",
+    "pt-pt": "Português Europeu (pt-PT)",
+    "en": "English (en-US)",
+    "en-us": "American English (en-US)",
+    "en-gb": "British English (en-GB)",
+    "es": "Español (es-ES)",
+    "es-es": "Español (es-ES)",
+    "es-mx": "Español Latinoamericano (es-MX)",
+    "fr": "Français (fr-FR)",
+    "fr-fr": "Français (fr-FR)",
+    "de": "Deutsch (de-DE)",
+    "de-de": "Deutsch für Deutschland (de-DE)",
+    "de-at": "Österreichisches Deutsch / DACH (de-AT)",
+    "it": "Italiano (it-IT)",
 }
 
-CONTEXTOS_NARRATIVOS = {
-    "origem": [
-        "Esse começo modesto foi fundamental para moldar toda a base estrutural que viria a seguir.",
-        "Nos primeiros estágios, praticamente ninguém conseguia prever a proporção monumental que tudo isso alcançaria.",
-        "As raízes dessa história revelam a perseverança necessária para transformar uma ideia pioneira em realidade consolidada.",
-    ],
-    "nome": [
-        "A evolução dessa nomenclatura reflete exatamente como o público e a sociedade passaram a enxergar cada aspecto dessa trajetória.",
-        "Ao longo do tempo, esse termo se tornou uma assinatura inconfundível, reconhecida instantaneamente em diversos continentes.",
-    ],
-    "conflito": [
-        "Essa turbulência colocou à prova todas as convicções envolvidas, forçando adaptações imediatas e estratégias de sobrevivência.",
-        "Em momentos de crise extrema como esse, as decisões tomadas redefiniram completamente o equilíbrio de forças no setor.",
-        "A superação desses obstáculos serviu como combustível direto para a virada que estava prestes a acontecer.",
-    ],
-    "marco": [
-        "Esse acontecimento pioneiro quebrou todos os paradigmas vigentes e abriu caminho para uma nova era de realizações.",
-        "A partir dessa conquista expressiva, novos horizontes foram descortinados, estabelecendo um padrão que serviu de referência mundial.",
-    ],
-    "expansao": [
-        "O alcance exponencial desse movimento derrubou barreiras geográficas e culturais em ritmo acelerado.",
-        "Com uma presença cada vez mais marcante em escala global, a influência dessa trajetória passou a impactar milhões de pessoas.",
-        "Essa difusão consistente assegurou que o legado continuasse crescendo e se consolidando década após década.",
-    ],
-    "conquista": [
-        "Resultados assim não aparecem por acaso: são anos de preparação concentrados em poucos momentos decisivos.",
-        "Essa conquista mudou o patamar dessa trajetória e atraiu os olhares de quem acompanha de perto.",
-    ],
-    "recorde": [
-        "A magnitude desses números impressiona até mesmo os pesquisadores mais experientes da atualidade.",
-        "Alcançar essas marcas históricas colocou essa trajetória em uma categoria seleta que pouquíssimos conseguem atingir.",
-        "Esses resultados expressivos comprovam a excelência e o nível de dedicação investido ao longo de cada etapa.",
-    ],
-    "ciencia": [
-        "As análises técnicas e evidências documentadas confirmam com precisão cada detalhe dessa complexa dinâmica.",
-        "Compreender esses fundamentos proporciona uma visão privilegiada sobre a essência de todo esse funcionamento.",
-    ],
-    "curiosidade": [
-        "Pequenos detalhes como esse quase sempre passam despercebidos pela grande maioria das pessoas.",
-        "Esse fato singular demonstra como os bastidores costumam guardar momentos surpreendentes e fascinantes.",
-        "São essas particularidades que tornam a narrativa ainda mais rica, instigante e memorável para quem acompanha.",
-    ],
+PAISES_PERFIL = {
+    "BR": "Brasil (público brasileiro: expressões naturais do Brasil, contexto local/global, moeda R$/US$ quando aplicável, SEO YouTube Brasil)",
+    "US": "United States (US & global English audience: natural American English phrasing, US/global context, USD when relevant, high-CTR US YouTube SEO)",
+    "GB": "United Kingdom (British English audience, UK/global context, GBP/USD when relevant, UK YouTube SEO)",
+    "AT": "Österreich & DACH-Raum (österreichisches / DACH-Hochdeutsch, Fokus auf Österreich, Alpenraum & DACH-Publikum, Euro, YouTube-SEO für Österreich/DACH)",
+    "DE": "Deutschland & DACH-Raum (klares Hochdeutsch für Deutschland, Kontext Deutschland/Europa/Welt, Euro, YouTube-SEO für Deutschland)",
+    "ES": "España (español natural de España, Euro, SEO YouTube España)",
+    "MX": "México y Latinoamérica (español latinoamericano natural, SEO YouTube LatAm)",
+    "FR": "France et Francophonie (français naturel, Euro, SEO YouTube France)",
+    "PT": "Portugal (português europeu natural, Euro, SEO YouTube Portugal)",
+    "AO": "Angola / PALOP (português natural de Angola/PALOP, SEO YouTube)",
 }
 
-TEASER = {
-    "conflito": "ele já foi até proibido",
-    "nome":     "ele já teve outro nome",
-    "recorde":  "tem um recorde nessa história que impressiona",
-}
 
-# começos que dependem da frase anterior e precisam ser limpos
-LIMPA_INICIO = re.compile(
-    r"^(por esse motivo|por isso|no entanto|contudo|entretanto|além disso|dessa forma|assim|"
-    r"enquanto|neste ano|naquele ano|do total)\s*,?\s*", re.IGNORECASE)
+def _nome_idioma(lang: str) -> str:
+    k = (lang or "pt-BR").strip().lower().replace("_", "-")
+    return IDIOMAS_NOME.get(k) or IDIOMAS_NOME.get(k.split("-")[0]) or "American English (en-US)"
 
 
-def classificar(fato: str) -> str:
-    f = fato.lower()
-    for cat in PRIORIDADE:
-        if re.search(CATEGORIAS[cat], f):
-            return cat
-    if re.search(r"\b1\d{3}\b|\bséculo\b", f):
-        return "data"
-    return "curiosidade"
-
-
-def pontuar(fato: str) -> float:
-    n = len(fato)
-    s = 2.0 if 50 <= n <= 190 else (1.0 if n <= 260 else 0.2)
-    if re.search(r"\d", fato):
-        s += 0.6
-    if re.search(r"\s[A-ZÁÉÍÓÚ][a-záéíóúãõç]{3,}", fato):
-        s += 0.4
-    if re.search(r"^(ele|ela|eles|elas|seu|sua|este|esta|esse|essa)\b", fato, re.IGNORECASE):
-        s -= 1.5
-    return s
-
-
-# ------------------------------------------------------------------------------
-# 2. LINGUAGEM
-# ------------------------------------------------------------------------------
-def artigo_do_tema(term: str, primeira_frase: str = "") -> tuple[str, str, str]:
-    """Retorna (forma no texto, artigo 'o'/'a'/'' , contração 'do'/'da'/'de').
-    1º tenta pelo próprio artigo da Wikipedia ("O café é..." / "A inteligência artificial é...");
-    se a frase começa direto pelo nome ("Alberto Santos-Dumont foi..."), é nome próprio."""
-    pf = primeira_frase.strip()
-    if pf and term:
-        m = re.match(r"^(O|A|Os|As)\s+" + re.escape(term.split()[0]), pf, re.IGNORECASE)
-        if m:
-            art = m.group(1).lower()
-            base = term if term.isupper() else term.lower()
-            return base, art, {"o": "do", "a": "da", "os": "dos", "as": "das"}[art]
-        if pf.lower().startswith(term.split()[0].lower()) and term[:1].isupper():
-            return term, "", "de"
-    palavras = term.split()
-    nome_proprio = len(palavras) > 1 and all(p[:1].isupper() for p in palavras if len(p) > 2)
-    if nome_proprio:
-        return term, "", "de"
-    base = term if term.isupper() else term.lower()
-    fem = base.endswith(("a", "ção", "dade", "gem")) and not base.endswith(("ema", "ama", "oma"))
-    return base, ("a" if fem else "o"), ("da" if fem else "do")
-
-
-def limpar_fato(fato: str, term_txt: str) -> str:
-    f = re.sub(r"\[[^\[\]]{0,40}\]", "", fato.strip())       # [1], [carece de fontes?]
-    f = re.sub(r"\.\s*\?$", ".", f)                            # sobra ".?" de marcação removida
-    f = LIMPA_INICIO.sub("", f)
-    f = re.sub(r"\s+", " ", f)
-    # frases longas demais deixam a cena parada (>20 s): corta na última vírgula antes de ~170 caracteres
-    if len(f) > 200:
-        corte = f.rfind(", ", 60, 170)
-        if corte > 0:
-            f = re.sub(r"\s+(e|ou|mas|que|de|da|do|com|em)$", "", f[:corte].rstrip(" ,;"), flags=re.IGNORECASE) + "."
-    if f and f[0].islower():
-        f = f[0].upper() + f[1:]
-    return f
-
-
-# Conectivos que não podem terminar uma frase (fragmentos cortados como "...de reais; porém.")
-CONECTIVOS_FINAIS = {"porém", "contudo", "além", "mas", "e", "ou", "que", "de", "da", "do", "das", "dos", "em",
-                     "no", "na", "nos", "nas", "com", "para", "por", "como", "pelo", "pela", "sendo", "entre",
-                     "sobre", "ao", "à", "a", "o", "os", "as", "um", "uma", "se", "pois", "onde", "quando"}
-
-
-def fechar_frase(t: str) -> str:
-    """Termina a frase de forma completa: tira pontuação solta e conectivo no fim, e fecha com ponto."""
-    t = re.sub(r"\s+", " ", t).strip()
-    if not t:
-        return t
-    fim = t[-1] if t[-1] in "?!" else "."
-    partes = t.rstrip(".;:,!?… ").split()
-    while len(partes) > 3 and partes[-1].lower().strip(".,;:") in CONECTIVOS_FINAIS:
-        partes.pop()
-    return " ".join(partes) + fim
-
-
-def escolher(lista: list, semente: str):
-    h = int(hashlib.md5(semente.encode("utf-8")).hexdigest(), 16)
-    return lista[h % len(lista)]
-
-
-def legenda_titulo(keywords: list[str], fato: str) -> dict:  # noqa: C901
-    """Legenda de até 3 palavras com 1 palavra de destaque (nunca palavra vazia)."""
-    vazias = {"de", "da", "do", "das", "dos", "e", "a", "o", "na", "no", "em", "um", "uma", "que", "por", "para"}
-    base = next((k for k in keywords if 1 <= len(k.split()) <= 3), "") or " ".join(fato.split()[:3])
-    palavras = [p for p in re.sub(r"[^\w\s\-]", " ", base).split() if p][:3]
-    candidatas = [p for p in palavras if p.lower() not in vazias] or palavras
-    # prefere nome próprio (Kaffa, Arábia, Clemente); senão a palavra mais longa
-    romano = re.compile(r"^[IVXLCDM]+$")
-    proprios = [p for p in candidatas if p[:1].isupper() and len(p) > 3 and not romano.match(p)]
-    destaque = (proprios[-1] if proprios else max(candidatas, key=len)) if candidatas else ""
-    return {"texto": " ".join(palavras).upper(), "destaque": destaque.upper()}
-
-
-# ------------------------------------------------------------------------------
-# 3. MONTAGEM DO ROTEIRO
-# ------------------------------------------------------------------------------
-def montar_roteiro(content: dict, total_missoes: int = 28) -> dict:
-    term = content.get("searchTerm", "").strip()
-    primeira = (content.get("allExtractedSentences") or [""])[0]
-    T_txt, art, contr = artigo_do_tema(term, primeira)
-    T = f"{art} {T_txt}".strip()                     # "o café" / "Santos Dumont"
-    pron = "ela" if art == "a" else "ele"
-
-    min_dur = float(content.get("minDurationSec", 720.0))
-    is_shorts = (
-        content.get("format") == "shorts"
-        or "shorts" in str(content.get("tipo", "")).lower()
-        or "#shorts" in str(content.get("title", "")).lower()
-        or "#shorts" in str(content.get("searchTerm", "")).lower()
-    )
-
-    pool = [s for s in content.get("allExtractedSentences", []) if s] or \
-           [s.get("rawFact") or s.get("text", "") for s in content.get("sentences", [])]
-    fatos = [{"fato": f, "cat": classificar(f), "score": pontuar(f), "i": i} for i, f in enumerate(pool)]
-    if not fatos:
-        return content
-
-    if not is_shorts and min_dur >= 720.0:
-        # Requisito estrito do canal: vídeos de 12+ minutos (720s) com narração contínua e SILÊNCIO ZERO
-        if len(fatos) >= 28:
-            total_missoes = 28
+def _resolver_idioma_e_pais(lang: str = "") -> tuple[str, str, str]:
+    """Retorna (codigo_lang, idioma_nome, perfil_pais) seguindo fielmente a configuração do canal ativo."""
+    ch = _obter_canal_ativo_cfg()
+    cod = str(lang or ch.get("idioma") or os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").strip()
+    pais = str(ch.get("pais") or ch.get("regiao") or os.environ.get("VIDEO_MAKER_PAIS") or os.environ.get("VIDEO_MAKER_GEO") or "").strip().upper()
+    if not pais:
+        if "-" in cod:
+            pais = cod.split("-")[-1].upper()
         else:
-            total_missoes = max(16, len(fatos))
-
-    if is_shorts or min_dur < 720.0:
-        total_missoes = min(total_missoes, 7)          # vídeo curto: no máximo 7 missões, 1 fato por missão
-
-    usados: set[int] = set()
-
-    def pegar(cat: str | None):
-        cand = [x for x in fatos if x["i"] not in usados and (cat is None or x["cat"] == cat)]
-        if not cand:
-            return None
-        melhor = max(cand, key=lambda x: (x["score"], -x["i"]))
-        usados.add(melhor["i"])
-        return melhor
-
-    # Missão 1 = o básico (primeira frase/definição do artigo)
-    plano = [dict(fatos[0], cat="basico")]
-    usados.add(fatos[0]["i"])
-    for cat in ARCO:
-        if len(plano) >= total_missoes:
-            break
-        f = pegar(cat)
-        if f:
-            plano.append(f)
-    while len(plano) < total_missoes:
-        f = pegar(None)
-        if not f:
-            break
-        plano.append(f)
-    # mantém a ordem do arco (origem antes de expansão etc.), básico sempre primeiro
-    # ordem do ARTIGO (a Wikipédia já conta em ordem cronológica/lógica): antes o arco por categoria
-    # misturava 2026 antes de 2021 e quebrava a história. Básico sempre primeiro.
-    plano = [plano[0]] + sorted(plano[1:], key=lambda x: x["i"])
-
-    cats_presentes = {p["cat"] for p in plano}
-    teaser = next((TEASER[c] for c in ("conflito", "nome", "recorde") if c in cats_presentes),
-                  "essa história é bem mais louca do que parece")
-    n = len(plano)
-
-    # Calibra palavras por missão para garantir fala ininterrupta de 12+ minutos (~1750 palavras sem silêncio)
-    target_words_per_scene = max(62, int(1750 / n)) if (not is_shorts and min_dur >= 720.0) else 40
-
-    analogias_usadas: set[str] = set()
-    perguntas_usadas: set[str] = set()
-    contextos_usados: set[str] = set()
-    antigas = {i: s for i, s in enumerate(content.get("sentences", []))}
-    novas = []
-    repeticao: dict[str, int] = {}
-    for idx, item in enumerate(plano):
-        cat = item["cat"]
-        vez = repeticao.get(cat, 0)
-        repeticao[cat] = vez + 1
-        fato = limpar_fato(item["fato"], T_txt)
-        semente = f"{term}-{idx}"
-        if idx == 0:
-            # GANCHO: curiosidade concreta + promessa + 1ª missão, sem "fala galera"
-            pergunta_viral = os.environ.get("VIRAL_PERGUNTA", "").strip()
-            manchete = os.environ.get("VIRAL_MANCHETE", "").strip()
-            if pergunta_viral:
-                # Gancho de assunto viral: a pergunta do momento + o motivo (notícia) + promessa das missões
-                contexto = f" A notícia do momento: {manchete.rstrip('.')}." if manchete else ""
-                texto = (f"{pergunta_viral}{contexto} Fica comigo: são {n} missões pra você entender {T} de verdade. "
-                         f"Missão um, o básico: {fato}")
-            else:
-                eh_pessoa = bool(re.search(r"\b(nasceu|nascid[oa]|é um|é uma|foi um|foi uma)\b", primeira[:300])) and not art
-                teaser_txt = teaser.replace('ele ', pron + ' ', 1)
-                if eh_pessoa:
-                    abertura = f"Você sabe quem é {T_txt} de verdade? Aposto que ninguém te contou que {teaser_txt}. "
-                else:
-                    variantes_gancho = [
-                        f"Você já ouviu falar {contr} {T_txt} a vida inteira. Mas aposto que ninguém te contou que {teaser_txt}. ",
-                        f"Você sabe de onde vem {T}? Tem um detalhe dessa história que quase ninguém conta: {teaser_txt}. ",
-                    ]
-                    abertura = escolher(variantes_gancho, semente + "-gancho")
-                texto = (abertura +
-                         f"São {n} missões pra você entender {T} de verdade. Missão um, o básico: {fato}")
-        else:
-            # Se tiver termos de polêmica/crítica, ajusta para tom de conflito/desafio
-            if re.search(r"crítica|crítico|pior|polêmica|oposição|resistência", fato, re.IGNORECASE):
-                cat = "conflito"
-            chave = "recorde_num" if cat == "recorde" and re.search(r"\b\d+\b", fato) else cat
-            opcoes = PERGUNTAS.get(chave, PERGUNTAS["curiosidade"])
-            # 1ª vez: escolha pela semente; repetições: próxima opção da lista (nunca repete a pergunta)
-            base_i = opcoes.index(escolher(opcoes, f"{term}-{chave}"))
-            pergunta = ""
-            for k in range(len(opcoes)):                    # nunca repete a mesma pergunta no vídeo
-                cand = opcoes[(base_i + vez + k) % len(opcoes)].format(T=T)
-                if cand not in perguntas_usadas:
-                    pergunta = cand
-                    break
-            if not pergunta:                               # acabaram as perguntas: ponte neutra, sem repetir
-                pergunta = next((pt for pt in PONTES if pt not in perguntas_usadas), "")
-            if pergunta:
-                perguntas_usadas.add(pergunta)
-            conector = escolher(CONECTORES, semente + "c")
-            texto = f"{pergunta} {conector}{fato}"
-
-            # Para documentários longos (>= 12 minutos), aprofunda com fatos complementares para eliminar o silêncio
-            if not is_shorts and min_dur >= 720.0:
-                while len(texto.split()) < target_words_per_scene:
-                    extra = pegar(cat) or pegar("curiosidade") or pegar("data")
-                    if not extra:
-                        break
-                    fato_extra = limpar_fato(extra["fato"], T_txt)
-                    if fato_extra and len(fato_extra) > 20 and len(fato_extra.split()) >= 6 and fato_extra not in texto:
-                        conectores_narrativos = [
-                            "Além disso,",
-                            "Outro ponto crucial registrado na história é que",
-                            "Vale destacar também que",
-                            "Paralelamente a esses acontecimentos,",
-                            "Os registros da época revelam que",
-                        ]
-                        c_narr = escolher(conectores_narrativos, f"{semente}-extra-{len(texto)}")
-                        primeira_pal = fato_extra.split()[0] if fato_extra.split() else ""
-                        nome_proprio = primeira_pal.strip(",.") in term.split() or \
-                            re.match(r"^[A-ZÁÉÍÓÚ][a-záéíóúãõç]+\s+[A-ZÁÉÍÓÚ]", fato_extra) or \
-                            primeira_pal.strip(",.").lower() not in {"a", "o", "as", "os", "um", "uma", "em", "no", "na",
-                                                                      "ao", "após", "durante", "com", "este", "esta",
-                                                                      "seu", "sua", "depois", "antes", "naquele"}
-                        if c_narr.endswith(("que", ",")) and fato_extra[:1].isupper() and not nome_proprio:
-                            fato_extra = fato_extra[0].lower() + fato_extra[1:]   # "revelam que a avaliação..."
-                        texto += f" {c_narr} {fato_extra}"
-
-                doc_pool = CONTEXTOS_NARRATIVOS.get(cat, CONTEXTOS_NARRATIVOS["curiosidade"])
-                ini_ctx = int(hashlib.md5(f"{semente}-ctx".encode("utf-8")).hexdigest(), 16) % len(doc_pool)
-                doc_step = 0
-                while len(texto.split()) < target_words_per_scene and doc_step < len(doc_pool):
-                    frase_doc = doc_pool[(ini_ctx + doc_step) % len(doc_pool)]
-                    doc_step += 1
-                    if frase_doc not in texto and frase_doc not in contextos_usados:
-                        texto += " " + frase_doc
-                        contextos_usados.add(frase_doc)
-
-            # vídeo curto: 1 fato por missão (sem "E mais do que isso:" juntando fatos de assuntos diferentes)
-
-            # analogia a cada ~2 missões (o modelo usa 1 a cada 20-30 s), sem repetir
-            if idx % 2 == 1 and cat in ANALOGIAS and cat not in analogias_usadas:
-                texto += " " + ANALOGIAS[cat]
-                analogias_usadas.add(cat)
-
-        # CTA estratégico no MEIO do vídeo para converter espectadores engajados em inscritos e likes
-        if idx == n // 2:
-            texto += (
-                " E se você está curtindo desvendar esses segredos, já deixa o seu like "
-                "e se inscreve no canal pra desbloquear as próximas missões!"
-            )
-        # CTA de fechamento na ÚLTIMA missão com recapitulação + Like + Inscrição + Comentário
-        if idx == n - 1:
-            resumo = ", ".join(s_["questShortTitle"][3:].lower() for s_ in novas[1:])
-            resumo = (resumo + ", " if resumo else "") + "e " + (TITULO_EXTRA.get(cat, [TITULO_QUEST.get(cat, "O DETALHE")])[(vez - 1) % len(TITULO_EXTRA.get(cat, ["x"]))] if vez > 0 and cat in TITULO_EXTRA else TITULO_QUEST.get(cat, "O DETALHE")).lower()
-            texto += (
-                f" Recapitulando as missões: {resumo}. Se esse vídeo agregou valor pra você, "
-                f"deixa o seu like, se inscreve aqui no canal e conta nos comentários: quantas dessas você já sabia?"
-            )
-
-        titulo = TITULO_QUEST.get(cat, "O DETALHE")
-        if vez > 0 and cat in TITULO_EXTRA:
-            titulo = TITULO_EXTRA[cat][(vez - 1) % len(TITULO_EXTRA[cat])]
-        anterior = antigas.get(idx, {})
-        novas.append({
-            **{k: v for k, v in anterior.items() if k in ("images", "imageAttribution", "googleSearchQuery")},
-            "text": fechar_frase(texto),
-            "rawFact": item["fato"],
-            "factCategory": cat,
-            "chapterTitle": f"MISSÃO {idx + 1:02d} • {titulo}",
-            "questShortTitle": f"{idx + 1:02d} {titulo}",
-            "questXp": 100 + 50 * idx,
-            "emotion": EMOCAO.get(cat, "neutro"),
-            "cameraMove": ["zoom_in", "pan_right", "zoom_out", "pan_left"][idx % 4],
-            "keywords": [],
-        })
-
-    content["sentences"] = novas
-    content["questLog"] = [s["questShortTitle"] for s in novas]
-    content["scriptEngine"] = "roteiro.py (regras, sem IA)"
-    # "A história de" + "café" -> "A história do"
-    pref = content.get("prefix", "")
-    if re.search(r"\bde$", pref) and contr != "de":
-        content["prefix"] = re.sub(r"\bde$", contr, pref)
-    return content
+            pais = {"pt": "BR", "en": "US", "de": "DE", "es": "ES", "fr": "FR"}.get(cod.lower(), "US")
+    perfil_pais = PAISES_PERFIL.get(pais, f"{pais} (público nativo de {pais} no idioma {_nome_idioma(cod)})")
+    return cod, _nome_idioma(cod), perfil_pais
 
 
-def aplicar_comentario_autor(content: dict) -> dict:
-    """Insere o comentário próprio do autor no início do roteiro.
-
-    O comentário é exigido pela publicação (robots/youtube.js). Ele é arquivado em
-    content/comentarios-usados/ depois de usado (não é apagado), para não repetir
-    no próximo vídeo sem novo texto. O resultado vai para content/comentario-status.json.
-    """
-    texto = COMENTARIO_AUTOR.read_text(encoding="utf-8").strip() if COMENTARIO_AUTOR.exists() else ""
-    usado = len(texto) >= COMENTARIO_MIN_CHARS and bool(content.get("sentences"))
-    if usado:
-        s0 = content["sentences"][0]
-        s0["text"] = f"{texto} {s0['text']}"
-        COMENTARIOS_USADOS.mkdir(parents=True, exist_ok=True)
-        destino = COMENTARIOS_USADOS / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}.txt"
-        shutil.move(str(COMENTARIO_AUTOR), str(destino))
-        print(f"> [roteiro] Comentário do autor aplicado ({len(texto)} caracteres). Arquivo arquivado em {destino.name}.")
-    else:
-        print(f"> [roteiro] AVISO: sem comentário próprio do autor. Escreva content/comentario-autor.txt "
-              f"(mín. {COMENTARIO_MIN_CHARS} caracteres). A publicação ficará bloqueada sem ele.")
-    COMENTARIO_STATUS.write_text(
-        json.dumps({"usado": usado, "caracteres": len(texto), "gerado_em": datetime.now().isoformat(timespec="seconds")},
-                   ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    return content
-
-
-def _carregar_free_engine():
-    spec = importlib.util.spec_from_file_location("free_engine", Path(__file__).with_name("free_engine.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def main():
+def _obter_canal_ativo_cfg() -> dict:
+    cid = os.environ.get("VIDEO_MAKER_CHANNEL", "").strip()
     try:
-        sys.stdout.reconfigure(encoding="utf-8")
+        import canais as _CN  # type: ignore
+        return _CN.obter_canal(cid or None) or {}
+    except Exception:
+        return {}
+
+
+def _obter_nicho_canal() -> str:
+    ch = _obter_canal_ativo_cfg()
+    n = str(ch.get("nicho") or ch.get("slogan") or "").strip()
+    foco = [str(f).strip() for f in (ch.get("temas_foco") or []) if str(f).strip()][:3]
+    tom = str(ch.get("tom_roteiro") or "").strip()
+    base = n or "Tecnologia, Curiosidades Reais e Fatos em Alta"
+    partes = [base]
+    if foco:
+        partes.append("Pilares: " + "; ".join(foco))
+    if tom:
+        partes.append(f"Tom: {tom}")
+    cid_cur = str(ch.get("id") or os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip().lower()
+    if cid_cur == "dossies-gta-6" or "dossies-gta" in cid_cur:
+        partes.append(
+            "REGRA ISOLADA GTA 6: Foco 100% EXCLUSIVO em GTA 6 (Grand Theft Auto VI, Vice City, Leonida, Lucia & Jason, RAGE 9) — "
+            "NUNCA confunda ou cite cenas como se fossem de GTA 5; narração carismática de gamer-investigador com ritmo imersivo. "
+            "REGRA ABSOLUTA DOS PRIMEIROS 2 SEGUNDOS: O Bloco 1 DEVE disparar um choque imediato de curiosidade no segundo zero "
+            "(ex: 'A Rockstar escondeu um segredo bizarro nesse detalhe...', 'Você notou o que confirmaram nesse veículo?'). "
+            "PROIBIDO começar com introduções calmas, saudações ou frases descritivas normais. "
+            "loops abertos de retenção a cada 20s e CTA natural para comentários e inscritos."
+        )
+    elif cid_cur == "geheime-verborgene-geschichte" or "geheime" in cid_cur:
+        partes.append(
+            "REGRA GEHEIME GESCHICHTE (Österreich / DACH): Documentário investigativo de alta tensão sobre mistérios, "
+            "bunkers militares, Segunda Guerra, Guerra Fria e segredos nos Alpes. Tom misterioso, imersivo e factual. "
+            "O gancho inicial deve começar com uma pergunta intrigante ou revelação chocante sobre segredos guardados há décadas "
+            "(ex: 'Was die Alpen seit 80 Jahren verheimlichen...', 'Das verbotene Netzwerk unter Wien...'). "
+            "NUNCA usar analogias modernas de negócios, cripto ou carros esportivos. Foco 100% em história, arquivo e mistério."
+        )
+    elif cid_cur == "constelacao-sistemica-terapia" or "constelacao" in cid_cur:
+        partes.append(
+            "REGRA CONSTELAÇÃO & TERAPIA: Linguagem acolhedora, humana e profunda sobre padrões familiares, lealdades invisíveis "
+            "e superação de nós emocionais. O gancho inicial (0-3s) DEVE trazer um conflito emocional ou polêmica real e tangível "
+            "(ex: 'Por que certas dores da sua família parecem se repetir em você?', 'A verdade sobre o CFP nos tribunais...'). "
+            "EVITAR explicações teóricas densas aos 15s — mantenha exemplos práticos do cotidiano familiar para não perder retenção."
+        )
+    elif cid_cur == "inside-hidden-tech" or "inside" in cid_cur:
+        partes.append(
+            "REGRA INSIDE HIDDEN TECH: Fast-paced Silicon Valley & Global AI intelligence. Focus on breakthrough AI models, "
+            "chip wars (Nvidia, TSMC), confidential corporate battles and tech dominance. "
+            "Hook must be sharp and competitive in the first 2 seconds (e.g., 'Did this open weight model just destroy GPT-4?')."
+        )
+    return " | ".join(partes)
+
+
+def _montar_seo_final(titulo: str, descricao: str, tags: list[str], eh_short: bool = False) -> tuple[str, str, list[str]]:
+    """Aplica SEO do canal ativo (tags fixas, hashtags, rodapé/parceria, limite de 500 chars nas tags)."""
+    ch = _obter_canal_ativo_cfg()
+    titulo_ok = re.sub(r"\s*#[^\s#]+", "", str(titulo or "")).replace("#", "")
+    titulo_ok = re.sub(r"\s{2,}", " ", titulo_ok).strip()[:95]
+    desc_ok = str(descricao or "").strip()
+
+    # Tags do roteiro + tags fixas do canal respeitando teto de 500 chars do YouTube
+    seo_v = ch.get("seo_padrao_videos") or {}
+    pad_pub = ch.get("padrao_publicacao") or {}
+    tags_fixas = list(seo_v.get("tags_fixas_sempre") or pad_pub.get("tags_fixas_sempre") or [])
+    if eh_short:
+        tags_fixas += list(seo_v.get("tags_base_shorts") or [])
+    else:
+        tags_fixas += list(seo_v.get("tags_base_longo") or [])
+    kw_canal = [k.strip() for k in str(ch.get("palavras_chave_canal") or "").split(",") if k.strip()]
+
+    tags_finais: list[str] = []
+    vistas: set[str] = set()
+    total_chars = 0
+    for t in (list(tags or []) + tags_fixas + kw_canal[:8]):
+        t_clean = str(t or "").strip().lstrip("#")
+        if not t_clean or t_clean.lower() in vistas:
+            continue
+        if total_chars + len(t_clean) + 1 > 480:
+            break
+        vistas.add(t_clean.lower())
+        tags_finais.append(t_clean)
+        total_chars += len(t_clean) + 1
+
+    # Rodapé SEO / parcerias / hashtags do canal no idioma do canal
+    lang_base = str(ch.get("idioma") or os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").split("-")[0].lower()
+    contato_lbl_map = {
+        "pt": "Contato / Parcerias",
+        "en": "Business & Partnerships",
+        "de": "Kooperationen & Kontakt",
+        "es": "Contacto / Colaboraciones",
+        "fr": "Contact / Partenariats",
+    }
+    contato_lbl = contato_lbl_map.get(lang_base, contato_lbl_map["en"])
+    rodape = str(pad_pub.get("rodape_padrao_descricao") or "").strip()
+    email = str(ch.get("email_parceria") or "").strip()
+    if rodape and rodape[:30] not in desc_ok:
+        desc_ok = f"{desc_ok}\n\n{rodape}".strip()
+    elif email and email not in desc_ok:
+        desc_ok = f"{desc_ok}\n\n📩 {contato_lbl}: {email}".strip()
+
+    # Aviso de transparência de conteúdo sintético/IA conforme políticas do YouTube (no idioma do canal)
+    aviso_ia_map = {
+        "pt": "Transparência: conteúdo produzido com apoio de Inteligência Artificial (roteiro, narração neural e recursos visuais).",
+        "en": "Disclosure: this video uses AI-assisted production (script, neural voiceover, and visual elements).",
+        "de": "Hinweis: Dieses Video wurde mit KI-Unterstützung erstellt (Skript, neuronale Stimme und visuelle Elemente).",
+        "es": "Transparencia: contenido producido con apoyo de Inteligencia Artificial (guion, narración neural y recursos visuales).",
+        "fr": "Transparence : contenu produit avec l'aide de l'Intelligence Artificielle (script, voix neurale et éléments visuels).",
+    }
+    aviso_ia = aviso_ia_map.get(lang_base, aviso_ia_map["en"])
+    if not eh_short and aviso_ia[:18].lower() not in desc_ok.lower():
+        desc_ok = f"{desc_ok}\n\n{aviso_ia}".strip()
+
+    if eh_short:
+        hs_fixas = list(seo_v.get("hashtags_fixas_shorts") or ["#Shorts"])
+    else:
+        hs_fixas = list(seo_v.get("hashtags_fixas_longo") or [])
+    hs_faltando = [h for h in hs_fixas if h.lower() not in desc_ok.lower()]
+    if hs_faltando:
+        desc_ok = f"{desc_ok}\n{' '.join(hs_faltando)}".strip()
+
+    return titulo_ok, desc_ok, tags_finais
+
+
+def _dividir_texto_manual(texto: str, max_palavras: int = 28) -> list[str]:
+    """Divide um roteiro manual fornecido pelo usuário em blocos sem alterar suas palavras."""
+    linhas = [ln.strip() for ln in str(texto or "").splitlines() if ln.strip()]
+    blocos: list[str] = []
+    for ln in linhas:
+        frases = [f.strip() for f in re.split(r"(?<=[.!?…])\s+", ln) if f.strip()]
+        atual: list[str] = []
+        palavras = 0
+        for fr in frases:
+            n = len(fr.split())
+            if atual and palavras + n > max_palavras:
+                blocos.append(" ".join(atual))
+                atual = [fr]
+                palavras = n
+            else:
+                atual.append(fr)
+                palavras += n
+        if atual:
+            blocos.append(" ".join(atual))
+    return blocos
+
+
+_RE_SUB_CTA_UNI = re.compile(r"\b(inscrev|inscrit|subscribe|suscr|abonn)\w*", re.I)
+_RE_PLEONASMO_SUB = re.compile(r"\bse\s+inscrev([aeo])-se\b", re.I)
+
+
+def _limpar_clausula_inscricao(texto: str) -> str:
+    """Remove apenas frases/cláusulas de inscrição de um trecho mantendo o restante intacto."""
+    frases = [f.strip() for f in re.split(r"(?<=[.!?])\s+", str(texto or "").strip()) if f.strip()]
+    mantidas: list[str] = []
+    for fr in frases:
+        if not _RE_SUB_CTA_UNI.search(fr):
+            mantidas.append(fr)
+            continue
+        # Remove somente a sub-cláusula ligada à inscrição caso a frase tenha conteúdo informativo antes
+        limpa = re.sub(
+            r"(?:,\s*|\s+(?:e|and|und|y|et)\s+)?\b(?:j[áa]\s+)?(?:se\s+)?(?:inscrev|subscribe|abonn|suscr)\w*[^.!?,;]*",
+            "",
+            fr,
+            flags=re.I,
+        ).strip(" ,;:-")
+        if limpa and len(limpa.split()) >= 3:
+            if fr[-1] in ".!?" and limpa[-1] not in ".!?":
+                limpa += fr[-1]
+            mantidas.append(limpa)
+    return " ".join(mantidas).strip()
+
+
+def _normalizar_cta_inscricao_unico(
+    itens: list[dict],
+    chave_texto: str,
+    indice_estrategico: int,
+    cta_padrao: str,
+) -> None:
+    """
+    Corrige pleonasmos ('se inscreva-se' -> 'se inscreva') e garante EXATAMENTE 1 chamada
+    estratégica de inscrição em todo o roteiro (no índice mais próximo do ponto ideal).
+    """
+    if not itens:
+        return
+    for it in itens:
+        txt = str(it.get(chave_texto) or "")
+        if txt:
+            txt = _RE_PLEONASMO_SUB.sub(r"se inscrev\1", txt)
+            it[chave_texto] = txt
+
+    idx_est = max(0, min(len(itens) - 1, int(indice_estrategico)))
+    idxs_sub = [i for i, it in enumerate(itens) if _RE_SUB_CTA_UNI.search(str(it.get(chave_texto) or ""))]
+
+    if not idxs_sub:
+        txt_est = str(itens[idx_est].get(chave_texto) or "").strip()
+        if txt_est and txt_est[-1] not in ".!?":
+            txt_est += "."
+        itens[idx_est][chave_texto] = f"{txt_est} {cta_padrao}".strip() if txt_est else cta_padrao
+        return
+
+    if len(idxs_sub) == 1:
+        return
+
+    manter_idx = min(idxs_sub, key=lambda i: (abs(i - idx_est), i))
+    for i in idxs_sub:
+        if i == manter_idx:
+            continue
+        orig = str(itens[i].get(chave_texto) or "").strip()
+        limpo = _limpar_clausula_inscricao(orig)
+        if limpo:
+            itens[i][chave_texto] = limpo
+
+
+WPS_CALIBRADO_POR_IDIOMA: dict[str, float] = {
+    "pt-br|+5%": 3.25,
+    "pt-br|-6%": 3.00,
+    "en-us|+5%": 3.25,
+    "de-at|+5%": 3.05,
+    "de-de|+5%": 3.05,
+    "pt-br|+0%": 3.10,
+    "en-us|+0%": 3.10,
+    "de-at|+0%": 2.90,
+}
+
+_STOPWORDS_VISUAL = {
+    "como", "para", "sobre", "com", "sem", "uma", "uns", "umas", "pelo", "pela", "pelos", "pelas",
+    "dos", "das", "nos", "nas", "que", "por", "mais", "menos", "muito", "muita", "quando", "onde",
+    "porque", "entao", "agora", "aqui", "voce", "voces", "seu", "sua", "seus", "suas", "isso", "isto",
+    "the", "and", "for", "with", "without", "from", "that", "this", "these", "those", "your", "you",
+    "into", "about", "what", "when", "where", "why", "how", "more", "most", "every", "just", "only",
+    "und", "oder", "für", "mit", "ohne", "über", "unter", "durch", "nicht", "noch", "auch", "aber",
+    "eine", "einen", "einem", "einer", "der", "die", "das", "dem", "den", "des", "sich", "wenn", "weil",
+}
+
+
+def estimar_duracao_palavras(texto: str, lang: str = "pt-BR", rate: str = "") -> float:
+    """Estima a duração falada em segundos com base nas medições calibradas por idioma e velocidade."""
+    palavras = len(str(texto or "").split())
+    if palavras <= 0:
+        return 0.0
+    lang_norm = str(lang or "pt-BR").strip().lower()
+    rate_norm = str(rate or os.environ.get("VIDEO_MAKER_RATE") or "+5%").strip().lower()
+    chave = f"{lang_norm}|{rate_norm}"
+    wps = WPS_CALIBRADO_POR_IDIOMA.get(chave)
+    if not wps:
+        base_lang = lang_norm.split("-")[0]
+        base_wps = 2.95 if base_lang == "de" else 3.12
+        try:
+            pct = float(rate_norm.replace("%", "").replace("+", ""))
+        except Exception:
+            pct = 0.0
+        wps = max(2.2, base_wps * (1.0 + pct / 100.0))
+    return round(palavras / wps, 1)
+
+
+def _montar_visual_query_bloco(texto_bloco: str, termo: str) -> str:
+    """Gera query visual distinta por bloco combinando o tema base com palavras-chave concretas da fala."""
+    base_palavras = [w for w in re.findall(r"[A-Za-zÀ-ÿ0-9]+", str(termo or "")) if len(w) >= 3][:3]
+    cand = [
+        w for w in re.findall(r"[A-Za-zÀ-ÿ0-9]+", str(texto_bloco or ""))
+        if len(w) >= 5 and w.lower() not in _STOPWORDS_VISUAL and w.lower() not in {b.lower() for b in base_palavras}
+    ]
+    extras = cand[:2]
+    combinado = " ".join(base_palavras + extras).strip()
+    return combinado or str(termo or "").strip()
+
+
+def gerar_roteiro_short(
+    termo: str,
+    lang: str = "",
+    nicho: str = "",
+    parte: int = 0,
+    total_partes: int = 0,
+    text_file: str = "",
+    descricao_extra: str = "",
+) -> dict:
+    """Gera roteiro completo de Short (85-120s) em uma única chamada ao Free Claude."""
+    lang_cod, idioma_nome, perfil_pais = _resolver_idioma_e_pais(lang)
+    if os.environ.get("VIDEO_MAKER_TEMA_LIVRE") == "1":
+        nicho_ok = "Tema Geral / Público Amplo (NÃO force metáforas do nicho de tecnologia/IA se o assunto for de outra área; use linguagem popular e direta)"
+    else:
+        nicho_ok = (nicho or "").strip() or _obter_nicho_canal()
+
+    # Fidelidade 100% a roteiro manual do usuário
+    if text_file and Path(text_file).exists():
+        raw_user = Path(text_file).read_text(encoding="utf-8", errors="replace").strip()
+        if raw_user:
+            _rate_cfg = str((_obter_canal_ativo_cfg().get("rate") or os.environ.get("VIDEO_MAKER_RATE") or "+5%"))
+            _dur_est = estimar_duracao_palavras(raw_user, lang=lang_cod, rate=_rate_cfg)
+            if _dur_est < 75.0 or _dur_est > 120.0:
+                print(
+                    f"> [roteiro] ⚠️ AVISO DE DURAÇÃO (Short {lang_cod} {_rate_cfg}): "
+                    f"{len(raw_user.split())} palavras estimam ~{_dur_est:.1f}s (fora da janela alvo 75s–120s).",
+                    flush=True,
+                )
+            falas = _dividir_texto_manual(raw_user, max_palavras=24)
+            blocos = [
+                {
+                    "texto": f,
+                    "busca_visual": _montar_visual_query_bloco(f, termo),
+                    "titulo_card": termo[:40],
+                }
+                for f in falas
+            ]
+            return {
+                "tema": termo,
+                "titulo": termo[:95],
+                "descricao": descricao_extra or termo,
+                "tags": [termo, "shorts"],
+                "headline_thumb": termo.upper()[:38],
+                "comentario_fixado": "",
+                "blocos": blocos,
+                "manual": True,
+            }
+
+    parte_info = ""
+    if parte > 0 and total_partes > 1:
+        parte_info = (
+            f"\nEste Short é a PARTE {parte} de {total_partes} de uma série sobre o mesmo tema. "
+            "Foque em um ângulo/capítulo distinto correspondente a esta parte."
+        )
+
+    extra_info = f"\nContexto adicional do usuário: {descricao_extra.strip()}" if descricao_extra.strip() else ""
+    _seo_cfg = (_obter_canal_ativo_cfg().get("seo_padrao_videos") or {})
+    _seo_prompt_bloco = ""
+    if _seo_cfg.get("diretriz_titulo") or _seo_cfg.get("diretriz_descricao"):
+        _seo_prompt_bloco = (
+            f"\nDiretriz SEO de Título do canal: {_seo_cfg.get('diretriz_titulo', '')}"
+            f"\nDiretriz SEO de Descrição do canal: {_seo_cfg.get('diretriz_descricao', '')}"
+        )
+
+    system = (
+        "Você é um roteirista sênior de YouTube Shorts especializado em localização cultural e retenção. "
+        f"Escreva 100% EXCLUSIVAMENTE em {idioma_nome}, otimizado para o público e mercado de {perfil_pais}. "
+        "NUNCA misture palavras em português ou em outro idioma nos textos falados, título, descrição, tags, headline ou titulo_card (exceto 'busca_visual' que é em inglês para busca de fotos). "
+        "PROIBIDO usar estrangeirismos ou termos em inglês no meio de outro idioma (ex.: em português NUNCA use 'setting', 'bug', 'loop', 'hardware', 'debugar', 'mindset', 'insight' — use sempre palavras 100% do idioma pedido, como 'ambiente', 'falha', 'ciclo', 'estrutura'). "
+        "Responda EXCLUSIVAMENTE com um objeto JSON válido, sem markdown, sem texto extra e SEM aspas duplas dentro dos valores (use aspas simples se precisar citar algo)."
+    )
+    prompt = f"""Crie um roteiro completo para YouTube Short com duração FIXA de aproximadamente 50 a 58 segundos (MÁXIMO ABSOLUTO de 60 segundos — cerca de 110 a 130 palavras no total) sobre:
+Tema: "{termo}"
+Nicho do canal: "{nicho_ok}"
+Idioma ÚNICO E OBRIGATÓRIO de TODO o conteúdo (fala, título, descrição, tags, headline, comentário e titulo_card): {idioma_nome}
+País / Mercado-alvo e otimização cultural: {perfil_pais}{_seo_prompt_bloco}{parte_info}{extra_info}
+
+Regras diretas:
+1. Duração FIXA de ~50-58s (MÁXIMO ABSOLUTO 60s): gere entre 7 e 8 blocos de narração, ~13 a 16 palavras por bloco, totalizando entre 110 e 130 palavras no máximo (NUNCA passe de 135 palavras, para a fala sair natural e sem pressa dentro de 60 segundos).
+2. Bloco 1 (0–2s — GANCHO DE DISSONÂNCIA COGNITIVA & DOPAMINA IMEDIATA): deve ter EXATAMENTE 1 frase curta e explosiva de 6 a 11 palavras (máx. 2 segundos de fala!) que dispara DIRETO um erro de predição no cérebro (quebra de crença, pergunta impossível de ignorar ou contraste chocante, ex.: "Os NPCs de GTA 6 vão lembrar do seu rosto?"). PROIBIDO começar com contexto, introdução ou clichês como "Você sabia que", "Recentemente", "Hoje vamos ver", "No novo jogo", "Olá" ou explicações lentas — vá direto para a tensão no segundo zero! Use na 'busca_visual' do Bloco 1 a cena exata de maior impacto visual prometida.
+3. Meio (Arquitetura Subliminar de Dopamina em Razão Variável, Validação Emocional & Efeito Zeigarnik): explicação clara, acolhedora, humana e magnética (até uma pessoa leiga de 12 anos precisa entender de primeira e se sentir inteligente e compreendida, liberando dopamina + ocitocina de conexão). A cada 2 blocos (~10 a 14s), aplique um ciclo subliminar de neuro-retenção em 3 tempos: (A) valide uma sensação íntima do espectador ("Se você já sentiu que algo não batia nessa história, você estava certo..."); (B) plante uma micro-semente subliminar do próximo segredo antes de fechar o atual ("...mas o que descobriram logo depois mudou a regra do jogo:"); (C) entregue na frase seguinte uma recompensa sensorial concreta e visualizável (um número exato, detalhe físico ou bastidor inédito). NUNCA repita a mesma ideia em dois blocos seguidos. Troque palavras abstratas ou poéticas soltas ("sistema", "estrutura", "coletivo", "lealdade invisível") por termos sensoriais e concretos do dia a dia ("sua casa", "seus pais", "a rotina da família", "repetir o mesmo papel").
+4. Bloco 5 ou Penúltimo Bloco (GATILHO PSICOLÓGICO ÚNICO DE COMENTÁRIO & INSCRIÇÃO NATURAL SEM PARECER FIM): após entregar a revelação principal, lance uma pergunta polarizadora de identidade na fala que obrigue o espectador a se posicionar nos comentários enquanto o vídeo continua rolando e faça o convite de inscrição APENAS 1 ÚNICA VEZ em todo o roteiro (ex.: "Mas me diz nos comentários, você teria coragem de confiar nisso ou acha que foram longe demais? E já se inscreve aqui para ver o que vem a seguir"). NUNCA repita pedido de inscrição em mais de um bloco nem coloque no último bloco! Isso induz a pessoa a abrir os comentários enquanto o áudio faz o loop no fundo, multiplicando a retenção!
+5. Último Bloco (LOOP INFINITO 100% INVISÍVEL — EMENDA GRAMATICAL METADE-A-METADE COM O BLOCO 1): PROIBIDO parecer que o vídeo está terminando! NUNCA termine o último bloco com "Inscreva-se", "Obrigado", "Até o próximo vídeo" ou conclusão fechada. O último bloco DEVE revelar um detalhe chocante de última hora e terminar no meio de uma frase conectiva aberta (ex.: "...e quando você junta essa peça com o que vazou no início, percebe na hora que", "...e o motivo real de esconderem isso a sete chaves é exatamente porque") cuja continuação gramatical direta seja a PRIMEIRA PALAVRA do Bloco 1! Use na 'busca_visual' e no 'titulo_card' do último bloco os MESMOS do Bloco 1 para que o cérebro não perceba a virada e assista de novo automaticamente!
+6. Para cada bloco, forneça "busca_visual" com 2 a 5 palavras em inglês bem específicas SEMPRE incluindo o nome principal/marca/entidade do tema (ex.: para GTA, use "GTA 6 trailer city", "Grand Theft Auto gameplay" — NUNCA use buscas genéricas como "person playing game" ou "city street").
+7. Escreva datas, anos e versões em algarismos normais no padrão de {idioma_nome} (ex.: 2022, GPT-3.5) — NUNCA escreva anos por extenso. Sem emojis, sem marcações de cena, sem URLs na fala. Use pontuação natural de fala (vírgulas e pontos em frases curtas) para o narrador respirar com entonação humana.
+
+Retorne EXATAMENTE este JSON:
+{{
+  "titulo": "Título forte e clicável de SEO com 45 a 75 caracteres EXCLUSIVAMENTE em {idioma_nome} otimizado para o público do país-alvo (SEM hashtags no título)",
+  "descricao": "Descrição SEO completa para YouTube EXCLUSIVAMENTE em {idioma_nome} com: (1) 2 linhas iniciais fortes contendo as palavras-chave principais no idioma {idioma_nome}; (2) resumo objetivo do que o espectador descobre; (3) uma pergunta curta para gerar comentários; (4) linha final com 3 a 5 hashtags curtas e relevantes no idioma {idioma_nome} + #Shorts",
+  "tags": ["10 a 12 tags naturais de alta busca no YouTube no idioma {idioma_nome} e mercado-alvo, sem repetir o título inteiro"],
+  "headline_thumb": "2 A 4 PALAVRAS GIGANTES DE CHOQUE/CURIOSIDADE EM {idioma_nome} (MÁXIMO 22 CARACTERES NO TOTAL, EX.: 'SEGREDO REVELADO', 'NÃO ERA PRA VAZAR', 'O ERRO OCULTO') PARA LEITURA INSTANTÂNEA EM CELULAR",
+  "comentario_fixado": "Pergunta polarizadora binária de resposta rápida (1 vs 2 ou A vs B) EXCLUSIVAMENTE em {idioma_nome} (ex.: 'Você confia nisso ou acha que passaram do limite? Comenta 1 = Sim ou 2 = Não')",
+  "blocos": [
+    {{
+      "texto": "Fala natural para narração TTS EXCLUSIVAMENTE em {idioma_nome}.",
+      "busca_visual": "specific english visual query",
+      "titulo_card": "Rótulo curto de 2-4 palavras EXCLUSIVAMENTE em {idioma_nome}"
+    }}
+  ]
+}}"""
+    try:
+        try:
+            from robots.psicologia_avancada import construir_diretiva_psicologia_roteiro as _dir_ps_sh
+        except ImportError:
+            from psicologia_avancada import construir_diretiva_psicologia_roteiro as _dir_ps_sh  # type: ignore
+        prompt += _dir_ps_sh("short")
     except Exception:
         pass
-    content = json.loads(CONTENT_JSON.read_text(encoding="utf-8"))
-    if not str(content.get("lang", "pt")).startswith("pt"):
-        print("> [roteiro] Idioma não-PT: mantendo roteiro original.")
-        return
-    min_dur = float(content.get("minDurationSec", 720.0))
-    is_shorts = (
-        content.get("format") == "shorts"
-        or "shorts" in str(content.get("tipo", "")).lower()
-        or "#shorts" in str(content.get("title", "")).lower()
-        or "#shorts" in str(content.get("searchTerm", "")).lower()
+
+    def _extrair_blocos_short(cand_raw):
+        """Extrai (dados_dict, blocos_limpos) tolerando aliases PT/EN/DE, caixa e wrappers."""
+        cand_obj = cand_raw
+        if isinstance(cand_obj, list) and cand_obj:
+            cand_obj = {"titulo": termo, "descricao": termo, "tags": [], "blocos": cand_obj}
+        if not isinstance(cand_obj, dict):
+            return None, []
+        # Desembrulha caso o modelo envolva em {"short": {...}} ou {"roteiro": {...}}
+        if len(cand_obj) == 1:
+            _only_val = next(iter(cand_obj.values()))
+            if isinstance(_only_val, dict):
+                cand_obj = _only_val
+
+        _aliases_blocos = (
+            "blocos", "blocks", "blöcke", "bloecke", "cenas", "scenes", "szenen",
+            "segments", "segmente", "abschnitte", "roteiro", "script", "teile",
+            "kapitel", "parts", "partes", "items", "sequenzen", "narrative",
+        )
+        _chaves_lower = {str(k).strip().lower(): v for k, v in cand_obj.items()}
+        brutos = []
+        for _bk in _aliases_blocos:
+            _v = _chaves_lower.get(_bk)
+            if isinstance(_v, list) and _v:
+                brutos = _v
+                break
+        # Fallback: qualquer lista no dict que contenha dicts ou falas longas (ignora tags/hashtags)
+        if not brutos:
+            for _k, _v in cand_obj.items():
+                if str(_k).strip().lower() in ("tags", "hashtags", "keywords", "schlüsselwörter"):
+                    continue
+                if isinstance(_v, list) and _v and (
+                    isinstance(_v[0], dict) or (isinstance(_v[0], str) and len(_v[0].strip()) >= 25)
+                ):
+                    brutos = _v
+                    break
+
+        limpos = []
+        for b in brutos:
+            if isinstance(b, str):
+                txt = FC.normalizar_texto_fala(b)
+                if txt:
+                    limpos.append({"texto": txt, "busca_visual": termo, "titulo_card": ""})
+            elif isinstance(b, dict):
+                bl = {str(k).strip().lower(): v for k, v in b.items()}
+                txt_raw = (
+                    bl.get("texto") or bl.get("text") or bl.get("narration") or bl.get("fala")
+                    or bl.get("sprechertext") or bl.get("inhalt") or bl.get("spoken")
+                    or bl.get("speech") or bl.get("voiceover") or bl.get("content") or bl.get("script") or ""
+                )
+                txt = FC.normalizar_texto_fala(txt_raw)
+                if str(lang or "pt-BR").lower().startswith("pt") and txt:
+                    for _pat_en, _sub_pt in (
+                        (r"\bLLMs?\b", "inteligências artificiais"),
+                        (r"\bchips?\s+NPUs?\b", "processadores inteligentes"),
+                        (r"\bNPUs?\b", "processadores inteligentes"),
+                        (r"\bscripts?\s+fixos?\b", "falas programadas"),
+                        (r"\bscripts?\b", "roteiros programados"),
+                        (r"\bsetting\b", "ambiente"),
+                        (r"\bbugs?\b", "falhas"),
+                        (r"\bloops?\b", "ciclos"),
+                        (r"\bhardware\b", "equipamento"),
+                        (r"\bdebugar\b", "ajustar"),
+                        (r"\bmindset\b", "mentalidade"),
+                        (r"\binsights?\b", "ideias"),
+                        (r"\bfeedback\b", "retorno"),
+                        (r"\bworkflow\b", "fluxo de trabalho"),
+                        (r"\bframework\b", "sistema"),
+                        (r"\bdeploy\b", "lançamento"),
+                        (r"\bbenchmarks?\b", "testes de potência"),
+                    ):
+                        txt = re.sub(_pat_en, _sub_pt, txt, flags=re.IGNORECASE)
+                if txt:
+                    vis_raw = (
+                        bl.get("busca_visual") or bl.get("visual_query") or bl.get("image_query")
+                        or bl.get("bildsuche") or bl.get("visual") or termo
+                    )
+                    card_raw = (
+                        bl.get("titulo_card") or bl.get("card_title") or bl.get("label")
+                        or bl.get("titel") or bl.get("title") or bl.get("headline") or ""
+                    )
+                    limpos.append(
+                        {
+                            "texto": txt,
+                            "busca_visual": str(vis_raw).strip() or termo,
+                            "titulo_card": str(card_raw).strip()[:48],
+                        }
+                    )
+        return cand_obj, limpos
+
+    dados = None
+    blocos_limpos = []
+    for _tent_s in range(1, 4):
+        try:
+            # Tentativas 1 e 2 no modelo principal (Nemotron 550B); na 3ª aciona fallback dinâmico do FCC se estrutura falhou
+            cand = FC.chamar_claude_json(
+                prompt=prompt,
+                system=system,
+                perfil="roteiro_short",
+                forcar_fallback=(_tent_s == 3),
+            )
+        except Exception:
+            if _tent_s >= 3:
+                raise
+            continue
+        dados_cand, limpos_cand = _extrair_blocos_short(cand)
+        if isinstance(dados_cand, dict) and limpos_cand:
+            dados = dados_cand
+            blocos_limpos = limpos_cand
+            break
+        if _tent_s < 3:
+            _keys_dbg = list(cand.keys())[:6] if isinstance(cand, dict) else type(cand).__name__
+            print(f"> [roteiro] Estrutura de blocos vazia/inesperada no Short ({_tent_s}/3; recebido={_keys_dbg}); regenerando...", flush=True)
+
+    if not isinstance(dados, dict) or not blocos_limpos:
+        raise RuntimeError("Free Claude retornou estrutura inválida para o roteiro do Short.")
+
+    # Garantia de CTA ÚNICO de Comentário + Inscrição no momento estratégico e Ponte de Loop Infinito no ÚLTIMO bloco!
+    _l_base_s = str(lang_cod or "pt-BR").split("-")[0].lower()
+    _cta_penultimo_fala = {
+        "en": "Tell me in the comments which side you agree with, and subscribe right now.",
+        "de": "Schreib mir in die Kommentare, wie du das siehst, und abonniere den Kanal.",
+        "es": "Dime en los comentarios tú qué opinas de esto y suscríbete ahora.",
+        "fr": "Dis-moi en commentaire ce que tu en penses et abonne-toi maintenant.",
+    }.get(_l_base_s, "Me conta aqui nos comentários qual é a sua opinião sobre isso e já se inscreva no canal.")
+
+    if len(blocos_limpos) >= 3:
+        # 1. Limpa qualquer frase de despedida/encerramento ou pedido de inscrição do último bloco (-1)
+        # para manter o loop infinito 100% invisível e emendado gramaticalmente com o Bloco 0
+        _txt_b0 = str(blocos_limpos[0].get("texto") or "").strip()
+        _eh_perg_b0 = _txt_b0.endswith("?")
+        _ponte_gramatical = {
+            "en": (
+                "And when you connect that final piece, it brings back the exact question"
+                if _eh_perg_b0
+                else "And when you connect that final piece, you immediately realize why"
+            ),
+            "de": (
+                "Und wenn man dieses letzte Puzzleteil zusammensetzt, bleibt genau eine Frage"
+                if _eh_perg_b0
+                else "Und wenn man dieses letzte Puzzleteil zusammensetzt, versteht man sofort, warum"
+            ),
+            "es": (
+                "Y cuando unes esa última pieza, todo vuelve a la pregunta exacta"
+                if _eh_perg_b0
+                else "Y cuando unes esa última pieza, entiendes al instante por qué"
+            ),
+            "fr": (
+                "Et quand on relie cette dernière pièce, tout ramène à la question exacte"
+                if _eh_perg_b0
+                else "Et quand on relie cette dernière pièce, on comprend tout de suite pourquoi"
+            ),
+        }.get(
+            _l_base_s,
+            (
+                "E quando você junta essa última peça, tudo volta para a pergunta que ninguém respondeu"
+                if _eh_perg_b0
+                else "E quando você junta essa última peça, percebe na mesma hora por que"
+            ),
+        )
+        _txt_ult = str(blocos_limpos[-1].get("texto") or "").strip()
+        _txt_ult = re.sub(
+            r"\s*(?:Inscreva-se e ative o sininho[^.!?]*[.!?]?|Subscribe and turn on the bell[^.!?]*[.!?]?|"
+            r"Abonniere den Kanal und aktiviere die Glocke[^.!?]*[.!?]?|Suscríbete y activa la campana[^.!?]*[.!?]?|"
+            r"Abonnez-vous et activez la cloche[^.!?]*[.!?]?|At[ée] o pr[óo]ximo v[íi]deo[.!?]?|Obrigado por assistir[.!?]?)\s*$",
+            "",
+            _txt_ult,
+            flags=re.I,
+        ).strip()
+        if _RE_SUB_CTA_UNI.search(_txt_ult):
+            _ult_sem_cta = _limpar_clausula_inscricao(_txt_ult)
+            _txt_ult = _ult_sem_cta if _ult_sem_cta else _ponte_gramatical
+        if not _txt_ult:
+            _txt_ult = _ponte_gramatical
+        elif not re.search(
+            r"(?:por isso|por que|porque|começ|volta|leva|pergunta|percebe|why|back|begann|führt|warum)",
+            _txt_ult,
+            re.I,
+        ):
+            if _txt_ult[-1] not in ".!?":
+                _txt_ult += "."
+            _txt_ult = f"{_txt_ult} {_ponte_gramatical}"
+        # Deixa a pontuação final aberta/suspensa (sem ponto final pesado) para emendar a cadência de voz com o Bloco 1
+        _txt_ult = _txt_ult.rstrip(".!;:?")
+        blocos_limpos[-1]["texto"] = _txt_ult
+
+        # 2. Garante EXATAMENTE 1 chamada estratégica de inscrição em todo o Short (no penúltimo bloco -2)
+        _normalizar_cta_inscricao_unico(blocos_limpos, "texto", len(blocos_limpos) - 2, _cta_penultimo_fala)
+
+        # Garante que o visual e o rótulo do último bloco espelhem o Bloco 1 para match-cut invisível
+        if blocos_limpos[0].get("busca_visual"):
+            blocos_limpos[-1]["busca_visual"] = blocos_limpos[0]["busca_visual"]
+        if blocos_limpos[0].get("titulo_card"):
+            blocos_limpos[-1]["titulo_card"] = blocos_limpos[0]["titulo_card"]
+
+    tit_seo, desc_seo, tags_seo = _montar_seo_final(
+        str(dados.get("titulo") or termo),
+        str(dados.get("descricao") or termo),
+        [str(t).strip() for t in (dados.get("tags") or []) if str(t).strip()],
+        eh_short=True,
     )
-    texto_tema = content.get("searchTerm", "") + " " + " ".join((content.get("allExtractedSentences") or [])[:5])
-    sensivel = re.search(r"financ|invest|ações|bolsa|cripto|saúde|saude|doença|medic|remédio|diagnóstico|"
-                         r"eleiç|eleitor|partido|político|politica|governo|guerra", texto_tema, re.IGNORECASE)
-    if sensivel:
-        print(f"> [roteiro] AVISO: tema sensível detectado ('{sensivel.group(0)}'). A política do YouTube não permite "
-              f"IA como especialista dando conselhos de finanças, saúde ou política. Revise antes de publicar.")
-    total_m = int(content.get("maximumSentences") or 28)
-    if not is_shorts and min_dur >= 720.0 and total_m < 26:
-        total_m = 28
-    content = montar_roteiro(content, total_m)
-    content = aplicar_comentario_autor(content)
+    com_fix = str(dados.get("comentario_fixado") or "").strip()
+    _com_padrao = {
+        "en": f"About {termo}: do you trust this or did they cross the line? Comment 1 = Trust • 2 = Crossed the line",
+        "de": f"Zu {termo}: Findest du das richtig oder geht das zu weit? Kommentiere 1 = Richtig • 2 = Zu weit",
+        "es": f"Sobre {termo}: ¿confías en esto o se pasaron del límite? Comenta 1 = Sí • 2 = No",
+        "fr": f"À propos de {termo} : vous faites confiance ou ça va trop loin ? Commentez 1 = Oui • 2 = Non",
+    }.get(_l_base_s, f"Sobre {termo}: você confia nisso ou acha que passaram do limite? Comenta 1 = Confio • 2 = Passaram do limite")
+    _com_sufixo = {
+        "en": "Comment 1 or 2!",
+        "de": "Kommentiere 1 oder 2!",
+        "es": "¡Comenta 1 o 2!",
+        "fr": "Commentez 1 ou 2 !",
+    }.get(_l_base_s, "Comenta 1 ou 2!")
+    if not com_fix:
+        com_fix = _com_padrao
+    elif not re.search(r"(?:\b1\b.*\b2\b|\bA\b.*\bB\b|\b(?:ou|or|oder)\b)", com_fix, re.I):
+        if com_fix[-1] not in ".!?":
+            com_fix += "?"
+        com_fix = f"{com_fix} {_com_sufixo}"
 
-    fe = _carregar_free_engine()
-    # reaproveita as funções existentes: higienização de monetização + keywords do fato novo
-    if hasattr(fe, "audit_and_sanitize_monetization"):
-        content = fe.audit_and_sanitize_monetization(content)
-    for s in content["sentences"]:
-        s["keywords"] = fe.extract_keywords_from_sentence(s["rawFact"], content.get("searchTerm", ""))
-        leg = legenda_titulo(s["keywords"], s["rawFact"])
-        s["captionTitle"], s["captionHighlight"] = leg["texto"], leg["destaque"]
-        print(f"> [roteiro] [{s['chapterTitle']}] ({s['factCategory']}) {s['text']}")
-        print(f">           legenda: {leg['texto']}  | destaque: {leg['destaque']}\n")
-    CONTENT_JSON.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {
+        "tema": termo,
+        "titulo": tit_seo,
+        "descricao": desc_seo,
+        "tags": tags_seo,
+        "headline_thumb": _compactar_headline_mobile(dados.get("headline_thumb") or termo, termo),
+        "comentario_fixado": com_fix,
+        "blocos": blocos_limpos,
+        "manual": False,
+    }
 
 
-if __name__ == "__main__":
-    main()
+def gerar_roteiro_longo(
+    termo: str,
+    prefixo: str = "",
+    lang: str = "",
+    nicho: str = "",
+    text_file: str = "",
+    descricao_extra: str = "",
+    cenas_alvo: int = 48,
+    destino_json: Path | None = None,
+    max_minutos: float = 0.0,
+    tags_extras: list[str] | None = None,
+) -> dict:
+    """Gera roteiro completo de Vídeo Longo em chamada direta ao Free Claude e grava content.json."""
+    lang_cod, idioma_nome, perfil_pais = _resolver_idioma_e_pais(lang)
+    if os.environ.get("VIDEO_MAKER_TEMA_LIVRE") == "1":
+        nicho_ok = "Tema Geral / Público Amplo (NÃO force metáforas do nicho de tecnologia/IA se o assunto for de outra área; use linguagem popular e direta)"
+    else:
+        nicho_ok = (nicho or "").strip() or _obter_nicho_canal()
+    lang_curto = lang_cod.split("-")[0].lower()
+    pref_limpo = "" if (prefixo or "").strip().lower() in ("", "auto", "auto (ia)") else prefixo.strip()
+    enfoque_prompt = f' (enfoque editorial: "{pref_limpo}")' if pref_limpo else f" (defina automaticamente o melhor enfoque/título em {idioma_nome} para responder ao gancho real do tema)"
+
+    # Fidelidade 100% a roteiro manual do usuário
+    if text_file and Path(text_file).exists():
+        raw_user = Path(text_file).read_text(encoding="utf-8", errors="replace").strip()
+        if raw_user:
+            falas = _dividir_texto_manual(raw_user, max_palavras=32)
+            sentences = [
+                {
+                    "text": f,
+                    "keywords": [_montar_visual_query_bloco(f, termo), termo],
+                    "visual_query": _montar_visual_query_bloco(f, termo),
+                    "images": [],
+                }
+                for f in falas
+            ]
+            _tags_manual = list(dict.fromkeys([t.strip() for t in ([termo] + list(tags_extras or [])) if str(t).strip()]))
+            content = {
+                "searchTerm": termo,
+                "prefix": prefixo,
+                "lang": lang_curto,
+                "langFull": lang,
+                "title": f"{prefixo} {termo}".strip()[:95],
+                "description": descricao_extra or termo,
+                "tags": _tags_manual,
+                "headlineThumb": termo.upper()[:42],
+                "sentences": sentences,
+                "manual": True,
+            }
+            out = destino_json or (CONTENT_DIR / "content.json")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+            return content
+
+    _modo_curto = bool(max_minutos and 0.0 < float(max_minutos) <= 12.0)
+    if _modo_curto:
+        cenas_n = max(12, min(26, int(round(float(max_minutos) * 2.4))))
+    else:
+        cenas_n = max(36, min(80, int(cenas_alvo or 48)))
+    extra_info = f"\nContexto adicional do usuário: {descricao_extra.strip()}" if descricao_extra.strip() else ""
+    _seo_cfg_l = (_obter_canal_ativo_cfg().get("seo_padrao_videos") or {})
+    _seo_prompt_l = ""
+    if _seo_cfg_l.get("diretriz_titulo") or _seo_cfg_l.get("diretriz_descricao"):
+        _seo_prompt_l = (
+            f"\nDiretriz SEO de Título do canal: {_seo_cfg_l.get('diretriz_titulo', '')}"
+            f"\nDiretriz SEO de Descrição do canal: {_seo_cfg_l.get('diretriz_descricao', '')}"
+        )
+
+    system = (
+        "Você é um roteirista documental sênior de YouTube especializado em localização cultural e retenção. "
+        f"Crie roteiros profundos, envolventes, com storytelling em atos, linguagem natural para TTS e 100% EXCLUSIVAMENTE em {idioma_nome}, otimizados para {perfil_pais}. "
+        "NUNCA misture palavras em português ou outro idioma nos textos falados, título, descrição, tags, headlineThumb ou chapter (exceto 'visual_query' em inglês). "
+        "Responda EXCLUSIVAMENTE com JSON válido, sem markdown e SEM aspas duplas dentro dos textos (use aspas simples)."
+    )
+    _dur_prompt = (
+        f"com duração objetiva de no MÁXIMO {float(max_minutos):.0f} minutos (ideal entre {max(5.0, float(max_minutos)-2.0):.0f} e {float(max_minutos):.0f} minutos — cerca de {int(float(max_minutos)*145)} palavras)"
+        if _modo_curto
+        else "com duração DINÂMICA (mínimo 15 minutos, máximo 40 minutos, ideal por volta de 20 minutos — ~3.000 a 3.400 palavras)"
+    )
+    _meta_cenas_prompt = (
+        f"atingindo no máximo {float(max_minutos):.0f} minutos sem passar desse limite"
+        if _modo_curto
+        else "atingindo o ideal de ~10 a 12 minutos (faixa dinâmica 8 a 14 min — ideal para retenção acima de 80% e monetização)"
+    )
+    prompt = f"""Crie um roteiro completo para Vídeo Longo de YouTube {_dur_prompt} sobre:
+Tema: "{termo}"{enfoque_prompt}
+Nicho do canal: "{nicho_ok}"
+Idioma ÚNICO E OBRIGATÓRIO de TODO o conteúdo: {idioma_nome}
+País / Mercado-alvo e otimização cultural: {perfil_pais}{_seo_prompt_l}{extra_info}
+
+Regras diretas:
+1. Gere cerca de {cenas_n} cenas (blocos de narração) bem desenvolvidas EXCLUSIVAMENTE em {idioma_nome}, cada cena com 45 a 60 palavras (~18-24 segundos falados cada), {_meta_cenas_prompt}, adaptadas ao vocabulário e referências do público do país-alvo, sem enrolação e sem repetir ideias, formando uma narrativa envolvente com:
+   - Ato 1 (nos primeiros 5 a 7 segundos — GANCHO DE DISSONÂNCIA COGNITIVA 80%+ RETENÇÃO: abra com erro de predição cerebral, dilema urgente ou contraste visual imediato que faz o cérebro liberar dopamina antecipatória e parar tudo para descobrir o que aconteceu; zero cumprimento/enrolação + 'visual_query' 100% fiel ao título + abra 1 loop Zeigarnik forte puxando para a próxima fase)
+   - Ato 2 (origem, bastidores e desenvolvimento — aplique reforço subliminar de dopamina em razão variável: a cada 20-30s plante uma semente de curiosidade do próximo mistério ANTES de fechar a resposta atual, seguida imediatamente por um fato concreto/número/prova visualizável sem repetir ideias; inclua 1 micro-pergunta rápida de retenção + convite de inscrição INDIRETO APENAS 1 ÚNICA VEZ em todo o vídeo logo após a primeira grande revelação — NUNCA repita pedidos de inscrição nos atos seguintes nem no desfecho —, fechando com open loop de tensão para o Ato 3)
+   - Ato 3 (viradas, dados concretos, impactos reais — use aversão à perda, contraste antes/depois e lance uma pergunta polarizadora de debate para induzir o público a comentar sua escolha nos comentários enquanto assiste, fechando com gancho irreversível para a revelação final no Ato 4)
+   - Ato 4 (revelação final respondendo ao gancho dos primeiros 5s + pergunta direta de debate para os comentários + ponte circular de loop contínuo que reconecta o raciocínio diretamente à abertura do vídeo e ao próximo episódio da série em {idioma_nome}, PROIBIDO usar despedidas como 'obrigado por assistir' ou 'até a próxima', fazendo o final parecer uma ligação viva com o começo)
+2. Para cada cena, forneça "visual_query" com 2 a 5 palavras em inglês bem específicas SEMPRE incluindo o nome principal/marca/entidade do tema (ex.: "GTA 6 gameplay", "Grand Theft Auto VI" — NUNCA use buscas genéricas sem o assunto principal).
+3. Sem emojis, sem URLs, sem marcações de cena no texto falado. Escreva datas e números em algarismos normais no padrão de {idioma_nome}. Use linguagem direta e humana de conversa de café: qualquer pessoa leiga precisa entender de primeira com exemplos concretos do dia a dia (troque palavras abstratas ou jargões técnicos por termos simples e explique qualquer termo difícil na hora), mantendo conteúdo sólido para quem já domina o tema. PROIBIDO misturar estrangeirismos em inglês no meio de outro idioma. Escreva com ritmo de fala humana (frases curtas e pontuação respirável, sem períodos longos e cansativos).
+
+Retorne EXATAMENTE este JSON:
+{{
+  "title": "Título forte e clicável de SEO com 50 a 80 caracteres EXCLUSIVAMENTE em {idioma_nome} otimizado para o mercado-alvo (SEM hashtags no título)",
+  "description": "Descrição SEO completa e rica para YouTube EXCLUSIVAMENTE em {idioma_nome} com: (1) parágrafo inicial forte com as palavras-chave nos primeiros 150 caracteres; (2) resumo em tópicos do que será revelado no vídeo; (3) pergunta final para estimular comentários; (4) 3 a 5 hashtags curtas e relevantes em {idioma_nome} no final",
+  "tags": ["10 a 14 tags naturais de alta busca no YouTube em {idioma_nome} para o país-alvo"],
+  "headlineThumb": "2 A 4 PALAVRAS GIGANTES DE CHOQUE/CURIOSIDADE EM {idioma_nome} (MÁXIMO 22 CARACTERES NO TOTAL, SEM ARTIGOS SOLTOS) PARA LEITURA INSTANTÂNEA NA THUMBNAIL EM CELULAR",
+  "sentences": [
+    {{
+      "text": "Texto completo falado desta cena EXCLUSIVAMENTE em {idioma_nome}.",
+      "visual_query": "english visual search query",
+      "chapter": "Nome curto do capítulo em {idioma_nome} quando iniciar novo ato (ou vazio)"
+    }}
+  ]
+}}"""
+    try:
+        try:
+            from robots.psicologia_avancada import construir_diretiva_psicologia_roteiro as _dir_ps_lg
+        except ImportError:
+            from psicologia_avancada import construir_diretiva_psicologia_roteiro as _dir_ps_lg  # type: ignore
+        prompt += _dir_ps_lg("longo")
+    except Exception:
+        pass
+
+    dados = FC.chamar_claude_json(prompt=prompt, system=system, perfil="roteiro_longo")
+    if not isinstance(dados, dict) or not dados.get("sentences"):
+        raise RuntimeError("Free Claude retornou estrutura inválida para o roteiro longo.")
+
+    sentences = []
+    _eh_pt_l = str(lang or "pt-BR").lower().startswith("pt")
+
+    def _limpar_anglicismos_pt(texto_in: str) -> str:
+        if not (_eh_pt_l and texto_in):
+            return texto_in
+        out_t = texto_in
+        for _pat_en, _sub_pt in (
+            (r"\bLLMs?\b", "inteligências artificiais"),
+            (r"\bchips?\s+NPUs?\b", "processadores inteligentes"),
+            (r"\bNPUs?\b", "processadores inteligentes"),
+            (r"\bscripts?\s+fixos?\b", "falas programadas"),
+            (r"\bscripts?\b", "roteiros programados"),
+            (r"\bsetting\b", "ambiente"), (r"\bbugs?\b", "falhas"), (r"\bloops?\b", "ciclos"),
+            (r"\bhardware\b", "equipamento"), (r"\bdebugar\b", "ajustar"), (r"\bmindset\b", "mentalidade"),
+            (r"\binsights?\b", "ideias"), (r"\bfeedback\b", "retorno"),
+            (r"\bworkflow\b", "fluxo de trabalho"), (r"\bframework\b", "sistema"),
+            (r"\bdeploy\b", "lançamento"), (r"\bbenchmarks?\b", "testes de potência"),
+        ):
+            out_t = re.sub(_pat_en, _sub_pt, out_t, flags=re.IGNORECASE)
+        return out_t
+
+    for s in dados.get("sentences", []):
+        if isinstance(s, str):
+            txt = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s))
+            if txt:
+                sentences.append({"text": txt, "keywords": [termo], "visual_query": termo, "images": []})
+        elif isinstance(s, dict):
+            txt = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s.get("text") or s.get("texto") or ""))
+            vq = str(s.get("visual_query") or s.get("busca_visual") or termo).strip()
+            if txt:
+                sentences.append(
+                    {
+                        "text": txt,
+                        "keywords": [vq, termo],
+                        "visual_query": vq,
+                        "chapter": str(s.get("chapter") or "").strip(),
+                        "images": [],
+                    }
+                )
+
+    if not sentences:
+        raise RuntimeError("Nenhuma cena válida retornada pelo Free Claude.")
+
+    # Se o roteiro longo ficar abaixo do piso mínimo (~8 min ou meta curta), faz 1 chamada de aprofundamento ao Free Claude
+    total_pal_l = sum(len(s["text"].split()) for s in sentences)
+    _piso_pal_l = min(1250, int(float(max_minutos) * 115)) if _modo_curto else 1250
+    if total_pal_l < _piso_pal_l and len(sentences) >= 6:
+        faltam_cenas = max(6, min(14, int((1650 - total_pal_l) / 55)))
+        resumo_ja = "; ".join(s["text"][:70] for s in sentences[:10])
+        prompt_ext = f"""Continue aprofundando este vídeo sobre "{termo}" EXCLUSIVAMENTE em {idioma_nome} para o público de {perfil_pais}.
+O roteiro atual tem {total_pal_l} palavras e precisa de mais {faltam_cenas} cenas inéditas (45 a 60 palavras cada) com casos reais, bastidores, números simples e impactos práticos para atingir ~10 a 12 minutos (entre 8 e 14 min) SEM repetir o que já foi dito ({resumo_ja[:500]}).
+Retorne APENAS um JSON com a chave "sentences":
+{{"sentences": [{{"text": "...", "visual_query": "english query", "chapter": ""}}]}}"""
+        try:
+            ext = FC.chamar_claude_json(prompt=prompt_ext, system=system, perfil="roteiro_longo")
+            extras = []
+            if isinstance(ext, dict) and isinstance(ext.get("sentences"), list):
+                for s_e in ext["sentences"]:
+                    if isinstance(s_e, dict):
+                        txt_e = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s_e.get("text") or s_e.get("texto") or ""))
+                        vq_e = str(s_e.get("visual_query") or termo).strip()
+                        if txt_e:
+                            extras.append({"text": txt_e, "keywords": [vq_e, termo], "visual_query": vq_e, "chapter": str(s_e.get("chapter") or "").strip(), "images": []})
+            if extras:
+                # Insere o aprofundamento ANTES do Ato 4 / Conclusão para manter ordem narrativa impecável
+                pos_ato4 = next(
+                    (
+                        i_s for i_s, sc in enumerate(sentences)
+                        if i_s >= len(sentences) // 2
+                        and re.search(r"(ato\s*4|act\s*4|akt\s*4|conclus|fazit|final)", str(sc.get("chapter") or ""), re.I)
+                    ),
+                    max(2, len(sentences) - 3),
+                )
+                sentences = sentences[:pos_ato4] + extras + sentences[pos_ato4:]
+        except Exception:
+            pass
+
+    # Remove títulos de capítulo repetidos em cenas consecutivas (capítulos limpos no YouTube)
+    _ult_cap = ""
+    for sc in sentences:
+        cap_c = str(sc.get("chapter") or "").strip()
+        if cap_c and cap_c.lower() == _ult_cap.lower():
+            sc["chapter"] = ""
+        elif cap_c:
+            _ult_cap = cap_c
+
+    # Garantia de EXATAMENTE 1 momento estratégico de inscrição na FALA do Vídeo Longo (após a revelação central)
+    _l_base_l = str(lang_cod or "pt-BR").split("-")[0].lower()
+    _cta_meio_l = {
+        "en": "If this analysis is adding value, hit subscribe right now so you don't miss our next deep dives.",
+        "de": "Wenn dir diese Analyse gefällt, abonniere jetzt den Kanal, um keine weiteren Folgen zu verpassen.",
+        "es": "Si este análisis te aporta valor, suscríbete ahora mismo al canal.",
+        "fr": "Si cette analyse vous plaît, abonnez-vous dès maintenant à la chaîne.",
+    }.get(_l_base_l, "E se essa análise está fazendo sentido pra você, se inscreva aqui no canal e deixe seu like.")
+
+    if len(sentences) >= 6:
+        _normalizar_cta_inscricao_unico(sentences, "text", len(sentences) // 2, _cta_meio_l)
+
+    _tags_brutas = [str(t).strip() for t in ((dados.get("tags") or []) + list(tags_extras or [])) if str(t).strip()]
+    tit_seo, desc_seo, tags_seo = _montar_seo_final(
+        str(dados.get("title") or f"{prefixo} {termo}"),
+        str(dados.get("description") or termo),
+        list(dict.fromkeys(_tags_brutas)),
+        eh_short=False,
+    )
+    content = {
+        "searchTerm": termo,
+        "prefix": prefixo,
+        "lang": lang_curto,
+        "langFull": lang_cod,
+        "title": tit_seo,
+        "description": desc_seo,
+        "tags": tags_seo,
+        "headlineThumb": _compactar_headline_mobile(dados.get("headlineThumb") or termo, termo),
+        "sentences": sentences,
+        "manual": False,
+    }
+    out = destino_json or (CONTENT_DIR / "content.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+    return content
+
+
+def _compactar_headline_mobile(raw_hl: str, fallback_termo: str = "") -> str:
+    """Compacta a manchete da thumbnail para 2 a 4 palavras fortes e naturais (sem truncar no meio da frase)."""
+    txt = re.sub(r"#\S+", "", str(raw_hl or fallback_termo or "")).strip()
+    txt = re.sub(r"\((?:parte|part|teil|partie)\s*\d+[^)]*\)", "", txt, flags=re.I)
+    txt = re.sub(r"\s+", " ", txt).strip(" :-—|.,;").upper()
+    if not txt:
+        return ""
+    _stop = {
+        "O", "A", "OS", "AS", "UM", "UMA", "DE", "DA", "DO", "DAS", "DOS", "EM", "NO", "NA", "NOS", "NAS",
+        "POR", "PARA", "COM", "QUE", "E", "OU", "COMO", "SOBRE", "PORQUE", "QUANDO", "THE", "A", "AN", "OF",
+        "IN", "ON", "TO", "FOR", "WITH", "AND", "OR", "HOW", "WHY", "ABOUT", "DER", "DIE", "DAS", "EIN",
+        "EINE", "VON", "MIT", "FÜR", "UND", "ODER", "WIE", "ÜBER",
+    }
+    palavras = txt.split()
+    # Se começar com artigo solto ("O SEGREDO OCULTO DA IA"), remove o artigo inicial primeiro
+    if len(palavras) > 3 and palavras[0].rstrip("?!:.,") in {"O", "A", "OS", "AS", "UM", "UMA", "THE", "A", "AN", "DER", "DIE", "DAS"}:
+        palavras = palavras[1:]
+    if len(palavras) > 4:
+        # Corta na primeira preposição/conector após a 2ª ou 3ª palavra para manter um sintagma nominal completo
+        corte = None
+        for idx in range(2, min(len(palavras), 5)):
+            if palavras[idx].rstrip("?!:.,") in _stop:
+                corte = idx
+                break
+        palavras = palavras[:corte] if corte else palavras[:4]
+    while len(palavras) > 2 and palavras[-1].rstrip("?!:.,") in _stop:
+        palavras.pop()
+    return " ".join(palavras)[:32].strip()
+
+
+def _variar_eco_janela_roteiro(textos: list[str], *args, **kwargs) -> list[str]:
+    """Compatibilidade simples: retorna os textos sem modificações pesadas."""
+    return list(textos or [])

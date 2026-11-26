@@ -1,0 +1,85 @@
+{
+  "canal": "jhonatan-satiro",
+  "handle": "@jhonatan.satiro",
+  "horario_padrao": "18:00:00-03:00",
+  "semana": "2026-11-23 a 2026-11-29",
+  "episodios": [
+    {
+      "dia": 1,
+      "data_label": "Segunda, 23/11/2026 às 18:00",
+      "publish_at": "2026-11-23T18:00:00-03:00",
+      "pilar": "Agentes Autônomos",
+      "term": "Agentes Autonomos de IA substituindo prompts ChatGPT",
+      "text_file": "content/semana_shorts_jhonatan_2026_11_23/dia1.txt",
+      "title": "O Fim do Prompt: Agentes de IA Fazem Tudo Sozinhos #shorts",
+      "desc": "O jogo dos prompts acabou. Entenda por que os Agentes Autônomos de Inteligência Artificial estão assumindo tarefas inteiras sozinhos — e como você pode ficar na frente dessa virada.\n\n📺 Série Semana da IA — Episódio 1/7 (Todo dia às 18h)\n💬 Comenta AGENTE se você quer dominar essa virada!\n\n#InteligenciaArtificial #AgentesDeIA #ChatGPT #Tecnologia #Shorts",
+      "tags": "inteligencia artificial,agentes autonomos,chatgpt,ia 2026,automacao,tecnologia,jhonatan satiro,shorts"
+    },
+    {
+      "dia": 2,
+      "data_label": "Terça, 24/11/2026 às 18:00",
+      "publish_at": "2026-11-24T18:00:00-03:00",
+      "pilar": "Hardware & Chips (Nvidia)",
+      "term": "Guerra dos Chips de IA Nvidia CUDA Big Techs",
+      "text_file": "content/semana_shorts_jhonatan_2026_11_23/dia2.txt",
+      "title": "Por Que a Nvidia Vale Mais Que Países Inteiros #shorts",
+      "desc": "A guerra silenciosa pelos chips que alimentam ChatGPT, Gemini e Claude — e a fortaleza invisível chamada CUDA que coloca as Big Techs na fila por GPUs.\n\n📺 Série Semana da IA — Episódio 2/7 (Todo dia às 18h)\n💬 Comenta CHIP se você acompanha essa corrida bilionária!\n\n#Nvidia #ChipsDeIA #Hardware #InteligenciaArtificial #Shorts",
+      "tags": "nvidia,gpu,chips de ia,cuda,big techs,openai,inteligencia artificial,tecnologia,shorts"
+    },
+    {
+      "dia": 3,
+      "data_label": "Quarta, 25/11/2026 às 18:00",
+      "publish_at": "2026-11-25T18:00:00-03:00",
+      "pilar": "Infraestrutura & Energia Nuclear",
+      "term": "Big Techs comprando usinas nucleares para Data Centers de IA",
+      "text_file": "content/semana_shorts_jhonatan_2026_11_23/dia3.txt",
+      "title": "Por Que Big Techs Estão Comprando Usinas Nucleares #shorts",
+      "desc": "Google, Microsoft e Amazon descobriram o maior gargalo da Inteligência Artificial: energia. Entenda por que os Data Centers estão recorrendo à energia nuclear.\n\n📺 Série Semana da IA — Episódio 3/7 (Todo dia às 18h)\n💬 Comenta ENERGIA aqui embaixo!\n\n#EnergiaNuclear #DataCenters #BigTechs #InteligenciaArtificial #Shorts",
+      "tags": "energia nuclear,data centers,google,microsoft,amazon,ia,infraestrutura,tecnologia,shorts"
+    },
+    {
+      "dia": 4,
+      "data_label": "Quinta, 26/11/2026 às 18:00",
+      "publish_at": "2026-11-26T18:00:00-03:00",
+      "pilar": "Segurança Digital & Deepfake",
+      "term": "Clonagem de voz com IA em 3 segundos golpe deepfake protecao",
+      "text_file": "content/semana_shorts_jhonatan_2026_11_23/dia4.txt",
+      "title": "Clonam Sua Voz em 3 Segundos: Proteja Sua Família #shorts",
+      "desc": "Basta um áudio curto de WhatsApp para clonar uma voz com perfeição assustadora. Aprenda agora o método da palavra-chave secreta para blindar sua família contra golpes de IA.\n\n📺 Série Semana da IA — Episódio 4/7 (Todo dia às 18h)\n🔒 Compartilhe esse alerta no grupo da família!\n\n#SegurancaDigital #Deepfake #ClonagemDeVoz #InteligenciaArtificial #Shorts",
+      "tags": "seguranca digital,clonagem de voz,deepfake,golpe ia,protecao digital,inteligencia artificial,shorts"
+    },
+    {
+      "dia": 5,
+      "data_label": "Sexta, 27/11/2026 às 18:00",
+      "publish_at": "2026-11-27T18:00:00-03:00",
+      "pilar": "IA na Medicina & Ciência",
+      "term": "Inteligencia Artificial detectando doencas antes dos medicos saude",
+      "text_file": "content/semana_shorts_jhonatan_2026_11_23/dia5.txt",
+      "title": "A IA Que Detecta Doenças 5 Anos Antes dos Médicos #shorts",
+      "desc": "Como a visão computacional e os novos modelos de biologia digital estão antecipando diagnósticos e acelerando descobertas de remédios nos hospitais de ponta.\n\n📺 Série Semana da IA — Episódio 5/7 (Todo dia às 18h)\n💬 Comenta SAUDE e compartilhe com quem você ama!\n\n#IAnaMedicina #Saude #Ciencia #InteligenciaArtificial #Shorts",
+      "tags": "ia na medicina,saude,diagnostico ia,visao computacional,ciencia,inovacao,inteligencia artificial,shorts"
+    },
+    {
+      "dia": 6,
+      "data_label": "Sábado, 28/11/2026 às 18:00",
+      "publish_at": "2026-11-28T18:00:00-03:00",
+      "pilar": "Robótica & Humanoides",
+      "term": "Robos humanoides com IA em casa Tesla Figure 2027",
+      "text_file": "content/semana_shorts_jhonatan_2026_11_23/dia6.txt",
+      "title": "Robôs Humanoides em Casa: A Virada Para 2027 #shorts",
+      "desc": "Por que robôs humanoides de Tesla, Figure e Boston Dynamics de repente aprenderam a dobrar roupas e operar fora das fábricas usando cérebros multimodais de IA.\n\n📺 Série Semana da IA — Episódio 6/7 (Todo dia às 18h)\n💬 Você teria um robô desses em casa? Comenta aqui!\n\n#Robotica #RobosHumanoides #TeslaOptimus #InteligenciaArtificial #Shorts",
+      "tags": "robotica,robos humanoides,tesla optimus,boston dynamics,ia multimodal,futuro,tecnologia,shorts"
+    },
+    {
+      "dia": 7,
+      "data_label": "Domingo, 29/11/2026 às 18:00",
+      "publish_at": "2026-11-29T18:00:00-03:00",
+      "pilar": "Carreira & Psicologia Humana",
+      "term": "Habilidade humana que nenhuma IA vai substituir futuro trabalho",
+      "text_file": "content/semana_shorts_jhonatan_2026_11_23/dia7.txt",
+      "title": "A Única Habilidade Que Nenhuma IA Vai Substituir #shorts",
+      "desc": "Em um mundo onde máquinas escrevem, programam e analisam em segundos, descubra qual competência humana se tornou o maior diferencial da nova era.\n\n📺 Série Semana da IA — Episódio 7/7 (Fechamento da Semana)\n💬 Inscreva-se para novos conteúdos todos os dias às 18h!\n\n#FuturoDoTrabalho #Carreira #InteligenciaArtificial #Psicologia #Shorts",
+      "tags": "futuro do trabalho,carreira,habilidades humanas,inteligencia artificial,empatia,julgamento,shorts"
+    }
+  ]
+}

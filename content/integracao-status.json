@@ -1,0 +1,145 @@
+{
+  "verificado_em": "2026-11-24T15:28:14.238Z",
+  "credenciais": [
+    {
+      "canal": "jhonatan-satiro",
+      "arquivo": "credentials\\google-youtube.json",
+      "copiado": false,
+      "ok": true,
+      "erro": ""
+    },
+    {
+      "canal": "inside-hidden-tech",
+      "arquivo": "credentials\\channels\\inside-hidden-tech\\google-youtube-inside-hidden-tech.json",
+      "copiado": false,
+      "ok": true,
+      "erro": ""
+    },
+    {
+      "canal": "geheime-verborgene-geschichte",
+      "arquivo": "credentials\\channels\\geheime-verborgene-geschichte\\google-youtube-geheime-verborgene-geschichte.json",
+      "copiado": false,
+      "ok": true,
+      "erro": ""
+    },
+    {
+      "canal": "constelacao-sistemica-terapia",
+      "arquivo": "credentials\\channels\\constelacao-sistemica-terapia\\google-youtube-constelacao-sistemica-terapia.json",
+      "copiado": false,
+      "ok": true,
+      "erro": ""
+    },
+    {
+      "canal": "dossies-gta-6",
+      "arquivo": "credentials\\channels\\dossies-gta-6\\google-youtube-dossies-gta-6.json",
+      "copiado": false,
+      "ok": true,
+      "erro": ""
+    },
+    {
+      "canal": "drama-shorts-play",
+      "arquivo": "credentials\\channels\\constelacao-sistemica-terapia\\google-youtube-constelacao-sistemica-terapia.json",
+      "copiado": false,
+      "ok": true,
+      "erro": ""
+    }
+  ],
+  "resultados": [
+    {
+      "id": "jhonatan-satiro",
+      "handle": "@jhonatan.satiro",
+      "nome": "Jhonatan Satiro",
+      "tokens": "credentials\\youtube-tokens.json",
+      "credencial": "credentials\\google-youtube.json",
+      "credencial_propria": true,
+      "status": "OK",
+      "detalhe": "Canal \"Jhonatan Satiro\" @jhonatan.satiro • 84 inscritos [⚠️ App em modo Teste: expira em ~4.9d]",
+      "youtube_id_api": "UCrtwJqjr28ewq25vgwFKBCA",
+      "titulo_api": "Jhonatan Satiro",
+      "handle_api": "@jhonatan.satiro",
+      "upload_scope": true,
+      "long_uploads_status": "allowed",
+      "modo_teste_7d": true
+    },
+    {
+      "id": "inside-hidden-tech",
+      "handle": "@insidehiddentech",
+      "nome": "Inside Hidden Tech",
+      "tokens": "credentials\\channels\\inside-hidden-tech\\youtube-tokens.json",
+      "credencial": "credentials\\channels\\inside-hidden-tech\\google-youtube-inside-hidden-tech.json",
+      "credencial_propria": true,
+      "status": "OK",
+      "detalhe": "Canal \"Inside Hidden Tech\" @insidehiddentech • 19 inscritos [⚠️ App em modo Teste: expira em ~5.0d]",
+      "youtube_id_api": "UC_3iEOg6sci5kOJP5SCQEwA",
+      "titulo_api": "Inside Hidden Tech",
+      "handle_api": "@insidehiddentech",
+      "upload_scope": true,
+      "long_uploads_status": "allowed",
+      "modo_teste_7d": true
+    },
+    {
+      "id": "geheime-verborgene-geschichte",
+      "handle": "@geheimeverborgenegeschichte",
+      "nome": "Geheime Verborgene Geschichte",
+      "tokens": "credentials\\channels\\geheime-verborgene-geschichte\\youtube-tokens.json",
+      "credencial": "credentials\\channels\\geheime-verborgene-geschichte\\google-youtube-geheime-verborgene-geschichte.json",
+      "credencial_propria": true,
+      "status": "OK",
+      "detalhe": "Canal \"Geheime Verborgene Geschichte\" @geheimeverborgenegeschichte • 11 inscritos [⚠️ App em modo Teste: expira em ~4.9d]",
+      "youtube_id_api": "UCDmhbR0UD-DjOJVEOIInR6g",
+      "titulo_api": "Geheime Verborgene Geschichte",
+      "handle_api": "@geheimeverborgenegeschichte",
+      "upload_scope": true,
+      "long_uploads_status": "allowed",
+      "modo_teste_7d": true
+    },
+    {
+      "id": "constelacao-sistemica-terapia",
+      "handle": "@constelacaosistemicaeterapia",
+      "nome": "Constelação Sistêmica & Terapia",
+      "tokens": "credentials\\channels\\constelacao-sistemica-terapia\\youtube-tokens.json",
+      "credencial": "credentials\\channels\\constelacao-sistemica-terapia\\google-youtube-constelacao-sistemica-terapia.json",
+      "credencial_propria": true,
+      "status": "OK",
+      "detalhe": "Canal \"Constelação Sistêmica & Terapia\" @constelacaosistemicaeterapia • 3 inscritos [⚠️ Recursos intermediários/telefone pendentes: eligible] [⚠️ App em modo Teste: expira em ~3.9d]",
+      "youtube_id_api": "UCPBUoEDKh8aKjl0YAW_wEtA",
+      "titulo_api": "Constelação Sistêmica & Terapia",
+      "handle_api": "@constelacaosistemicaeterapia",
+      "upload_scope": true,
+      "long_uploads_status": "eligible",
+      "modo_teste_7d": true
+    },
+    {
+      "id": "dossies-gta-6",
+      "handle": "@dossiesgta6",
+      "nome": "Dossiês GTA 6",
+      "tokens": "credentials\\channels\\dossies-gta-6\\youtube-tokens.json",
+      "credencial": "credentials\\channels\\dossies-gta-6\\google-youtube-dossies-gta-6.json",
+      "credencial_propria": true,
+      "status": "OK",
+      "detalhe": "Canal \"Dossiês GTA 6\" @dossiesgta6 • 5 inscritos [⚠️ Recursos intermediários/telefone pendentes: eligible] [⚠️ App em modo Teste: expira em ~5.2d]",
+      "youtube_id_api": "UCaRX5gbm25U985tuo1lkqYQ",
+      "titulo_api": "Dossiês GTA 6",
+      "handle_api": "@dossiesgta6",
+      "upload_scope": true,
+      "long_uploads_status": "eligible",
+      "modo_teste_7d": true
+    },
+    {
+      "id": "drama-shorts-play",
+      "handle": "@dramashortsplay",
+      "nome": "Drama Shorts Play",
+      "tokens": "credentials\\youtube-tokens-drama-shorts-play.json",
+      "credencial": "credentials\\channels\\constelacao-sistemica-terapia\\google-youtube-constelacao-sistemica-terapia.json",
+      "credencial_propria": true,
+      "status": "OK",
+      "detalhe": "Canal \"Drama Shorts Play\" @dramashortsplay • 0 inscritos [⚠️ Recursos intermediários/telefone pendentes: eligible] [⚠️ App em modo Teste: expira em ~7.0d]",
+      "youtube_id_api": "UC4NEMJKp0sqfgeRlpAuercg",
+      "titulo_api": "Drama Shorts Play",
+      "handle_api": "@dramashortsplay",
+      "upload_scope": true,
+      "long_uploads_status": "eligible",
+      "modo_teste_7d": true
+    }
+  ]
+}

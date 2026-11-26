@@ -1,0 +1,316 @@
+{
+  "semana": "2026-11-24 a 2026-11-29",
+  "duracao_alvo": "8 a 9.5 minutos (max 10 min)",
+  "canais": {
+    "jhonatan-satiro": {
+      "horario_manha": "08:00:00-03:00",
+      "lang": "pt-BR",
+      "usar_avatar": true,
+      "palavras_alvo": "1350-1450",
+      "episodios": [
+        {
+          "dia": 24,
+          "data_label": "Terça, 24/11/2026 — 08:00 BRT",
+          "publish_at": "2026-11-24T08:00:00-03:00",
+          "title": "A Nova Guerra dos Navegadores com IA: O Fim do Chrome Tradicional?",
+          "term": "A Nova Guerra dos Navegadores com IA: O Fim do Chrome Tradicional?",
+          "desc": "Entenda como navegadores agênticos e buscas com Inteligência Artificial (Perplexity, OpenAI Operator, Arc e Chrome Gemini) estão mudando a forma como usamos a internet todos os dias.\n\n📺 Série Especial Semana Tech — Episódio 1/6 (Todo dia às 08h da manhã)\n💬 Comenta qual navegador você usa hoje!\n\n#InteligenciaArtificial #NavegadoresIA #Tecnologia #JhonatanSatiro",
+          "tags": "inteligencia artificial,navegadores ia,perplexity,openai,google chrome,tecnologia,jhonatan satiro"
+        },
+        {
+          "dia": 25,
+          "data_label": "Quarta, 25/11/2026 — 08:00 BRT",
+          "publish_at": "2026-11-25T08:00:00-03:00",
+          "title": "IA Local Sem Internet: Modelos Open-Source Contra as Big Techs",
+          "term": "IA Local Sem Internet: Modelos Open-Source Contra as Big Techs",
+          "desc": "Como modelos open-source (Llama, DeepSeek, Qwen, Mistral) estão permitindo rodar Inteligência Artificial poderosa diretamente no seu computador com privacidade total e custo zero de assinatura.\n\n📺 Série Especial Semana Tech — Episódio 2/6\n#IALocal #OpenSource #InteligenciaArtificial #Tecnologia",
+          "tags": "ia local,modelos open source,llama,ollama,privacidade ia,tecnologia,jhonatan satiro"
+        },
+        {
+          "dia": 26,
+          "data_label": "Quinta, 26/11/2026 — 08:00 BRT",
+          "publish_at": "2026-11-26T08:00:00-03:00",
+          "title": "Carros Autônomos em 2026: Waymo, Tesla Cybercab e o Futuro das Ruas",
+          "term": "Carros Autônomos em 2026: Waymo, Tesla Cybercab e o Futuro das Ruas",
+          "desc": "Visão computacional, LiDAR ou câmeras puras? Entenda a batalha tecnológica por trás dos robotáxis que já estão circulando sem motorista.\n\n📺 Série Especial Semana Tech — Episódio 3/6\n#CarrosAutonomos #Waymo #Tesla #Robotaxi #InteligenciaArtificial",
+          "tags": "carros autonomos,waymo,tesla cybercab,robotaxi,visao computacional,tecnologia"
+        },
+        {
+          "dia": 27,
+          "data_label": "Sexta, 27/11/2026 — 08:00 BRT",
+          "publish_at": "2026-11-27T08:00:00-03:00",
+          "title": "Óculos Inteligentes e o Futuro Pós-Smartphone: O Que Vem Depois do Celular",
+          "term": "Óculos Inteligentes e o Futuro Pós-Smartphone: O Que Vem Depois do Celular",
+          "desc": "De Meta Ray-Ban e Orion até projetos da Apple e Google: por que a computação espacial e óculos leves com IA multimodal podem aposentar a tela no bolso.\n\n📺 Série Especial Semana Tech — Episódio 4/6\n#OculosInteligentes #ComputacaoEspacial #MetaOrion #Tecnologia",
+          "tags": "oculos inteligentes,meta orion,computacao espacial,ia multimodal,futuro smartphone,tecnologia"
+        },
+        {
+          "dia": 28,
+          "data_label": "Sábado, 28/11/2026 — 08:00 BRT",
+          "publish_at": "2026-11-28T08:00:00-03:00",
+          "title": "Computação Neuromórfica: Os Chips Que Imitam o Cérebro Humano",
+          "term": "Computação Neuromórfica: Os Chips Que Imitam o Cérebro Humano",
+          "desc": "Enquanto GPUs tradicionais consomem megawatts de energia, os chips neuromórficos inspirados em sinapses biológicas prometem IA mil vezes mais eficiente.\n\n📺 Série Especial Semana Tech — Episódio 5/6\n#ComputacaoNeuromorfica #HardwareIA #Chips #FuturoDaTecnologia",
+          "tags": "computacao neuromorfica,chips cerebrais,hardware ia,inteligencia artificial,ciencia,tecnologia"
+        },
+        {
+          "dia": 29,
+          "data_label": "Domingo, 29/11/2026 — 08:00 BRT",
+          "publish_at": "2026-11-29T08:00:00-03:00",
+          "title": "Como Pequenos Times Estão Construindo Empresas Milionárias com IA",
+          "term": "Como Pequenos Times Estão Construindo Empresas Milionárias com IA",
+          "desc": "O fenômeno das micro-empresas hiperalavancadas por software e automação inteligente: o que muda para profissionais, consultores e empreendedores digitais no Brasil.\n\n📺 Série Especial Semana Tech — Episódio 6/6\n#Empreendedorismo #AutomacaoIA #NegociosDigitais #Tecnologia",
+          "tags": "empreendedorismo ia,automacao negocios,micro empresas,produtividade ia,tecnologia"
+        }
+      ]
+    },
+    "constelacao-sistemica-terapia": {
+      "horario_manha": "07:30:00-03:00",
+      "lang": "pt-BR",
+      "usar_avatar": false,
+      "palavras_alvo": "1250-1350",
+      "episodios": [
+        {
+          "dia": 24,
+          "data_label": "Terça, 24/11/2026 — 07:30 BRT",
+          "publish_at": "2026-11-24T07:30:00-03:00",
+          "title": "Relacionamento com a Mãe: Como Esse Vínculo Molda Toda a Sua Vida",
+          "term": "Relacionamento com a Mãe: Como Esse Vínculo Molda Toda a Sua Vida",
+          "desc": "Na visão da Constelação Familiar Sistêmica, tomar a mãe no coração destrava a relação com a vida, o amor-próprio, a nutrição emocional e o sucesso.\n\n🌿 Série Manhãs de Cura — Episódio 1/6 (Todo dia às 07h30)\n📌 Conteúdo educativo e reflexivo; não substitui psicoterapia individual.\n#ConstelacaoFamiliar #RelacaoComAMae #CuraEmocional #TerapiaSistemica",
+          "tags": "constelacao familiar,relacao com a mae,tomar a mae,cura emocional,terapia sistemica"
+        },
+        {
+          "dia": 25,
+          "data_label": "Quarta, 25/11/2026 — 07:30 BRT",
+          "publish_at": "2026-11-25T07:30:00-03:00",
+          "title": "O Papel do Pai na Constelação Familiar: Força Para o Mundo e Carreira",
+          "term": "O Papel do Pai na Constelação Familiar: Força Para o Mundo e Carreira",
+          "desc": "Como a reconciliação interna com a figura paterna fortalece limites saudáveis, coragem profissional, direção de vida e segurança emocional.\n\n🌿 Série Manhãs de Cura — Episódio 2/6\n📌 Conteúdo educativo e reflexivo.\n#ConstelacaoFamiliar #PapelDoPai #Autoconhecimento #TerapiaSistemica",
+          "tags": "constelacao familiar,papel do pai,tomar o pai,carreira e familia,terapia sistemica"
+        },
+        {
+          "dia": 26,
+          "data_label": "Quinta, 26/11/2026 — 07:30 BRT",
+          "publish_at": "2026-11-26T07:30:00-03:00",
+          "title": "Luto Não Elaborado na Família: Sinais Invisíveis e Como Honrar Quem Partiu",
+          "term": "Luto Não Elaborado na Família: Sinais Invisíveis e Como Honrar Quem Partiu",
+          "desc": "Quando perdas antigas ou abortos espontâneos são silenciados no sistema familiar, o luto congelado pode aparecer como tristeza sem causa. Entenda como acolher com respeito.\n\n🌿 Série Manhãs de Cura — Episódio 3/6\n#Luto #ConstelacaoSistemica #CuraEmocional #Psicologia",
+          "tags": "luto familiar,constelacao sistemica,cura emocional,psicologia,pertencimento"
+        },
+        {
+          "dia": 27,
+          "data_label": "Sexta, 27/11/2026 — 07:30 BRT",
+          "publish_at": "2026-11-27T07:30:00-03:00",
+          "title": "Autossabotagem Emocional: Por Que Travamos Perto de Realizar um Sonho",
+          "term": "Autossabotagem Emocional: Por Que Travamos Perto de Realizar um Sonho",
+          "desc": "Descubra as raízes sistêmicas e psicológicas da autossabotagem — e como sair da culpa inconsciente para sustentar boas conquistas em paz.\n\n🌿 Série Manhãs de Cura — Episódio 4/6\n#Autossabotagem #TerapiaSistemica #InteligenciaEmocional #Cura",
+          "tags": "autossabotagem,constelacao familiar,inteligencia emocional,psicologia,terapia"
+        },
+        {
+          "dia": 28,
+          "data_label": "Sábado, 28/11/2026 — 07:30 BRT",
+          "publish_at": "2026-11-28T07:30:00-03:00",
+          "title": "Limites Saudáveis Sem Culpa: Dizer Não Com Amor na Visão Sistêmica",
+          "term": "Limites Saudáveis Sem Culpa: Dizer Não Com Amor na Visão Sistêmica",
+          "desc": "Amar não significa carregar tudo por todos. Aprenda como estabelecer limites maduros na família e no trabalho sem carregar culpa.\n\n🌿 Série Manhãs de Cura — Episódio 5/6\n#LimitesSaudaveis #CuraEmocional #ConstelacaoFamiliar #SaudeMental",
+          "tags": "limites saudaveis,dizer nao sem culpa,constelacao familiar,saude emocional,terapia"
+        },
+        {
+          "dia": 29,
+          "data_label": "Domingo, 29/11/2026 — 07:30 BRT",
+          "publish_at": "2026-11-29T07:30:00-03:00",
+          "title": "Dinâmicas de Casal: Como Sair da Competição e Construir Parceria Real",
+          "term": "Dinâmicas de Casal: Como Sair da Competição e Construir Parceria Real",
+          "desc": "Relacionamentos saudáveis nascem quando ambos deixam as famílias de origem no lugar certo e caminham lado a lado como dois adultos.\n\n🌿 Série Manhãs de Cura — Episódio 6/6\n#RelacionamentoSaudavel #Casal #ConstelacaoSistemica #TerapiaDeCasal",
+          "tags": "relacionamento de casal,terapia sistemica,constelacao familiar,parceria,equilibrio amoroso"
+        }
+      ]
+    },
+    "dossies-gta-6": {
+      "horario_manha": "10:00:00-03:00",
+      "lang": "pt-BR",
+      "usar_avatar": true,
+      "palavras_alvo": "1350-1450",
+      "episodios": [
+        {
+          "dia": 24,
+          "data_label": "Terça, 24/11/2026 — 10:00 BRT",
+          "publish_at": "2026-11-24T10:00:00-03:00",
+          "title": "Vice City 2002 vs Vice City 2026: Tudo Que Mudou em 24 Anos",
+          "term": "Vice City 2002 vs Vice City 2026: Tudo Que Mudou em 24 Anos",
+          "desc": "Comparação completa entre a clássica Vice City dos anos 80 no PS2 e a metrópole viva de Leonida em GTA 6: bairros, escala, iluminação e referências.\n\n🎮 Série Dossiês GTA 6 — Episódio 1/6 (Todo dia às 10h)\n#GTA6 #ViceCity #RockstarGames #DossiesGTA6",
+          "tags": "gta 6,vice city 2002 vs 2026,leonida,rockstar games,dossies gta 6"
+        },
+        {
+          "dia": 25,
+          "data_label": "Quarta, 25/11/2026 — 10:00 BRT",
+          "publish_at": "2026-11-25T10:00:00-03:00",
+          "title": "Todos os Carros, Barcos e Aeronaves Confirmados em GTA 6",
+          "term": "Todos os Carros, Barcos e Aeronaves Confirmados em GTA 6",
+          "desc": "Análise frame a frame da frota de Leonida: muscle cars clássicos, supercarros, lanchas de alto mar, aerobarcos dos pântanos, helicópteros e customização.\n\n🎮 Série Dossiês GTA 6 — Episódio 2/6\n#GTA6 #CarrosGTA6 #Leonida #RockstarGames",
+          "tags": "gta 6,carros gta 6,veiculos gta 6,vice city,rockstar games"
+        },
+        {
+          "dia": 26,
+          "data_label": "Quinta, 26/11/2026 — 10:00 BRT",
+          "publish_at": "2026-11-26T10:00:00-03:00",
+          "title": "A Trilha Sonora e as Rádios de Leonida: O Que Esperar em GTA 6",
+          "term": "A Trilha Sonora e as Rádios de Leonida: O Que Esperar em GTA 6",
+          "desc": "Do synthwave nostálgico ao hip-hop de Miami, ritmos latinos e podcasts absurdos: o papel histórico das estações de rádio na imersão de GTA 6.\n\n🎮 Série Dossiês GTA 6 — Episódio 3/6\n#GTA6 #MusicaGTA6 #RadiosGTA6 #ViceCity",
+          "tags": "gta 6,radios gta 6,trilha sonora gta 6,vice city,rockstar games"
+        },
+        {
+          "dia": 27,
+          "data_label": "Sexta, 27/11/2026 — 10:00 BRT",
+          "publish_at": "2026-11-27T10:00:00-03:00",
+          "title": "GTA 6 Online: Como a Rockstar Vai Revolucionar o Multiplayer e o RP",
+          "term": "GTA 6 Online: Como a Rockstar Vai Revolucionar o Multiplayer e o RP",
+          "desc": "Com a aquisição da equipe do FiveM pela Rockstar, o que muda na infraestrutura, servidores dedicados, roleplay nativo e economia do próximo GTA Online.\n\n🎮 Série Dossiês GTA 6 — Episódio 4/6\n#GTA6Online #GTARP #FiveM #RockstarGames",
+          "tags": "gta 6 online,gta rp,fivem rockstar,multiplayer gta 6,dossies gta 6"
+        },
+        {
+          "dia": 28,
+          "data_label": "Sábado, 28/11/2026 — 10:00 BRT",
+          "publish_at": "2026-11-28T10:00:00-03:00",
+          "title": "A Vida Selvagem de Leonida: Jacarés, Tubarões e Ecossistema Vivo",
+          "term": "A Vida Selvagem de Leonida: Jacarés, Tubarões e Ecossistema Vivo",
+          "desc": "Como o sistema animal avançado de Red Dead Redemption 2 evolui para os pântanos de Grassrivers, praias de Vice City e recifes de coral de Leonida.\n\n🎮 Série Dossiês GTA 6 — Episódio 5/6\n#GTA6 #Grassrivers #Leonida #RockstarGames",
+          "tags": "gta 6,vida selvagem gta 6,grassrivers,jacares gta 6,ecossistema rockstar"
+        },
+        {
+          "dia": 29,
+          "data_label": "Domingo, 29/11/2026 — 10:00 BRT",
+          "publish_at": "2026-11-29T10:00:00-03:00",
+          "title": "Por Que GTA 6 Pode Ser o Produto Cultural Mais Caro da História",
+          "term": "Por Que GTA 6 Pode Ser o Produto Cultural Mais Caro da História",
+          "desc": "Os números por trás de mais de uma década de engenharia, captura de movimento, áudio e expectativa bilionária da Take-Two e Rockstar Games.\n\n🎮 Série Dossiês GTA 6 — Episódio 6/6\n#GTA6 #RockstarGames #IndustriaDosGames #DossiesGTA6",
+          "tags": "gta 6,orcamento gta 6,take two,rockstar games,historia dos games"
+        }
+      ]
+    },
+    "inside-hidden-tech": {
+      "horario_manha": "08:00:00-05:00",
+      "lang": "en-US",
+      "usar_avatar": true,
+      "palavras_alvo": "1350-1450",
+      "episodios": [
+        {
+          "dia": 24,
+          "data_label": "Tuesday, 24/11/2026 — 08:00 EST",
+          "publish_at": "2026-11-24T08:00:00-05:00",
+          "title": "TSMC and the Silicon Shield: How One Island Powers Modern Tech",
+          "term": "TSMC and the Silicon Shield: How One Island Powers Modern Tech",
+          "desc": "An inside look at how Taiwan Semiconductor Manufacturing Company became the indispensable foundry behind Apple, Nvidia, and AMD—and the global race to diversify chip fabs.\n\n#ArtificialIntelligence #TechDocumentary #BigTech #TSMC",
+          "tags": "inside hidden tech,artificial intelligence,big tech,tech news,tsmc,semiconductors,silicon shield"
+        },
+        {
+          "dia": 25,
+          "data_label": "Wednesday, 25/11/2026 — 08:00 EST",
+          "publish_at": "2026-11-25T08:00:00-05:00",
+          "title": "Brain-Computer Interfaces: Neuralink, Synchron and the Next Frontier",
+          "term": "Brain-Computer Interfaces: Neuralink, Synchron and the Next Frontier",
+          "desc": "From medical restoration of speech and mobility to high-bandwidth neural decoding: how invasive and endovascular BCIs are moving from science fiction to clinical reality.\n\n#ArtificialIntelligence #TechDocumentary #BigTech #Neuralink",
+          "tags": "inside hidden tech,artificial intelligence,big tech,tech news,neuralink,bci,biotech"
+        },
+        {
+          "dia": 26,
+          "data_label": "Thursday, 26/11/2026 — 08:00 EST",
+          "publish_at": "2026-11-26T08:00:00-05:00",
+          "title": "Inside Humanoid Robotics Factories: Figure, Optimus and Unitree",
+          "term": "Inside Humanoid Robotics Factories: Figure, Optimus and Unitree",
+          "desc": "Why general-purpose humanoid robots are entering real automotive and logistics factories powered by vision-language-action foundation models.\n\n#ArtificialIntelligence #TechDocumentary #BigTech #Robotics",
+          "tags": "inside hidden tech,artificial intelligence,big tech,tech news,humanoid robots,figure ai,tesla optimus"
+        },
+        {
+          "dia": 27,
+          "data_label": "Friday, 27/11/2026 — 08:00 EST",
+          "publish_at": "2026-11-27T08:00:00-05:00",
+          "title": "Silicon Photonics: Why Future AI Chips Will Compute With Light",
+          "term": "Silicon Photonics: Why Future AI Chips Will Compute With Light",
+          "desc": "Copper wires are hitting physical heat and bandwidth walls inside AI superclusters. Discover how optical interconnects and silicon photonics transmit data using laser pulses.\n\n#ArtificialIntelligence #TechDocumentary #BigTech #Photonics",
+          "tags": "inside hidden tech,artificial intelligence,big tech,tech news,silicon photonics,optical computing,ai hardware"
+        },
+        {
+          "dia": 28,
+          "data_label": "Saturday, 28/11/2026 — 08:00 EST",
+          "publish_at": "2026-11-28T08:00:00-05:00",
+          "title": "Sovereign AI Clouds: Why Nations Are Building Private Supercomputers",
+          "term": "Sovereign AI Clouds: Why Nations Are Building Private Supercomputers",
+          "desc": "Why countries across Europe, the Middle East, and Asia are spending tens of billions to own domestic AI compute clusters, local language models, and national data sovereignty.\n\n#ArtificialIntelligence #TechDocumentary #BigTech #SovereignAI",
+          "tags": "inside hidden tech,artificial intelligence,big tech,tech news,sovereign ai,cloud computing,geopolitics"
+        },
+        {
+          "dia": 29,
+          "data_label": "Sunday, 29/11/2026 — 08:00 EST",
+          "publish_at": "2026-11-29T08:00:00-05:00",
+          "title": "Direct-to-Cell Satellites: The Quiet Battle Above Every Dead Zone",
+          "term": "Direct-to-Cell Satellites: The Quiet Battle Above Every Dead Zone",
+          "desc": "How SpaceX Starlink, AST SpaceMobile, and Apple satellite partnerships are turning orbital arrays into giant cell towers in the sky—no special dish required.\n\n#ArtificialIntelligence #TechDocumentary #BigTech #SpaceTech",
+          "tags": "inside hidden tech,artificial intelligence,big tech,tech news,direct to cell,starlink,ast spacemobile"
+        }
+      ]
+    },
+    "geheime-verborgene-geschichte": {
+      "horario_manha": "08:30:00+01:00",
+      "lang": "de-AT",
+      "usar_avatar": false,
+      "palavras_alvo": "1150-1250",
+      "episodios": [
+        {
+          "dia": 24,
+          "data_label": "Dienstag, 24/11/2026 — 08:30 CET",
+          "publish_at": "2026-11-24T08:30:00+01:00",
+          "title": "Das Bernsteinzimmer: Die heißesten Spuren zwischen Königsberg und den Alpen",
+          "term": "Das Bernsteinzimmer: Die heißesten Spuren zwischen Königsberg und den Alpen",
+          "desc": "Warum das legendäre achte Weltwunder bis heute Schatzsucher und Historiker fesselt – und welche Theorien über geheime Stollen in Österreich und Mitteleuropa kursieren.\n\n#VerborgeneGeschichte #Bernsteinzimmer #Mysterien #Österreich",
+          "tags": "bernsteinzimmer,verborgene geschichte,geheime verborgene geschichte,alpen mysterien,geschichte"
+        },
+        {
+          "dia": 25,
+          "data_label": "Mittwoch, 25/11/2026 — 08:30 CET",
+          "publish_at": "2026-11-25T08:30:00+01:00",
+          "title": "Die geheimen Salzbergwerke von Hallstatt: Europas ältestes weißes Gold",
+          "term": "Die geheimen Salzbergwerke von Hallstatt: Europas ältestes weißes Gold",
+          "desc": "Über siebentausend Jahre Bergbaugeschichte tief im Salzkammergut – wie eine prähistorische Bergwerkskultur das Herz Europas prägte.\n\n#Hallstatt #Salzkammergut #ÖsterreichGeschichte #VerborgeneGeschichte",
+          "tags": "hallstatt,salzbergwerk,salzkammergut,österreich geschichte,verborgene geschichte"
+        },
+        {
+          "dia": 26,
+          "data_label": "Donnerstag, 26/11/2026 — 08:30 CET",
+          "publish_at": "2026-11-26T08:30:00+01:00",
+          "title": "Die rätselhafte Flucht der kaiserlichen Kronjuwelen in Kriegszeiten",
+          "term": "Die rätselhafte Flucht der kaiserlichen Kronjuwelen in Kriegszeiten",
+          "desc": "Wie unschätzbare Insignien und Schätze aus der Wiener Schatzkammer durch heimliche Transporte, versiegelte Kisten und geordnete Verstecke vor Zerstörung gerettet wurden.\n\n#Wien #Schatzkammer #Habsburger #Geschichte",
+          "tags": "wiener schatzkammer,kronjuwelen,habsburger,österreich geschichte,geheime geschichte"
+        },
+        {
+          "dia": 27,
+          "data_label": "Freitag, 27/11/2026 — 08:30 CET",
+          "publish_at": "2026-11-27T08:30:00+01:00",
+          "title": "Vergessene Geisterdörfer der Alpen: Warum ganze Täler verlassen wurden",
+          "term": "Vergessene Geisterdörfer der Alpen: Warum ganze Täler verlassen wurden",
+          "desc": "Steile Bergbauernhöfe, aufgegebene Minensiedlungen und verlassene Steinhäuser hoch über der Baumgrenze – die stille Geschichte der Geisterdörfer in den Alpen.\n\n#Alpen #Geisterdörfer #AlpenMysterien #VerborgeneGeschichte",
+          "tags": "geisterdörfer alpen,verlassene orte österreich,alpen mysterien,geschichte"
+        },
+        {
+          "dia": 28,
+          "data_label": "Samstag, 28/11/2026 — 08:30 CET",
+          "publish_at": "2026-11-28T08:30:00+01:00",
+          "title": "Der kühne Bau der Semmeringbahn: Als Ingenieure den unmöglichen Berg bezwangen",
+          "term": "Der kühne Bau der Semmeringbahn: Als Ingenieure den unmöglichen Berg bezwangen",
+          "desc": "Wie Carl von Ghega Mitte des neunzehnten Jahrhunderts mit Viadukten und Tunneln die erste normalspurige Gebirgsbahn der Welt durch die österreichischen Alpen baute.\n\n#Semmeringbahn #Österreich #Ingenieurskunst #Geschichte",
+          "tags": "semmeringbahn,carl von ghega,österreich geschichte,eisenbahngeschichte,alpen"
+        },
+        {
+          "dia": 29,
+          "data_label": "Sonntag, 29/11/2026 — 08:30 CET",
+          "publish_at": "2026-11-29T08:30:00+01:00",
+          "title": "Kaiserin Sisi abseits der Filme: Geheime Reisen und verborgene Tagebücher",
+          "term": "Kaiserin Sisi abseits der Filme: Geheime Reisen und verborgene Tagebücher",
+          "desc": "Hinter dem romantischen Klischee verbarg sich eine rebellische, rastlose Frau, die das starre Hofzeremoniell floh und verschlüsselte Gedichte hinterließ.\n\n#KaiserinSisi #Habsburger #Wien #VerborgeneGeschichte",
+          "tags": "kaiserin sisi,elisabeth von österreich,wien,habsburger,verborgene geschichte"
+        }
+      ]
+    }
+  }
+}

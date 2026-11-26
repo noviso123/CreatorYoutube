@@ -1,0 +1,56 @@
+{
+  "canal_id": "drama-shorts-play",
+  "ativa": true,
+  "segmento": "documental_viral",
+  "titulo_saga": "Drama Shorts Play",
+  "episodio_atual": 6,
+  "personagens_fixos": [
+    {
+      "nome": "Analista Helena",
+      "papel": "feminina_1"
+    },
+    {
+      "nome": "Cronista Marcos",
+      "papel": "masculina_2"
+    }
+  ],
+  "resumo_episodio_anterior": "nossos heróis exploraram o capítulo de Mininovela Episódio 5: O Segredo Guardado no Cofre da Mansão",
+  "gancho_deixado": "Uma nova pista ligada a Mininovela Episódio 5: O Segredo Guardado no Cofre da Mansão aguarda o próximo episódio",
+  "historico_episodios": [
+    {
+      "episodio": 1,
+      "tema": "Mininovela Episódio 1: O Testamento Que Dividiu a Família",
+      "resumo": "nossos heróis exploraram o capítulo de Mininovela Episódio 1: O Testamento Que Dividiu a Família",
+      "gancho_proximo": "Uma nova pista ligada a Mininovela Episódio 1: O Testamento Que Dividiu a Família aguarda o próximo episódio",
+      "criadoEm": "2026-11-25T20:33:55"
+    },
+    {
+      "episodio": 2,
+      "tema": "Mininovela Episódio 2: A Mensagem Que Revelou Toda a Traição",
+      "resumo": "nossos heróis exploraram o capítulo de Mininovela Episódio 2: A Mensagem Que Revelou Toda a Traição",
+      "gancho_proximo": "Uma nova pista ligada a Mininovela Episódio 2: A Mensagem Que Revelou Toda a Traição aguarda o próximo episódio",
+      "criadoEm": "2026-11-25T20:36:46"
+    },
+    {
+      "episodio": 3,
+      "tema": "Mininovela Episódio 3: O Retorno de Quem Todos Julgavam Culpado",
+      "resumo": "nossos heróis exploraram o capítulo de Mininovela Episódio 3: O Retorno de Quem Todos Julgavam Culpado",
+      "gancho_proximo": "Uma nova pista ligada a Mininovela Episódio 3: O Retorno de Quem Todos Julgavam Culpado aguarda o próximo episódio",
+      "criadoEm": "2026-11-25T20:39:24"
+    },
+    {
+      "episodio": 4,
+      "tema": "Mininovela Episódio 4: A Prova Que Destruiu o Casamento Perfeito",
+      "resumo": "nossos heróis exploraram o capítulo de Mininovela Episódio 4: A Prova Que Destruiu o Casamento Perfeito",
+      "gancho_proximo": "Uma nova pista ligada a Mininovela Episódio 4: A Prova Que Destruiu o Casamento Perfeito aguarda o próximo episódio",
+      "criadoEm": "2026-11-25T20:42:23"
+    },
+    {
+      "episodio": 5,
+      "tema": "Mininovela Episódio 5: O Segredo Guardado no Cofre da Mansão",
+      "resumo": "nossos heróis exploraram o capítulo de Mininovela Episódio 5: O Segredo Guardado no Cofre da Mansão",
+      "gancho_proximo": "Uma nova pista ligada a Mininovela Episódio 5: O Segredo Guardado no Cofre da Mansão aguarda o próximo episódio",
+      "criadoEm": "2026-11-25T20:45:39"
+    }
+  ]
+}

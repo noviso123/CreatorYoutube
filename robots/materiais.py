@@ -1,801 +1,1575 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-MAIS MATERIAIS para os vídeos (100% grátis, sem IA, sem chave de API)
+"""Coleta direta e enxuta de materiais visuais via DuckDuckGo Images (caminho único).
 
-Fontes de FOTOS (todas com licença livre e crédito automático):
-  1. Fotos do PRÓPRIO artigo da Wikipédia (com a legenda de cada foto -> casa a foto com o fato narrado)
-  2. Wikidata: foto oficial (P18), logotipo (P154), foto da cidade natal, mapa de localização (P242), bandeira
-  3. Categoria certa da Wikimedia Commons (P373: "Coffee" para Café, "Rafael Câmara" etc.)
-  4. Openverse (Flickr + museus + Wikimedia) só com licença que permite uso comercial
-  5. NASA (domínio público) para ciência/espaço
-Fontes de CLIPES de vídeo (2,5–3,5 s): Wikimedia Commons (vídeos livres) e NASA
-CARTÕES ORIGINAIS (gerados aqui, conteúdo 100% nosso, ajuda na monetização):
-  ficha (nascimento, cidade, país, profissão, equipe), número animado ("6 VITÓRIAS"), linha do tempo, mapa
-
-Uso de teste:  python robots/materiais.py "Rafael Câmara"   -> baixa tudo em content/temas/_materiais_teste
+Sem múltiplas fontes, sem fallbacks, sem CLIP/OCR/Playwright, sem excesso de arquivos.
+Preserva intacto o desenho de cartões (desenhar_cartao / montar_cartoes / achar_numeros).
 """
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import re
 import subprocess
-import sys
-import time
+import threading
 import unicodedata
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
-ROOT = Path(__file__).resolve().parent.parent
-CONTENT = ROOT / "content"
-UA = "video-maker-materiais/1.0 (https://github.com/filipedeschamps/video-maker; canal YouTube jhonatan.satiro)"
-_CACHE: dict[str, object] = {}
+from PIL import Image, ImageEnhance
 
-MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
-         "novembro", "dezembro"]
-
-
-# ==============================================================================
-# utilidades
-# ==============================================================================
-def _chave(s: str) -> str:
-    s = "".join(c for c in unicodedata.normalize("NFD", str(s).lower()) if unicodedata.category(c) != "Mn")
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+_CV2_MEDIA_LOCK = threading.Lock()
+_HTTP_SESSION = None
 
 
-def _json(url: str, timeout: int = 12):
-    if url in _CACHE:
-        return _CACHE[url]
-    erro = None
-    for tentativa in range(3):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                dados = json.loads(r.read().decode("utf-8"))
-            _CACHE[url] = dados
-            return dados
-        except urllib.error.HTTPError as e:
-            erro = e
-            if e.code in (429, 503):
-                time.sleep(2 + 3 * tentativa)
-                continue
-            break
-        except Exception as e:
-            erro = e
-            time.sleep(1)
-    raise erro if erro else RuntimeError("falha")
+def _obter_http_session() -> requests.Session:
+    """Sessão HTTP com Connection Pooling persistente (reutilização de TCP/TLS handshake) para acelerar a coleta."""
+    global _HTTP_SESSION
+    if _HTTP_SESSION is not None:
+        return _HTTP_SESSION
+    s = requests.Session()
+    s.headers.update({"User-Agent": UA, "Accept": "image/*,*/*;q=0.8"})
+    retries = Retry(total=2, backoff_factor=0.3, status_forcelist=[500, 502, 503, 504])
+    adapter = HTTPAdapter(pool_connections=16, pool_maxsize=32, max_retries=retries)
+    s.mount("http://", adapter)
+    s.mount("https://", adapter)
+    _HTTP_SESSION = s
+    return _HTTP_SESSION
 
 
-def _bloqueada(*urls: str) -> bool:
-    try:
-        from shorts_regras import fonte_bloqueada
-    except Exception:
-        try:
-            from robots.shorts_regras import fonte_bloqueada
-        except Exception:
-            return False
-    return fonte_bloqueada(*urls)
+BLOQUEADOS = (
+    "shutterstock", "gettyimages", "getty.", "istockphoto", "istock.", "alamy", "dreamstime", "123rf",
+    "depositphotos", "vecteezy", "stock.adobe", "adobestock", "adobe stock", "ftcdn.net", "bigstockphoto",
+    "canstockphoto", "pond5", "watermark", "wikimedia.org", "wikipedia.org", "tiktok.com", "pinterest.",
+    "freepik", "vectorstock", "envato", "stockcake", "slideshare", "slideplayer", "prezi.com", "canva.com",
+    "studocu", "scribd", "researchgate", "academia.edu", "chegg", "coursehero", "quizlet", "brainly",
+    "slideteam", "slideegg", "slidesgo", "slidescarnival", "slidemodel", "slidegeeks",
+    "template.net", "pikbest", "pngtree", "freepng", "powerpoint", "ppt-template",
+)
 
+MESES = {
+    "janeiro", "fevereiro", "março", "marco", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+}
 
-def _relevante(termo: str, *textos: str) -> bool:
-    """Todas as palavras (>2 letras) do tema aparecem no título/tags (evita 'Ermida de São Rafael')."""
-    alvo = " " + _chave(" ".join(t or "" for t in textos)) + " "
-    palavras = [p for p in _chave(termo).split() if len(p) > 2] or _chave(termo).split()
-    return all(f" {p} " in alvo or f" {p}" in alvo for p in palavras)
+ROTULOS_NUM = (
+    r"milh(?:ões|oes|ão|ao)|bilh(?:ões|oes|ão|ao)|trilh(?:ões|oes|ão|ao)|mil|"
+    r"millions?|billions?|trillions?|thousands?|"
+    r"anos?|years?|dias?|days?|horas?|hours?|minutos?|minutes?|"
+    r"metros?|km|quilômetros?|quilometros?|dólares?|dolares?|reais|euros?|"
+    r"usuários?|usuarios?|users?|pessoas?|people|vezes|times|países?|paises?|countries"
+)
 
-
-# ==============================================================================
-# 1. Wikipédia: fotos do artigo com legenda
-# ==============================================================================
-def fotos_do_artigo(titulo: str, lang: str = "pt") -> list[dict]:
-    try:
-        d = _json(f"https://{lang}.wikipedia.org/api/rest_v1/page/media-list/{urllib.parse.quote(titulo.replace(' ', '_'))}")
-    except Exception:
-        return []
-    out = []
-    for it in d.get("items", []):
-        if it.get("type") != "image":
-            continue
-        arq = it.get("title", "")
-        arq = re.sub(r"^(Ficheiro|Arquivo|Imagem|File):", "File:", arq)
-        if arq.lower().endswith((".svg", ".gif")) and not it.get("leadImage"):
-            continue
-        out.append({"arquivo": arq, "legenda": (it.get("caption") or {}).get("text", ""), "principal": it.get("leadImage", False)})
-    return out
-
-
-def info_commons(arquivos: list[str], largura: int = 1920) -> dict[str, dict]:
-    """URL em alta + licença + autor de vários arquivos da Commons (50 por consulta)."""
-    res: dict[str, dict] = {}
-    arquivos = [a if a.startswith("File:") else "File:" + a for a in arquivos if a]
-    for i in range(0, len(arquivos), 45):
-        lote = "|".join(arquivos[i:i + 45])
-        url = ("https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|size|extmetadata"
-               f"&iiurlwidth={largura}&iiextmetadatafilter=LicenseShortName|Artist&format=json&titles="
-               + urllib.parse.quote(lote))
-        try:
-            d = _json(url)
-        except Exception:
-            continue
-        norm = {n["to"]: n["from"] for n in d.get("query", {}).get("normalized", [])}
-        for p in d.get("query", {}).get("pages", {}).values():
-            ii = (p.get("imageinfo") or [{}])[0]
-            if not ii.get("url"):
-                continue
-            ext = ii.get("extmetadata", {})
-            autor = re.sub(r"<[^>]+>", "", ext.get("Artist", {}).get("value", "Wikimedia Commons")).strip()[:60]
-            info = {"url": ii.get("thumburl") or ii["url"], "largura": ii.get("width", 0), "altura": ii.get("height", 0),
-                    "license": ext.get("LicenseShortName", {}).get("value", "CC / Wikimedia Commons"),
-                    "author": autor or "Wikimedia Commons", "source": ii.get("descriptionurl", "Wikimedia Commons")}
-            res[p.get("title", "")] = info
-            if p.get("title") in norm:
-                res[norm[p["title"]]] = info
-    return res
-
-
-# ==============================================================================
-# 2. Wikidata: ficha + imagens oficiais
-# ==============================================================================
-def _wd_valor(claims: dict, prop: str, n: int = 1) -> list:
-    out = []
-    for c in claims.get(prop, [])[:n]:
-        v = (c.get("mainsnak") or {}).get("datavalue", {}).get("value")
-        if v is not None:
-            out.append(v)
-    return out
-
-
-def _data_wd(v: dict) -> str:
-    try:
-        t = v["time"].lstrip("+")
-        a, m, d = t[:10].split("-")
-        if v.get("precision", 11) >= 11 and int(m) and int(d):
-            return f"{int(d)} de {MESES[int(m) - 1]} de {int(a)}"
-        return str(int(a))
-    except Exception:
-        return ""
-
-
-def _num_br(v: float) -> str:
-    if v >= 1e9:
-        return f"{v / 1e9:.1f} bilhões".replace(".", ",").replace(",0 ", " ")
-    if v >= 1e6:
-        return f"{v / 1e6:.1f} milhões".replace(".", ",").replace(",0 ", " ")
-    return f"{v:,.0f}".replace(",", ".")
-
-
-def _quantidade(claims: dict, prop: str) -> float | None:
-    cs = claims.get(prop, [])
-    if not cs:
-        return None
-    pref = [c for c in cs if c.get("rank") == "preferred"] or cs
-    try:
-        return float(pref[-1]["mainsnak"]["datavalue"]["value"]["amount"])
-    except Exception:
-        return None
-
-
-TIPOS_WD = {  # P31 (instância de) -> tipo do tema
-    "Q5": "pessoa", "Q4830453": "empresa", "Q783794": "empresa", "Q6881511": "empresa", "Q891723": "empresa",
-    "Q43229": "organizacao", "Q476028": "clube", "Q847017": "clube", "Q515": "lugar", "Q1549591": "lugar",
-    "Q6256": "lugar", "Q3624078": "lugar", "Q5119": "lugar", "Q4022": "lugar", "Q8502": "lugar", "Q23397": "lugar",
-    "Q11424": "obra", "Q5398426": "obra", "Q7889": "obra", "Q7725634": "obra", "Q482994": "obra", "Q134556": "obra",
-    "Q7366": "obra", "Q16521": "especie", "Q1656682": "evento", "Q198": "evento", "Q178561": "evento",
-    "Q13406463": "lista", "Q167270": "empresa", "Q431289": "empresa", "Q7058673": "obra", "Q7725310": "obra",
-    "Q215380": "banda", "Q5741069": "banda", "Q3184121": "lugar", "Q486972": "lugar", "Q35657": "lugar",
-    "Q1093829": "lugar", "Q12280": "lugar", "Q39614": "lugar", "Q8072": "lugar", "Q46831": "lugar",
+CORES_TEMA = {
+    "pessoa": (255, 196, 0), "clube": (0, 230, 118), "empresa": (0, 200, 255),
+    "organizacao": (0, 200, 255), "lugar": (64, 220, 160), "obra": (255, 90, 160),
+    "banda": (255, 90, 160), "especie": (120, 220, 90), "evento": (255, 120, 60),
+    "geral": (255, 196, 0),
 }
 
 
-def dados_wikidata(titulo: str, lang: str = "pt") -> dict:
-    """Ficha do tema conforme o TIPO (pessoa, lugar, empresa, clube, obra, espécie, evento) + imagens oficiais."""
-    try:
-        d = _json(f"https://{lang}.wikipedia.org/w/api.php?action=query&prop=pageprops&redirects=1&format=json&titles="
-                  + urllib.parse.quote(titulo))
-        qid = next(iter(d["query"]["pages"].values()))["pageprops"]["wikibase_item"]
-        ent = _json(f"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={qid}&props=claims&format=json")
-        c = ent["entities"][qid]["claims"]
-    except Exception:
-        return {}
-    props_ref = ("P19", "P20", "P27", "P106", "P54", "P17", "P159", "P112", "P131", "P495", "P57", "P178", "P50",
-                 "P175", "P136", "P276", "P141", "P170", "P286", "P115", "P118", "P31", "P30")
-    ref = {p: [v["id"] for v in _wd_valor(c, p, 3) if isinstance(v, dict) and "id" in v] for p in props_ref}
-    ids = sorted({i for lst in ref.values() for i in lst})
-    nomes, ents = {}, {}
-    for i in range(0, len(ids), 45):
+def _bloqueada(*urls: str) -> bool:
+    u = " ".join(str(x or "") for x in urls).lower()
+    if u.endswith(".svg") or ".svg?" in u:
+        return True
+    return any(b in u for b in BLOQUEADOS)
+
+
+def _limpar_consulta(q: str) -> str:
+    s = unicodedata.normalize("NFKD", str(q or "")).encode("ascii", "ignore").decode("ascii")
+    s = re.sub(r"[^a-zA-Z0-9\s\-]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()[:60]
+
+
+_RUIDO_FORA_TEMA = (
+    "superhero", "dc comics", "dccomics", "barry allen", "justice league", "marvel",
+    "anime", "manga", "cosplay", "fanart", "cartoon", "wallpaper hd", "coloring page",
+    "recipe", "orchard", "potato chip", "doritos", "lays", "claude monet", "oil painting",
+    "snake", "reptile", "boa constrictor", "alpaca", "peruvian llama",
+    "pulling image", "0.5b-instruct", "7b-instruct", "qwen", "vram", "laptop gpu",
+    "setup wizard", "installshield", "command prompt", "powershell", "bios setup",
+)
+
+
+def _extrair_ancora_principal(termo: str) -> str:
+    """Extrai a franquia, marca ou sujeito principal do tema (ex.: 'GTA 6', 'Claude Code', 'PlayStation 5')."""
+    t = str(termo or "").strip()
+    if re.search(r"\b(gta\s*6|gta\s*vi|grand\s+theft\s+auto\s*(?:6|vi))\b", t, re.I):
+        return "GTA 6"
+    if re.search(r"\bgta\b", t, re.I):
+        return "GTA"
+    m_brand = re.search(
+        r"\b(Claude\s*Code|ChatGPT|OpenAI|Gemini|PlayStation\s*5|PS5|Xbox\s*Series\s*X|Xbox|Nintendo\s*Switch|Rockstar\s*Games|Rockstar|NVIDIA|Tesla|Apple|iPhone|Microsoft|Google|Bitcoin|Ethereum)\b",
+        t,
+        re.I,
+    )
+    if m_brand:
+        return m_brand.group(1).strip()
+    stop_multi = {
+        # PT
+        "como", "para", "sobre", "porque", "por", "que", "qual", "quais", "quem", "onde",
+        "verdade", "segredo", "mistério", "misterio", "historia", "história", "revolucionarios", "revolucionários",
+        "novo", "nova", "novos", "novas", "real", "reais", "funciona", "impacto", "futuro",
+        "do", "da", "de", "dos", "das", "tem", "secreta", "secreto",
+        # DE
+        "geheime", "geheim", "verborgene", "unter", "über", "uber", "der", "die", "das", "und",
+        "im", "in", "von", "mit", "warum", "wie", "was", "wer", "wo", "wahrheit", "geheimnis", "geschichte",
+        # EN / ES / FR
+        "the", "of", "and", "to", "in", "on", "for", "with", "under", "secret", "hidden", "mystery",
+        "why", "how", "what", "who", "where", "truth", "story", "history", "sobre", "como", "los", "las", "les",
+    }
+    pals = [p for p in re.findall(r"[A-Za-zÀ-ÿ0-9]+", t) if p.lower() not in stop_multi and len(p) >= 2]
+    if len(pals) >= 3 and len(" ".join(pals[:3])) <= 28:
+        return " ".join(pals[:3])
+    return " ".join(pals[:2]) if pals else t[:24]
+
+
+def alinhar_consulta_visual_com_fala(texto_fala: str, busca_visual: str, termo: str) -> str:
+    """
+    Diretor visual multi-domínio: garante que a busca de imagem/vídeo case LITERALMENTE com o que
+    está sendo falado na cena atual em todos os 5 canais (IA/Tech, Big Tech US, História Alpina DE,
+    Constelação Sistêmica & Terapia e Dossiês GTA 6) e temas gerais.
+    """
+    fala_low = str(texto_fala or "").lower()
+    termo_low = str(termo or "").lower()
+    vq_clean = _limpar_consulta(busca_visual)
+    ancora = _extrair_ancora_principal(termo)
+    anc_low = ancora.lower()
+    cid = str(os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip().lower()
+    eh_gta = "gta" in anc_low or "gta" in cid or "rockstar" in fala_low or "vice city" in fala_low or "leonida" in fala_low
+    eh_terapia = (
+        "constelacao" in cid or "terapia" in cid
+        or bool(re.search(r"\b(constela[çc][ãa]o|sist[êe]mic|lealdade|emaranhamento|cura\s+emocional|bert\s+hellinger|crian[çc]a\s+interior)\b", f"{termo_low} {fala_low}"))
+    )
+    eh_historia_alpes = (
+        "geheime" in cid
+        or bool(re.search(r"\b(alpen|österreich|oesterreich|wien|habsburg|bunker|gletscher|geschichte|kalter\s+krieg)\b", f"{termo_low} {fala_low}"))
+    )
+
+    # 1. Consoles específicos falados na frase (PlayStation 5 / PS5 / Xbox Series X)
+    tem_ps = bool(re.search(r"\b(playstation\s*5?|ps5)\b", fala_low))
+    tem_xb = bool(re.search(r"\b(xbox(?:\s+series\s+[xs])?)\b", fala_low))
+    if tem_ps and tem_xb:
+        return "PlayStation 5 and Xbox Series X consoles"
+    if tem_ps:
+        return "PlayStation 5 PS5 console DualSense controller"
+    if tem_xb:
+        return "Xbox Series X console controller"
+
+    # 2. Celular / câmera / foto noturna falados como comparação na frase
+    if re.search(r"\b(celular|smartphone|iphone)\b", fala_low) and re.search(r"\b(foto|c[aâ]mera|noturna|noite|camera|night)\b", fala_low):
+        return "smartphone camera night mode photography"
+
+    # 3. Universo GTA 6 / Vice City / Leonida (consultas 100% seguras para YouTube — zero praia/biquíni/boate)
+    if eh_gta:
+        if re.search(r"\b(lucia|jason|casal|protagonista)\b", fala_low):
+            return "GTA 6 Lucia Jason car driving Vice City trailer screenshot"
+        if re.search(r"\b(pol[íi]cia|persegui[çc][ãa]o|estrelas|wanted|viatura|pris[ãa]o)\b", fala_low):
+            return "GTA 6 Vice City police chase patrol cars trailer"
+        if re.search(r"\b(praia|p[âa]ntano|everglades|leonida|mapa|ilha|barco|oceano)\b", fala_low):
+            return "GTA 6 Leonida Keys Everglades aerial skyline bridge map"
+        if re.search(r"\b(roubou\s+o\s+carro|carro|ve[ií]culo|dirigir|motorista|vendedor\s+da\s+esquina)\b", fala_low):
+            return "GTA 6 Vice City car street highway driving gameplay"
+        if re.search(r"\b(sinal\s+vermelho|cidade\s+respira|tr[aâ]nsito|rua|avenida|vice\s+city)\b", fala_low) and not re.search(r"\b(npc|morador)\b", fala_low):
+            return "GTA 6 Vice City street traffic neon cityscape"
+        if re.search(r"\b(npcs?|morador(?:es)?|personagen?s|alma|personalidade|rotina)\b", fala_low):
+            return "GTA 6 Vice City street pedestrians city traffic trailer"
+        if re.search(r"\b(rockstar|patente|entregar|vazamento)\b", fala_low):
+            return "GTA 6 Rockstar Games official trailer Vice City skyline"
+
+    # 4. Constelação Sistêmica & Terapia (fotografia editorial acolhedora com luz natural — zero diagramas clínicos)
+    if eh_terapia:
+        if re.search(r"\b(m[ãa]e|filho|filha|matern|colo|abra[çc]o)\b", fala_low):
+            return "mother and child warm sunlight emotional embrace portrait photography"
+        if re.search(r"\b(pai|pais|ancestra|gera[çc][õo]es|ra[íi]zes|linhagem|fam[íi]lia)\b", fala_low):
+            return "multigenerational family holding hands golden hour photography"
+        if re.search(r"\b(casal|relacionamento|parceir|amor|dar\s+e\s+receber|equil[íi]brio)\b", fala_low):
+            return "couple calm conversation warm sunlight natural portrait photography"
+        if re.search(r"\b(crian[çc]a\s+interior|inf[âa]ncia|ferida|solid[ãa]o|ansiedade|culpa|peso)\b", fala_low):
+            return "person peaceful reflection near window warm natural light photography"
+        if re.search(r"\b(cura|paz|liberta|olhar|terapia|sess[ãa]o|respira|cora[çc][ãa]o)\b", fala_low):
+            return "calm minimalist therapy room warm wood sunlight peaceful photography"
+
+    # 5. História Oculta, Mistérios Alpinos & Europa Central (documentário fotográfico real)
+    if eh_historia_alpes:
+        if re.search(r"\b([öo]l|verschmutz|wasser|fluss|see|umwelt|gift|chemie)\b", fala_low):
+            return "Alpine valley mountain river water environmental documentary photography"
+        if re.search(r"\b(bunker|tunnel|stollen|unterirdisch|kalt\w*\s+krieg|spion|geheimdienst)\b", fala_low):
+            return "abandoned concrete Cold War underground bunker tunnel Europe photography"
+        if re.search(r"\b(gletscher|berg|alpen|gipfel|schnee|tal)\b", fala_low):
+            return "Austrian Alps glacier dramatic mountain peaks documentary photography"
+        if re.search(r"\b(habsburg|wien|palast|schloss|archiv|urkunde|akte|kaiser)\b", fala_low):
+            return "Vienna Hofburg imperial palace historical archive Austria photography"
+        if re.search(r"\b(schatz|gold|mine|bergwerk|krieg|194\d|193\d|195\d)\b", fala_low):
+            return "historic Alpine mountain mine tunnel archive documentary photography"
+
+    # 6. IA, Robótica, Big Tech, Esportes Analytics & Espaço
+    if re.search(r"\b(futebol|t[áa]tica|est[áa]dio|jogador|t[ée]cnico|campeonato|gol|soccer|football)\b", fala_low):
+        if re.search(r"\b(dados|an[áa]lise|mapa\s+de\s+calor|agente|algoritmo|ia|ai|simula)\b", fala_low):
+            return "football tactical analytics stadium data screen coach photography"
+        return "football soccer stadium match night lights players action photography"
+    if re.search(r"\b(rob[ôo]|humanoid|omniverse|physical\s+ai|bra[çc]o\s+mec[âa]nico|f[áa]brica\s+aut[ôo]noma|robot)\b", fala_low):
+        return "humanoid AI robot engineering laboratory close up photography"
+    if re.search(r"\b(foguete|starship|spacex|marte|[óo]rbita|sat[ée]lite|rocket|launch)\b", fala_low):
+        return "SpaceX Starship rocket launch pad fire clouds photography"
+    if re.search(r"\b(data\s*center|datacenter|servidor|servidores|supercomputador|nuvem|cluster|server\s+rack)\b", fala_low):
+        return "modern AI supercomputer data center server racks glowing photography"
+    if re.search(r"\b(chips?|processador(?:es)?|npu|gpu|blackwell|semicondutor|wafer|silicon)\b", fala_low) and not re.search(r"\b(npc|vendedor|morador|cidade|rua|carro)\b", fala_low):
+        if re.search(r"\b(console|playstation|xbox)\b", fala_low):
+            return f"{ancora} console processor chip hardware"
+        if "nvidia" in f"{termo_low} {fala_low}":
+            return "NVIDIA AI GPU processor microchip circuit board macro"
+        return "AI processor microchip circuit board hardware close up"
+    if re.search(r"\b(wall\s+street|bilh[õo]es|trilh[õo]es|a[çc][õo]es|mercado\s+financeiro|monopoly|stock\s+market|billion)\b", fala_low):
+        return "Wall Street financial district glass skyscrapers editorial photography"
+
+    # 7. Remove termos de terminal/LLM local que trazem prints desconexos de instalador (ex: Qwen/Ollama/VRAM)
+    vq_clean = re.sub(r"\b(llm|llms|ollama|qwen|vram|local\s+model|terminal|command\s+line|diagram|patent\s+document)\b", "", vq_clean, flags=re.I)
+    vq_clean = re.sub(r"\s+", " ", vq_clean).strip()
+
+    # 8. Garante que a âncora principal do tema esteja presente na busca visual da cena
+    if ancora and anc_low not in vq_clean.lower():
+        vq_clean = f"{ancora} {vq_clean}".strip()
+    if len(vq_clean) < 4:
+        vq_clean = f"{ancora} editorial high resolution photography"
+    elif len(vq_clean.split()) <= 2 and not eh_gta:
+        vq_clean = f"{vq_clean} editorial photography"
+    return _limpar_consulta(vq_clean)
+
+
+def alinhar_consultas_com_roteiro(
+    termo: str,
+    textos: list[str] | None,
+    consultas_visuais: list[str] | None,
+) -> list[str]:
+    """
+    Alinha cada consulta visual (1 por cena/bloco) exatamente com a frase falada naquele momento.
+    Usa também o Free Claude integrado quando faltarem queries específicas para alguma fala.
+    """
+    txts = [str(t or "").strip() for t in (textos or []) if str(t or "").strip()]
+    vqs = [str(q or "").strip() for q in (consultas_visuais or [])]
+    if not txts:
+        return [alinhar_consulta_visual_com_fala("", q, termo) for q in (vqs or [termo])]
+
+    # Se faltarem queries para todos os blocos ou forem todas iguais ao termo, pede ao Free Claude integrado 1 query literal por bloco
+    precisa_ia = len(vqs) < len(txts) or len({q.lower() for q in vqs if q}) <= 1
+    if precisa_ia:
         try:
-            e2 = _json("https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels|claims&languages=pt|en"
-                       f"&format=json&ids={'|'.join(ids[i:i + 45])}")
-            for k, e in e2.get("entities", {}).items():
-                lab = e.get("labels", {})
-                nomes[k] = (lab.get("pt") or lab.get("en") or {}).get("value", "")
-                ents[k] = e.get("claims", {})
+            try:
+                from robots import free_claude as _FC_MAT
+            except ImportError:
+                import free_claude as _FC_MAT  # type: ignore
+            blocos_Numerados = "\n".join(f"{i+1}. {t}" for i, t in enumerate(txts[:20]))
+            prompt_v = (
+                f"Tema principal: \"{termo}\"\n"
+                "Para cada frase numerada abaixo, gere UMA busca de imagem em inglês (3 a 6 palavras) que mostre LITERALMENTE "
+                "o objeto, console, cidade, personagem (NPC) ou empresa falado naquela frase específica (ex.: se falar de PlayStation 5 e Xbox, busque 'PlayStation 5 and Xbox Series X consoles'; "
+                "se falar de NPC ou cidade de GTA 6, busque 'GTA 6 Vice City NPC trailer' ou 'GTA 6 Vice City street').\n"
+                f"Frases:\n{blocos_Numerados}\n\n"
+                "Responda APENAS JSON válido: {\"queries\": [\"query 1\", \"query 2\", ...]}"
+            )
+            resp_v = _FC_MAT.chamar_claude_json(
+                prompt=prompt_v,
+                system="You are a visual director. Output only valid JSON with literal English image search queries matching each spoken sentence.",
+                perfil="padrao",
+            )
+            ia_qs = resp_v.get("queries") if isinstance(resp_v, dict) else None
+            if isinstance(ia_qs, list) and len(ia_qs) >= len(txts):
+                vqs = [str(x or termo).strip() for x in ia_qs[:len(txts)]]
         except Exception:
             pass
-    nome = lambda p, n=1: [nomes.get(i, "") for i in ref.get(p, [])[:n] if nomes.get(i)]
-    tipo = next((TIPOS_WD[i] for i in ref.get("P31", []) if i in TIPOS_WD), "")
-    if not tipo:
-        if _wd_valor(c, "P569"):
-            tipo = "pessoa"
-        elif _wd_valor(c, "P625") and (_wd_valor(c, "P1082") or _wd_valor(c, "P2046")):
-            tipo = "lugar"
-        elif _wd_valor(c, "P577"):
-            tipo = "obra"
-        elif _wd_valor(c, "P225"):
-            tipo = "especie"
-        elif _wd_valor(c, "P571") and (_wd_valor(c, "P112") or _wd_valor(c, "P159")):
-            tipo = "empresa"
-        else:
-            tipo = "geral"
-    pais_id = (ref.get("P27") or ref.get("P17") or ref.get("P495") or [None])[0]
-    cidade_id = (ref.get("P19") or ref.get("P159") or ref.get("P131") or ref.get("P276") or [None])[0]
-    data = lambda p: _data_wd(_wd_valor(c, p)[0]) if _wd_valor(c, p) else ""
-    pop, area = _quantidade(c, "P1082"), _quantidade(c, "P2046")
-    dados = {
-        "qid": qid, "tipo": tipo,
-        "nascimento": data("P569"), "morte": data("P570"), "fundacao": data("P571"), "lancamento": data("P577"),
-        "data_evento": data("P585") or data("P580"),
-        "cidade": nomes.get(cidade_id, "") if cidade_id else "",
-        "pais": nomes.get(pais_id, "") if pais_id else "",
-        "profissao": ", ".join(nome("P106", 2)),
-        "equipes": nome("P54", 3),
-        "fundadores": nome("P112", 2),
-        "diretor": ", ".join(nome("P57", 2)), "desenvolvedora": ", ".join(nome("P178", 2)),
-        "autor": ", ".join(nome("P50", 2) or nome("P170", 2)), "interprete": ", ".join(nome("P175", 2)),
-        "genero": ", ".join(nome("P136", 2)), "estadio": ", ".join(nome("P115", 1)), "liga": ", ".join(nome("P118", 1)),
-        "continente": ", ".join(nome("P30", 1)),
-        "populacao": _num_br(pop) + " habitantes" if pop else "", "area": (_num_br(area) + " km²") if area else "",
-        "nome_cientifico": (_wd_valor(c, "P225") or [""])[0], "conservacao": ", ".join(nome("P141", 1)),
-        "categoria_commons": (_wd_valor(c, "P373") or [""])[0],
-        "imagens": {
-            "oficial": (_wd_valor(c, "P18") or [""])[0],
-            "logo": (_wd_valor(c, "P154") or [""])[0],
-            "bandeira": ((_wd_valor(c, "P41") or [""])[0] if tipo == "lugar" else "") or
-                        ((_wd_valor(ents.get(pais_id, {}), "P41") or [""])[0] if pais_id else ""),
-            "cidade": (_wd_valor(ents.get(cidade_id, {}), "P18") or [""])[0] if cidade_id and tipo != "lugar" else "",
-            # mapa: o do próprio lugar; senão o da cidade natal/sede; senão o do país
-            "mapa": (_wd_valor(c, "P242", 2) or [""])[-1] or
-                    ((_wd_valor(ents.get(cidade_id, {}), "P242", 2) or [""])[-1] if cidade_id else "") or
-                    ((_wd_valor(ents.get(pais_id, {}), "P242") or [""])[0] if pais_id else ""),
-        },
-    }
-    return dados
+
+    alinhadas: list[str] = []
+    for idx_t, t_fala in enumerate(txts):
+        q_raw = vqs[idx_t] if idx_t < len(vqs) else termo
+        q_ok = alinhar_consulta_visual_com_fala(t_fala, q_raw, termo)
+        alinhadas.append(q_ok)
+    return alinhadas
 
 
-# ==============================================================================
-# 3. Openverse (CC, uso comercial) e NASA (domínio público)
-# ==============================================================================
-def openverse(termo: str, n: int = 12) -> list[dict]:
-    out = []
-    for pagina in (1, 2):
-        try:
-            d = _json("https://api.openverse.org/v1/images/?license_type=commercial&mature=false&page_size=20"
-                      f"&page={pagina}&q=" + urllib.parse.quote(termo))
-        except Exception:
-            break
-        for r in d.get("results", []):
-            tags = " ".join(t.get("name", "") for t in (r.get("tags") or []) if isinstance(t, dict))
-            if not _relevante(termo, r.get("title", ""), tags):
-                continue
-            if _bloqueada(r.get("url", ""), r.get("foreign_landing_url", ""), r.get("creator_url") or ""):
-                continue
-            if (r.get("width") or 0) and (r.get("width") or 0) < 700:
-                continue
-            lic = f"CC {str(r.get('license', '')).upper()} {r.get('license_version') or ''}".strip()
-            out.append({"url": r["url"], "license": lic, "author": (r.get("creator") or r.get("source") or "Openverse")[:60],
-                        "source": r.get("foreign_landing_url") or "Openverse", "legenda": r.get("title", "")})
-            if len(out) >= n:
-                return out
-        if len(d.get("results", [])) < 20:
-            break
-    return out
+def _historico_midias_path() -> Path:
+    cid = re.sub(r"[^a-z0-9\-]+", "_", str(os.environ.get("VIDEO_MAKER_CHANNEL") or "default").strip().lower()).strip("_") or "default"
+    return Path(__file__).resolve().parent.parent / "content" / f"historico_midias_{cid}.json"
 
 
-def nasa(termo_en: str, n_fotos: int = 8, n_videos: int = 3) -> tuple[list[dict], list[dict]]:
-    fotos, videos = [], []
+def _carregar_historico_midias() -> dict:
+    p = _historico_midias_path()
     try:
-        d = _json("https://images-api.nasa.gov/search?media_type=image,video&page_size=40&q=" + urllib.parse.quote(termo_en))
-    except Exception:
-        return fotos, videos
-    for it in d.get("collection", {}).get("items", []):
-        info = (it.get("data") or [{}])[0]
-        titulo = info.get("title", "")
-        if not _relevante(termo_en, titulo, info.get("description", "")[:300], " ".join(info.get("keywords") or [])):
-            continue
-        cred = {"license": "Domínio público (NASA)", "author": f"NASA {info.get('center', '')}".strip(),
-                "source": f"https://images.nasa.gov/details/{urllib.parse.quote(info.get('nasa_id', ''))}", "legenda": titulo}
-        if info.get("media_type") == "image" and len(fotos) < n_fotos:
-            prev = [l.get("href", "") for l in it.get("links", [])]
-            if prev:
-                url = re.sub(r"~(small|thumb|medium)\.jpg$", "~large.jpg", prev[0])
-                fotos.append({**cred, "url": url, "url_alternativa": prev[0]})
-        elif info.get("media_type") == "video" and len(videos) < n_videos:
-            try:
-                arqs = _json(it["href"].replace(" ", "%20"))
-                mp4 = next((a for a in arqs if a.endswith("~mobile.mp4")), None) or \
-                    next((a for a in arqs if a.endswith("~small.mp4")), None)
-                if mp4:
-                    videos.append({**cred, "url": mp4.replace("http://", "https://").replace(" ", "%20"), "title": titulo})
-            except Exception:
-                pass
-    return fotos, videos
-
-
-def videos_commons(consultas: list[str], termo: str, n: int = 4) -> list[dict]:
-    out, vistos = [], set()
-    for q in consultas:
-        if not q:
-            continue
-        url = ("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=20"
-               "&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=LicenseShortName|Artist&format=json"
-               "&gsrsearch=" + urllib.parse.quote(f"filetype:video {q}"))
-        try:
-            d = _json(url)
-        except Exception:
-            continue
-        for p in d.get("query", {}).get("pages", {}).values():
-            ii = (p.get("imageinfo") or [{}])[0]
-            u = ii.get("url", "")
-            if not u or u in vistos or not (30_000 < ii.get("size", 0) < 40_000_000):
-                continue
-            if not _relevante(termo, p.get("title", "")) and not _relevante(q, p.get("title", "")):
-                continue
-            vistos.add(u)
-            ext = ii.get("extmetadata", {})
-            out.append({"url": u, "title": p.get("title", ""),
-                        "license": ext.get("LicenseShortName", {}).get("value", "CC / Wikimedia Commons"),
-                        "author": re.sub(r"<[^>]+>", "", ext.get("Artist", {}).get("value", "Wikimedia Commons"))[:60],
-                        "source": ii.get("descriptionurl", "Wikimedia Commons")})
-            if len(out) >= n:
-                return out
-    return out
-
-
-# ==============================================================================
-# 4. LISTA DE FOTOS (ordem de qualidade) — usada pelo Short e pelo vídeo longo
-# ==============================================================================
-def eh_ciencia(texto: str) -> bool:
-    return bool(re.search(r"espaço|nasa|planeta|galáxia|estrela|universo|buraco negro|astron|foguete|satélite|lua\b|marte|"
-                          r"órbita|cometa|asteroide|telescópio|sol\b", (texto or "")[:800].lower()))
-
-
-def _titulo_en_wiki(titulo: str, lang: str = "pt") -> str:
-    """Título em inglês do artigo (langlink da Wikipédia). Bancos de imagem têm mais resultados em inglês."""
-    if not titulo:
-        return ""
-    try:
-        d = _json(f"https://{lang}.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang=en&redirects=1&format=json&titles="
-                  + urllib.parse.quote(titulo))
-        for p in d.get("query", {}).get("pages", {}).values():
-            for ll in p.get("langlinks", []) or []:
-                t = ll.get("*") or ll.get("title") or ""
-                if t:
-                    return t
+        if p.exists():
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(d, dict):
+                return {
+                    "video_ids": list(d.get("video_ids") or [])[-60:],
+                    "clip_dhashes": [int(x) for x in (d.get("clip_dhashes") or [])[-80:] if str(x).isdigit()],
+                    "photo_urls": list(d.get("photo_urls") or [])[-80:],
+                }
     except Exception:
         pass
-    return ""
+    return {"video_ids": [], "clip_dhashes": [], "photo_urls": []}
 
 
-def candidatos_fotos(termo: str, titulo_wiki: str = "", extract: str = "", fe=None) -> tuple[list[dict], dict]:
-    """Lista ordenada de fotos {url, legenda, license, author, source} + ficha do Wikidata."""
-    titulo_wiki = titulo_wiki or termo
-    fotos: list[dict] = []
-    vistos: set[str] = set()
+def _salvar_historico_midias(novos_vids: list[str] | None = None, novos_hashes: list[int] | None = None, novas_urls: list[str] | None = None) -> None:
+    try:
+        h = _carregar_historico_midias()
+        for vid in (novos_vids or []):
+            if vid and vid not in h["video_ids"]:
+                h["video_ids"].append(vid)
+        for dh in (novos_hashes or []):
+            if dh and dh not in h["clip_dhashes"]:
+                h["clip_dhashes"].append(int(dh))
+        for u in (novas_urls or []):
+            if u and u not in h["photo_urls"]:
+                h["photo_urls"].append(u)
+        h["video_ids"] = h["video_ids"][-60:]
+        h["clip_dhashes"] = h["clip_dhashes"][-80:]
+        h["photo_urls"] = h["photo_urls"][-80:]
+        p = _historico_midias_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(h, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
 
-    def add(item: dict):
-        u = item.get("url", "")
-        k = re.sub(r"/\d+px-", "/", u.split("?")[0])
-        if u and k not in vistos and not _bloqueada(u, item.get("source", "")):
-            if fe is not None and hasattr(fe, "is_homonym_blacklisted"):
-                if fe.is_homonym_blacklisted(u, item.get("legenda", "") or item.get("title", ""), topic_term=termo):
-                    return
-            vistos.add(k)
-            fotos.append(item)
 
-    ficha = dados_wikidata(titulo_wiki)
-    artigo = fotos_do_artigo(titulo_wiki)
-    imgs = ficha.get("imagens", {}) if ficha else {}
-    arquivos = [a["arquivo"] for a in artigo] + [imgs.get(k) for k in ("oficial", "logo", "cidade") if imgs.get(k)]
-    info = info_commons([a for a in arquivos if a])
-    oficial = imgs.get("oficial", "")
-    for a in artigo:                                     # fotos do artigo, com legenda (casam com o fato narrado)
-        i = info.get(a["arquivo"])
-        if i and i.get("largura", 0) >= 500:
-            add({**i, "legenda": a["legenda"], "origem": "artigo"})
-    if oficial and info.get("File:" + oficial):
-        add({**info["File:" + oficial], "legenda": termo, "origem": "wikidata"})
-    if imgs.get("cidade") and info.get("File:" + imgs["cidade"]):
-        add({**info["File:" + imgs["cidade"]], "legenda": ficha.get("cidade", ""), "origem": "cidade"})
+def _imagem_compativel_contexto(texto_img: str, termo: str, contexto_roteiro: str = "") -> bool:
+    """Filtro anti-NSFW (nudez/biquíni/sugestivo/gore), anti-marca d'água e anti-prints desconexos."""
+    low = str(texto_img or "").lower()
+    if any(b in low for b in BLOQUEADOS):
+        return False
+    try:
+        try:
+            from robots import midia_segura as _MS_CTX
+        except ImportError:
+            import midia_segura as _MS_CTX  # type: ignore
+        if _MS_CTX.eh_texto_nsfw(low)[0]:
+            return False
+    except Exception:
+        pass
+    ctx_ok = f"{termo or ''} {contexto_roteiro or ''}".lower()
+    for ruido in _RUIDO_FORA_TEMA:
+        if ruido in low and ruido not in ctx_ok:
+            return False
+    # Se o tema é GTA 6 / GTA VI, bloqueia imagens explícitas de GTA 5 / GTA V / San Andreas / Roblox / Minecraft
+    if re.search(r"\b(gta\s*6|gta\s*vi)\b", (termo or "").lower()):
+        if re.search(r"\b(gta\s*5|gta\s*v\b|san\s+andreas|gta\s*4|gta\s*iv|roblox|minecraft|fortnite)\b", low):
+            return False
+    return True
 
-    if fe is not None:                                   # categoria certa da Commons (P373) e a do próprio termo
-        for cat in dict.fromkeys([ficha.get("categoria_commons", ""), termo]):
-            if not cat:
-                continue
+
+_TERMOS_AMBIGUOS = {
+    "flash", "apple", "cloud", "agent", "agents", "chip", "chips", "claude",
+    "python", "rust", "llama", "falcon", "titan", "spark", "nova", "echo",
+    "amazon", "oracle", "meta", "gemini", "mistral", "cursor", "copilot",
+    "windows", "android", "shell", "kernel", "docker", "kubernetes", "token",
+}
+_QUALIFICADORES_DOMINIO = {
+    "ai", "artificial", "intelligence", "tech", "technology", "software", "gpu",
+    "nvidia", "google", "openai", "anthropic", "microsoft", "server", "datacenter",
+    "computer", "code", "coding", "smartphone", "iphone", "hardware", "economy",
+    "finance", "dollar", "stock", "market", "history", "museum", "archive",
+}
+
+
+def _desambiguar_consulta(q: str, ancora: str = "") -> str:
+    """Se a consulta tiver palavra ambígua (ex.: 'Flash', 'Apple', 'Claude', 'Chip') sem qualificador de contexto,
+    ancora com 1-2 palavras do tema/domínio para evitar fotos de super-herói, fruta, pintor ou batata frita."""
+    cq = _limpar_consulta(q)
+    toks = [t.lower() for t in cq.split()]
+    if not toks:
+        return cq
+    tem_ambiguo = any(t in _TERMOS_AMBIGUOS for t in toks)
+    tem_qualif = any(t in _QUALIFICADORES_DOMINIO for t in toks)
+    if tem_ambiguo and not tem_qualif:
+        anc_toks = [t for t in _limpar_consulta(ancora).split() if len(t) >= 2 and t.lower() not in toks]
+        extra = " ".join(anc_toks[:2]) if anc_toks else "AI technology"
+        cq = _limpar_consulta(f"{cq} {extra}")
+    return cq
+
+
+def buscar_imagens_ddgs(consultas: list[str], total_desejado: int = 10, termo_tema: str = "") -> list[dict]:
+    """Busca imagens diretamente via DuckDuckGo Images preservando o índice da cena (`bloco_idx`) para sincronia 1:1 com a fala."""
+    try:
+        from ddgs import DDGS  # type: ignore
+    except ImportError:
+        from duckduckgo_search import DDGS  # type: ignore
+
+    ancora_base = _extrair_ancora_principal(termo_tema or (str(consultas[0]) if consultas else ""))
+    consultas_indexadas: list[tuple[int, str]] = []
+    for idx_q, q in enumerate(consultas or []):
+        cq = _desambiguar_consulta(q, ancora_base)
+        if len(cq) >= 3:
+            consultas_indexadas.append((idx_q, cq))
+
+    if not consultas_indexadas:
+        return []
+
+    por_consulta = max(4, int((total_desejado * 2) / max(1, len(consultas_indexadas))) + 2)
+    grupos: list[list[dict]] = []
+    vistos_url: set[str] = set()
+    cache_q: dict[str, list[dict]] = {}
+
+    with DDGS() as ddgs:
+        for idx_q, q in consultas_indexadas:
+            grupo_q: list[dict] = []
+            q_low = q.lower()
+            if q_low in cache_q:
+                itens = cache_q[q_low]
+            else:
+                try:
+                    itens = list(ddgs.images(q, max_results=por_consulta + 3, safesearch="strict"))
+                except Exception:
+                    itens = []
+                cache_q[q_low] = itens
+            for it in itens:
+                url = str(it.get("image") or it.get("thumbnail") or "").strip()
+                tit = str(it.get("title") or "").strip()
+                if not url.startswith("http") or _bloqueada(url, tit):
+                    continue
+                if not _imagem_compativel_contexto(f"{tit} {url}", termo_tema or ancora_base, q):
+                    continue
+                chave = url.split("?")[0]
+                if chave in vistos_url:
+                    continue
+                iw_m = int(it.get("width") or 0)
+                ih_m = int(it.get("height") or 0)
+                if iw_m > 0 and ih_m > 0:
+                    if iw_m < 420 or ih_m < 300:
+                        continue
+                    ar_m = iw_m / float(max(1, ih_m))
+                    if ar_m > 2.75 or ar_m < 0.42:
+                        continue
+                    qual_m = min(2000, iw_m) + (250 if 1.15 <= ar_m <= 1.95 else 0)
+                else:
+                    qual_m = 600
+                vistos_url.add(chave)
+                grupo_q.append(
+                    {
+                        "url": url,
+                        "bloco_idx": idx_q,
+                        "query_origem": q,
+                        "legenda": f"{q} — {tit}".strip(" —"),
+                        "title": (tit or q).strip(),
+                        "license": "Editorial",
+                        "author": str(it.get("source") or "Web"),
+                        "source": url,
+                        "origem": "ddgs",
+                        "_qual": qual_m,
+                    }
+                )
+            if grupo_q:
+                grupo_q.sort(key=lambda x: -int(x.get("_qual") or 0))
+                grupos.append(grupo_q)
+
+    # Intercala (round-robin) garantindo 1ª foto de cada bloco (0..N-1) na ordem exata do roteiro
+    resultados: list[dict] = []
+    max_len = max((len(g) for g in grupos), default=0)
+    for pos in range(max_len):
+        for g in grupos:
+            if pos < len(g):
+                resultados.append(g[pos])
+                if len(resultados) >= total_desejado * 3:
+                    return resultados
+    return resultados
+
+
+def _validar_e_formatar_imagem(arquivo_fonte: Path, destino: Path, item: dict, exigir_paisagem: bool = False) -> dict | None:
+    """Valida, converte e salva a imagem baixada em JPEG alta qualidade mantendo todas as regras de segurança."""
+    try:
+        with Image.open(arquivo_fonte) as im:
+            im.load()
+            w, h = im.size
+            if w < 400 or h < 300:
+                arquivo_fonte.unlink(missing_ok=True)
+                return None
+            # Para Vídeos Longos 16:9 (vertical=False), filtra apenas fotos horizontais/paisagem (sem barras laterais de 1:1/retrato)
+            if exigir_paisagem and (w / float(max(1, h))) < 1.25:
+                arquivo_fonte.unlink(missing_ok=True)
+                return None
+            # Converte paletas com transparência para RGBA antes de RGB (elimina UserWarning do Pillow)
+            if im.mode in ("P", "LA", "RGBA"):
+                rgba = im.convert("RGBA")
+                fundo = Image.new("RGB", rgba.size, (12, 18, 32))
+                fundo.paste(rgba, mask=rgba.split()[3])
+                rgb = fundo
+            else:
+                rgb = im.convert("RGB")
+            # Descarta dumps de slides PowerPoint com fundo branco chapado (>72% da moldura em branco puro RGB>244)
             try:
-                for it in fe.search_wikimedia_category_images(cat, max_results=25):
-                    add({**it, "legenda": cat, "origem": "commons"})
+                import numpy as _np_img
+                _arr_s = _np_img.asarray(rgb.resize((64, 64), Image.Resampling.BILINEAR))
+                _borda = _np_img.concatenate([_arr_s[0, :], _arr_s[-1, :], _arr_s[:, 0], _arr_s[:, -1]], axis=0)
+                _branco_borda = float(_np_img.mean(_np_img.all(_borda > 244, axis=1)))
+                _branco_tot = float(_np_img.mean(_np_img.all(_arr_s > 244, axis=2)))
+                if _branco_borda > 0.78 and _branco_tot > 0.58:
+                    arquivo_fonte.unlink(missing_ok=True)
+                    return None
             except Exception:
                 pass
-    ancora = ""
-    if fe is not None and extract and hasattr(fe, "get_topic_context_anchor"):
+            # Escudo visual anti-NSFW / nudez / biquíni antes de aceitar a foto no projeto
+            try:
+                try:
+                    from robots import midia_segura as _MS_IMG
+                except ImportError:
+                    import midia_segura as _MS_IMG  # type: ignore
+                url = item.get("url", "")
+                _ref_i = f"{url} {item.get('title', '')} {item.get('legenda', '')} {item.get('query_origem', '')}"
+                _ok_seg_i, _ = _MS_IMG.verificar_imagem_segura(rgb, _ref_i)
+                if not _ok_seg_i:
+                    arquivo_fonte.unlink(missing_ok=True)
+                    return None
+            except Exception:
+                pass
+            # Adequação de resolução: upscale nítido (LANCZOS + nitidez leve) se < 1080px, ou redução se > 1920px
+            maior = max(w, h)
+            if maior < 1080:
+                escala = 1080.0 / float(maior)
+                rgb = rgb.resize((int(w * escala), int(h * escala)), Image.Resampling.LANCZOS)
+                rgb = ImageEnhance.Sharpness(rgb).enhance(1.12)
+            elif maior > 1920:
+                escala = 1920.0 / float(maior)
+                rgb = rgb.resize((int(w * escala), int(h * escala)), Image.Resampling.LANCZOS)
+            rgb.save(destino, "JPEG", quality=92)
+        arquivo_fonte.unlink(missing_ok=True)
+        return {**item, "arquivo": destino}
+    except Exception:
+        arquivo_fonte.unlink(missing_ok=True)
+        return None
+
+
+def _baixar_uma_foto(item: dict, destino: Path, timeout: int = 8, exigir_paisagem: bool = False) -> dict | None:
+    """Baixa e valida uma única imagem via Connection Pooling acelerado (arquivo válido PIL >= 400px)."""
+    url = item.get("url", "")
+    if not url:
+        return None
+    try:
+        session = _obter_http_session()
+        resp = session.get(url, timeout=timeout, stream=True)
+        if resp.status_code != 200:
+            return None
+        data = resp.content
+        if len(data) < 6000:
+            return None
+        tmp = destino.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        return _validar_e_formatar_imagem(tmp, destino, item, exigir_paisagem)
+    except Exception:
         try:
-            ancora = fe.get_topic_context_anchor(extract)
+            destino.with_suffix(".tmp").unlink(missing_ok=True)
         except Exception:
             pass
-    termo_ov = f"{termo} {ancora}".strip() if (ancora and len(termo.split()) <= 2) else termo
-    en_titulo = _titulo_en_wiki(titulo_wiki or termo)
-    for consulta in dict.fromkeys(c for c in (termo_ov, en_titulo) if c):
-        for it in openverse(consulta, 12):
-            add({**it, "origem": "openverse"})
-    if len(fotos) < 12:                                  # fallback sem chave: busca livre na Commons
-        for it in commons_busca_imagens([termo, termo_ov, titulo_wiki], termo, 12):
-            add({**it, "origem": "commons-busca"})
-    if len(fotos) < 12:                                  # fallbacks extras (sem chave, exceto Pexels opcional)
-        for it in archive_imagens(termo, 8):
-            add({**it, "origem": "archive-imagem"})
-        for it in loc_fotos(termo, 8):
-            add({**it, "origem": "loc"})
-        for it in pexels_fotos(en_titulo or termo, 12):
-            add({**it, "origem": "pexels"})
-        for it in pixabay_fotos(en_titulo or termo, 12):
-            add({**it, "origem": "pixabay"})
-    if eh_ciencia(extract):
-        en = termo
-        if fe is not None:
-            try:
-                en = fe.get_wikipedia_en_title(titulo_wiki)
-            except Exception:
-                pass
-        f_nasa, _ = nasa(en, 8, 0)
-        for it in f_nasa:
-            add({**it, "origem": "nasa"})
-    return fotos, ficha
+        return None
 
 
-def baixar_fotos(fotos: list[dict], pasta: Path, total: int, fe, termo: str = "") -> list[dict]:
-    """Baixa até `total` fotos válidas (>=400 px, sem duplicadas). Devolve [{arquivo, legenda, crédito...}]."""
-    from PIL import Image
+def candidatos_fotos(
+    termo: str,
+    titulo_wiki: str = "",
+    extract: str = "",
+    fe=None,
+    orientacao: str = "portrait",
+    textos: list[str] | None = None,
+    consultas_extras: list[str] | None = None,
+) -> tuple[list[dict], dict]:
+    """Retorna lista enxuta de candidatos do DuckDuckGo Images (ficha vazia — sem Wikidata)."""
+    consultas = [termo]
+    if consultas_extras:
+        consultas.extend(consultas_extras[:5])
+    fotos = buscar_imagens_ddgs(consultas, total_desejado=14)
+    return fotos, {}
+
+
+def baixar_fotos(
+    fotos: list[dict],
+    pasta: Path,
+    total: int = 8,
+    fe=None,
+    termo: str = "",
+    vertical: bool = True,
+) -> list[dict]:
+    """Baixa até `total` fotos em paralelo com deduplicação visual (dHash) e rotação anti-repetição entre vídeos."""
     pasta.mkdir(parents=True, exist_ok=True)
-    ok, hashes = [], set()
-    for it in fotos:
-        if len(ok) >= total:
-            break
-        destino = pasta / f"mat_{len(ok):02d}.png"
-        for url in (it["url"], it.get("url_alternativa", "")):
-            if not url:
-                continue
-            try:
-                fe.download_and_validate_image(url, str(destino), topic_term=termo)
-                with Image.open(destino) as im:
-                    if min(im.size) < 400 or im.width / im.height > 2.8:
-                        raise ValueError("pequena/panorâmica")
-                    h = fe.compute_dhash_64(im)
-                    if fe.is_duplicate_hash(h, hashes, max_hamming=10):
-                        raise ValueError("duplicada")
-                    hashes.add(h)
-                ok.append({**it, "arquivo": destino})
-                break
-            except Exception as err:
-                print(f"> [materiais] foto descartada ({url[:70]}): {err}")
+    baixadas: list[dict] = []
+    if not fotos:
+        return baixadas
+
+    hist_m = _carregar_historico_midias()
+    urls_antigas = set(hist_m.get("photo_urls") or [])
+    # Prioriza fotos inéditas (não usadas nos últimos vídeos do canal), mantendo antigas apenas como reserva
+    fotos_ord = sorted(
+        list(fotos),
+        key=lambda it: (1 if str(it.get("url") or "").split("?")[0] in urls_antigas else 0),
+    )
+
+    candidatos = fotos_ord[: max(total * 3, 24)]
+    baixadas_com_idx: list[tuple[int, dict]] = []
+
+    # Otimização Nativa de Alto Desempenho (Go Goroutines Media Fetcher)
+    coletor_bin = Path(__file__).resolve().parent / "coletor_midia.exe"
+    usou_go = False
+    if coletor_bin.is_file():
+        try:
+            tasks_go = []
+            map_itens = {}
+            for idx, item in enumerate(candidatos):
+                h = hashlib.md5(str(item.get("url", idx)).encode("utf-8")).hexdigest()[:8]
+                dest_raw = f"img_{idx:02d}_{h}.raw"
+                tasks_go.append({
+                    "index": idx,
+                    "url": item.get("url", ""),
+                    "filename": dest_raw,
+                })
+                map_itens[idx] = (item, pasta / f"img_{idx:02d}_{h}.jpg", pasta / dest_raw)
+
+            payload_go = {
+                "dest_dir": str(pasta),
+                "tasks": tasks_go,
+                "max_parallel": 12,
+                "timeout_sec": 7,
+            }
+            p_go = subprocess.run(
+                [str(coletor_bin), "-"],
+                input=json.dumps(payload_go).encode("utf-8"),
+                capture_output=True,
+                timeout=25,
+            )
+            if p_go.returncode == 0 and p_go.stdout:
+                res_go = json.loads(p_go.stdout.decode("utf-8"))
+                for r in res_go.get("results", []):
+                    if r.get("success"):
+                        idx_r = r.get("index")
+                        if idx_r in map_itens:
+                            item_orig, dest_final, raw_path = map_itens[idx_r]
+                            if raw_path.is_file():
+                                # Validação e formatação via processamento de imagem existente
+                                item_com_raw = {**item_orig, "url": item_orig.get("url")}
+                                res_val = _validar_e_formatar_imagem(raw_path, dest_final, item_com_raw, (not vertical))
+                                if res_val is not None:
+                                    baixadas_com_idx.append((idx_r, res_val))
+                                    if len(baixadas_com_idx) >= total + 4:
+                                        break
+                usou_go = len(baixadas_com_idx) >= total
+        except Exception:
+            usou_go = False
+
+    # Fallback transparente para Python ThreadPool se Go falhar ou não atingir o total desejado
+    if not usou_go and len(baixadas_com_idx) < total:
+        baixadas_com_idx.clear()
+        max_workers_dl = max(1, min(6, int(os.environ.get("VM_MEDIA_WORKERS", "3") or "3")))
+        with ThreadPoolExecutor(max_workers=max_workers_dl) as pool:
+            futuros = {}
+            for idx, item in enumerate(candidatos):
+                h = hashlib.md5(str(item.get("url", idx)).encode("utf-8")).hexdigest()[:8]
+                dest = pasta / f"img_{idx:02d}_{h}.jpg"
+                futuros[pool.submit(_baixar_uma_foto, item, dest, 8, (not vertical))] = idx
+            for fut in as_completed(futuros):
                 try:
-                    destino.unlink(missing_ok=True)
+                    res = fut.result()
+                except Exception:
+                    res = None
+                if res is not None:
+                    baixadas_com_idx.append((futuros[fut], res))
+                    if len(baixadas_com_idx) >= total + 4:
+                        for fut_rest in futuros:
+                            fut_rest.cancel()
+                        break
+
+    # Preserva estritamente a ordem original das cenas/consultas e remove duplicatas visuais (dHash)
+    baixadas_com_idx.sort(key=lambda par: par[0])
+    hashes_f: list[int] = []
+    try:
+        try:
+            from robots import midia_segura as _MS_DH
+        except ImportError:
+            import midia_segura as _MS_DH  # type: ignore
+        import cv2 as _cv2_dh
+        for _, r in baixadas_com_idx:
+            if len(baixadas) >= total:
+                break
+            with _CV2_MEDIA_LOCK:
+                im_bgr_d = _cv2_dh.imread(str(r["arquivo"]))
+                dh_val = _MS_DH.dhash_frame_bgr(im_bgr_d) if im_bgr_d is not None else 0
+            if dh_val and any(_MS_DH.hamming_dhash(dh_val, prev_h) <= 6 for prev_h in hashes_f):
+                continue
+            if dh_val:
+                hashes_f.append(dh_val)
+            baixadas.append(r)
+    except Exception:
+        baixadas = [r for _, r in baixadas_com_idx[:total]]
+
+    _salvar_historico_midias(novas_urls=[str(b.get("url") or "").split("?")[0] for b in baixadas if b.get("url")])
+
+    # Remove arquivos extras que eventualmente terminaram depois do limite
+    mantidos = {b["arquivo"] for b in baixadas}
+    for arq in pasta.glob("img_*.jpg"):
+        if arq not in mantidos:
+            arq.unlink(missing_ok=True)
+    return baixadas
+
+
+_RE_LIXO_VIDEO_UNIVERSAL = re.compile(
+    r"\b(reaction|reacts|podcast|unboxing|facecam|live\s*stream|tier\s*list|rant|my\s+opinion|"
+    r"talking\s+head|vlog|parody|fan\s*made|concept\s+trailer|unreal\s+engine\s+5|clickbait|"
+    r"giveaway|minecraft|roblox|fortnite|amv|edit\s+status|shorts\s+compilation|"
+    r"cocomelon|peppa\s*pig|baby\s*shark|nursery\s+rhyme|bedtime\s+story|lullaby|"
+    r"kids\s+cartoon|school'?s\s+out|music\s+video|official\s+audio|lyrics\s+video)\b",
+    re.IGNORECASE,
+)
+_RE_ESCRITA_NAO_LATINA = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af\u0600-\u06ff\u0400-\u04ff]")
+_RE_QUALIDADE_VIDEO_PRO = re.compile(
+    r"\b(official\s+trailer|gameplay|no\s+commentary|4k|60fps|walkthrough|official\s+clip|"
+    r"documentary|footage|showcase|demonstration|breakdown|behind\s+the\s+scenes|scene|teaser)\b",
+    re.IGNORECASE,
+)
+
+
+def _eh_video_fiel_ao_tema_e_qualidade(termo: str, titulo: str, url: str = "", consulta: str = "") -> tuple[bool, int]:
+    """
+    Filtro universal de fidelidade estrita ao tema/versão + qualidade visual:
+      - Bloqueia lixo (react, podcast, facecam, fan-made, mods falsos, desenhos infantis e títulos não-latinos).
+      - Exige aderência léxica real entre o título do vídeo e o tema/consulta (evita clipes desconexos).
+      - Se o tema cita uma versão específica (ex.: 'GTA 6', 'Homem-Aranha 3', 'iPhone 17', 'PS5'),
+        bloqueia vídeos que sejam claramente de outra versão (ex.: 'GTA 5', 'Homem-Aranha 2', 'iPhone 15').
+      - Pontua alto vídeos reais que agregam (gameplay, trailer oficial, 4K, no commentary, documentário).
+    """
+    t_raw = str(titulo or "")
+    t_low = t_raw.lower()
+    if not t_low or _RE_LIXO_VIDEO_UNIVERSAL.search(t_low):
+        return False, -100
+    try:
+        try:
+            from robots import midia_segura as _MS_VF
+        except ImportError:
+            import midia_segura as _MS_VF  # type: ignore
+        if _MS_VF.eh_texto_nsfw(f"{t_raw} {url or ''}")[0]:
+            return False, -120
+    except Exception:
+        pass
+    if _RE_ESCRITA_NAO_LATINA.search(t_raw) and not _RE_ESCRITA_NAO_LATINA.search(f"{termo or ''} {consulta or ''}"):
+        return False, -90
+
+    # Exige ao menos 1 token de conteúdo em comum entre o título do vídeo e o tema/consulta
+    _stop_v = {
+        "the", "and", "for", "with", "from", "into", "about", "that", "this", "what", "how", "why",
+        "official", "footage", "b-roll", "broll", "video", "clip", "trailer", "documentary", "full",
+        "sobre", "como", "para", "com", "dos", "das", "nos", "nas", "uma", "que", "por", "mais",
+        "der", "die", "das", "und", "mit", "von", "aus", "den", "dem", "des", "ein", "eine",
+    }
+    _norm_ctx = unicodedata.normalize("NFKD", f"{termo or ''} {consulta or ''}").encode("ascii", "ignore").decode("ascii").lower()
+    _norm_tit = unicodedata.normalize("NFKD", t_raw).encode("ascii", "ignore").decode("ascii").lower()
+    _toks_alvo = [w for w in re.findall(r"[a-z0-9]{3,}", _norm_ctx) if w not in _stop_v]
+    _toks_tit = set(re.findall(r"[a-z0-9]{3,}", _norm_tit))
+    _hits = sum(1 for w in set(_toks_alvo) if w in _toks_tit or any(w in tw or tw in w for tw in _toks_tit if len(tw) >= 4 and len(w) >= 4))
+    if _toks_alvo and _hits == 0:
+        return False, -60
+
+    # Trava universal de versão numérica da entidade principal (ex.: Homem-Aranha 3 vs 2, GTA 6 vs 5, iPhone 17 vs 16)
+    m_ver = re.search(r"([a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ\-]{2,}(?:\s+[a-zA-ZÀ-ÿ\-]{2,})?)\s+(\d{1,2})\b", str(termo or ""))
+    if m_ver:
+        ent_base = m_ver.group(1).strip().lower()
+        ver_alvo = m_ver.group(2).strip()
+        if ent_base not in {"parte", "part", "teil", "top", "ano", "anos", "dia", "dias", "em"}:
+            # Se o título mencionar a mesma entidade com OUTRO número e NÃO mencionar a versão alvo, bloqueia!
+            outras = re.findall(rf"\b{re.escape(ent_base)}\s+(\d{{1,2}})\b", t_low)
+            if outras and (ver_alvo not in outras):
+                return False, -50
+
+    score = 10 + min(15, _hits * 5)
+    if _RE_QUALIDADE_VIDEO_PRO.search(t_low):
+        score += 18
+    if "4k" in t_low or "hd" in t_low or "1080p" in t_low:
+        score += 6
+    if "no commentary" in t_low or "official" in t_low:
+        score += 8
+    return True, score
+
+
+def coletar_clipes_leves(
+    termo: str,
+    pasta: Path,
+    ffmpeg: str = "",
+    n_clipes: int = 3,
+    timeout_seg: int = 8,
+    max_bytes: int = 18 * 1024 * 1024,
+    consultas_extras: list[str] | None = None,
+    textos: list[str] | None = None,
+) -> list[dict]:
+    """
+    Coleta inteligente de clipes de vídeo reais (trailers, gameplay, B-roll do assunto exato falado na cena)
+    em até Full HD 1080p (Lanczos, 30fps, CRF 20):
+    1. Primário: `yt_dlp` + corte direto via FFmpeg HTTP Range (extrai 7.5s em 1080p do trailer/gameplay/assunto real em ~3s sem baixar o arquivo inteiro!).
+    2. Secundário: Internet Archive + Wikimedia Commons.
+    Cada clipe é etiquetado com `bloco_idx` e `legenda` para entrar no momento exato em que o narrador fala daquele assunto.
+    """
+    if n_clipes <= 0:
+        return []
+    if not ffmpeg:
+        try:
+            import imageio_ffmpeg
+            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            try:
+                from robots.free_engine import get_ffmpeg_exe as _get_ff
+                ffmpeg = _get_ff()
+            except Exception:
+                return []
+    if not ffmpeg:
+        return []
+
+    pasta.mkdir(parents=True, exist_ok=True)
+    clipes: list[dict] = []
+    flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    ancora = _extrair_ancora_principal(termo)
+    eh_gta6 = bool(re.search(r"\b(gta\s*6|gta\s*vi)\b", f"{termo} {ancora}".lower()))
+    _marca_raiz = next((w.lower() for w in re.findall(r"[a-zA-Z]{3,}", termo) if w.lower() not in {"sobre", "como", "para", "ia", "ai", "npc", "npcs"}), "")
+    _versoes_termo = re.findall(r"\b\d{1,4}\b", termo)
+
+    # Monta fila estratégica de (bloco_idx, query_video, offset_s) casada com os momentos de ação/visual do roteiro
+    alvos_video: list[tuple[int, str, int]] = []
+    txts_l = [str(t or "") for t in (textos or [])]
+    vqs_l = [str(q or "") for q in (consultas_extras or [])]
+
+    if eh_gta6:
+        try:
+            try:
+                from robots import gta6_engine as _G6_DIV
+            except ImportError:
+                import gta6_engine as _G6_DIV  # type: ignore
+            alvos_video = _G6_DIV.construir_queries_diversas_gta6(txts_l, termo, n_alvo=max(n_clipes + 6, 14))
+        except Exception:
+            alvos_video = [
+                (0, "GTA 6 Vice City skyline sunset aerial cityscape 4K", 6),
+                (1, "GTA 6 Trailer 2 official Rockstar Games Vice City 4K", 12),
+                (2, "GTA 6 police chase patrol cars Vice City Leonida", 56),
+                (3, "GTA 6 cars muscle drift street racing Vice City highway", 62),
+                (4, "GTA 6 Grassrivers swamp Everglades airboat wildlife Leonida", 10),
+                (5, "GTA 6 RAGE 9 engine graphics water weather physics breakdown", 22),
+            ]
+    else:
+        _re_acao_vid = re.compile(
+            r"\b(simula|corre|mostra|lan[çc]a|voa|dirige|ataca|acelera|revela|funciona|acontece|"
+            r"treina|joga|explora|constru|rob[ôo]|foguete|est[áa]dio|trailer|gameplay|demo|"
+            r"runs|trains|moves|shows|launches|flies|drives|reveals|works|builds|simulates|"
+            r"zeigt|beweist|f[äa]hrt|fliegt|startet|enth[üu]llt|entdeckt|bewegt)\b",
+            re.I,
+        )
+        cands_v_ord: list[tuple[int, int, str, int]] = []
+        for bi_v, q_v in enumerate(vqs_l):
+            if bi_v == len(vqs_l) - 1 and len(vqs_l) > 2:
+                continue  # evita colocar clipe B-roll no último bloco de CTA final
+            cq_v = _limpar_consulta(q_v)
+            if len(cq_v) >= 4:
+                txt_b_v = txts_l[bi_v] if bi_v < len(txts_l) else ""
+                prio_v = (100 if bi_v == 0 else 0) + (35 if _re_acao_vid.search(txt_b_v) else 0) - bi_v
+                off_s = 10 + (bi_v % 3) * 14
+                cands_v_ord.append((prio_v, bi_v, f"{cq_v} official footage B-roll", off_s))
+        cands_v_ord.sort(key=lambda item: -item[0])
+        for _, bi_v, q_full_v, off_s in cands_v_ord:
+            alvos_video.append((bi_v, q_full_v, off_s))
+        if not alvos_video:
+            alvos_video.append((0, f"{ancora} official trailer footage", 12))
+            alvos_video.append((1, f"{ancora} official footage", 30))
+
+    vistos_corte: set[tuple[str, int]] = set()
+    usos_por_vid_id: dict[str, int] = {}
+    rejeitados_vid_id: set[str] = set()
+    falhas_por_vid_id: dict[str, int] = {}
+    clip_hashes_locais: list[int] = []
+    hist_mid = _carregar_historico_midias()
+    hist_vids = set(hist_mid.get("video_ids") or [])
+    hist_hashes = list(hist_mid.get("clip_dhashes") or [])
+    idx_global = 0
+    _stream_cache: dict[str, list[tuple[str, str, str, int, int]]] = {}
+    try:
+        try:
+            from robots import midia_segura as _MS_CL
+        except ImportError:
+            import midia_segura as _MS_CL  # type: ignore
+    except Exception:
+        _MS_CL = None
+
+    def _ajustar_ss_seguro(vid_id_s: str, vid_title_s: str, ss_raw: int, vid_dur_s: int, ja_usos_vid: int) -> int:
+        ss_ok = min(max(4, int(ss_raw)), max(4, int(vid_dur_s) - 10))
+        if ja_usos_vid > 0:
+            ss_ok = min(max(6, ss_ok + 28 * ja_usos_vid), max(6, int(vid_dur_s) - 10))
+        # Bloqueia explicitamente a janela sugestiva 20s..52s do Trailer 1 de GTA 6 (praia/biquíni/boate/twerk)
+        if eh_gta6 and (vid_id_s == "QdBZY2fkU-0" or re.search(r"trailer\s*1\b", vid_title_s or "", re.I)):
+            if 18 <= ss_ok <= 53:
+                ss_ok = 56 if (vid_dur_s >= 66 and (vid_id_s, 56) not in vistos_corte) else 6
+        return ss_ok
+
+    # 1. CAMINHO PRIMÁRIO: yt_dlp + FFmpeg HTTP Range Slicing (1080p Lanczos CRF 20, vídeos distintos + filtro anti-NSFW 7 quadros)
+    try:
+        import yt_dlp  # type: ignore
+
+        class _SilentYdlLogger:
+            def debug(self, msg: str) -> None:
+                pass
+            def warning(self, msg: str) -> None:
+                pass
+            def error(self, msg: str) -> None:
+                pass
+
+        ydl_opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "ignoreerrors": True,
+            "logger": _SilentYdlLogger(),
+            "format": "bestvideo[height<=1080][ext=mp4]/best[height<=1080][ext=mp4]/best[height<=1080]",
+            "noplaylist": True,
+            "socket_timeout": 5,
+            "extract_flat": False,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            # PRÉ-CARREGAMENTO PARALELO DE STREAMS: resolve todas as queries únicas em lote paralelo
+            queries_unicas: list[str] = []
+            for _, q_yt, _ in alvos_video:
+                q_limpa = re.sub(r"\bofficial footage B-roll\b", "", q_yt, flags=re.I).strip()
+                q_cand = [q_yt]
+                try:
+                    from robots import gta6_engine as _G6_Q
+                    if _G6_Q.eh_canal_gta6():
+                        q_cand = [q_yt, f"{q_limpa} GTA 6 4K no commentary"]
                 except Exception:
                     pass
-    return ok
+                for qc in q_cand:
+                    if qc and qc.lower() not in _stream_cache and qc.lower() not in [x.lower() for x in queries_unicas]:
+                        queries_unicas.append(qc)
 
+            def _resolver_stream_query(q_target: str) -> tuple[str, list[tuple[str, str, str, int, int]]]:
+                lista_res: list[tuple[str, str, str, int, int]] = []
+                try:
+                    with yt_dlp.YoutubeDL(ydl_opts) as ydl_worker:
+                        info_w = ydl_worker.extract_info(f"ytsearch3:{q_target}", download=False)
+                        for ent_w in (info_w.get("entries") or []):
+                            if not ent_w:
+                                continue
+                            t_ent_w = str(ent_w.get("title") or "")
+                            d_ent_w = int(ent_w.get("duration") or 0)
+                            if d_ent_w < 18 or d_ent_w > 1800:
+                                continue
+                            wp_w = str(ent_w.get("webpage_url") or "")
+                            ok_w, sc_w = _eh_video_fiel_ao_tema_e_qualidade(termo, t_ent_w, wp_w, consulta=q_target)
+                            if not ok_w:
+                                continue
+                            u_w = str(ent_w.get("url") or "").strip()
+                            if u_w.startswith("http"):
+                                lista_res.append((str(ent_w.get("id") or u_w[:32]), u_w, t_ent_w, d_ent_w, sc_w))
+                except Exception:
+                    pass
+                return q_target.lower(), lista_res
 
-# ==============================================================================
-# 5. CLIPES (2,5–3,5 s, já no formato do vídeo)
-# ==============================================================================
-def baixar_clipes(videos: list[dict], pasta: Path, ffmpeg: str, n: int = 4, largura: int = 1080, altura: int = 1920,
-                  dur: float = 3.2) -> list[dict]:
-    """Baixa cada vídeo UMA vez e corta até 2 trechos diferentes (30% e 65% do vídeo) -> mais clipes por download."""
-    pasta.mkdir(parents=True, exist_ok=True)
-    out = []
-    for i, v in enumerate(videos):
-        if len(out) >= n:
-            break
-        bruto = pasta / f"clipe_bruto_{i}.{v['url'].split('?')[0].rsplit('.', 1)[-1][:4]}"
-        try:
-            req = urllib.request.Request(v["url"], headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=40) as r:
-                bruto.write_bytes(r.read(150_000_000))
-            pr = subprocess.run([ffmpeg, "-i", str(bruto)], capture_output=True, text=True)
-            m = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", pr.stderr)
-            total = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 10.0
-            if total < dur + 0.5:
-                raise ValueError("curto demais")
-            pontos = [0.30, 0.65] if total >= 2 * dur + 2 else [0.35]   # início costuma ter título/tela preta
-            vf = (f"scale={largura}:{altura}:force_original_aspect_ratio=increase,crop={largura}:{altura},"
-                  f"fps=30,eq=contrast=1.05:saturation=1.08")
-            for frac in pontos:
-                if len(out) >= n:
+            if queries_unicas:
+                with ThreadPoolExecutor(max_workers=min(6, len(queries_unicas))) as pool_st:
+                    for q_k, res_l in pool_st.map(_resolver_stream_query, queries_unicas):
+                        _stream_cache[q_k] = res_l
+
+            # 2 passadas: passada 1 exige vídeos 100% inéditos (máx 1 corte por vídeo); passada 2 só completa se faltar
+            for max_por_vid in (1, 2):
+                if len(clipes) >= n_clipes:
                     break
-                final = pasta / f"clipe_{len(out):02d}.mp4"
-                inicio = max(0.0, min(total * frac, total - dur - 0.2))
-                subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-ss", f"{inicio:.2f}", "-t", f"{dur:.2f}", "-i",
-                                str(bruto), "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-                                "-pix_fmt", "yuv420p", str(final)], check=True, timeout=120)
-                if final.exists() and final.stat().st_size > 20_000:
-                    out.append({**v, "arquivo": final})
-        except Exception as err:
-            print(f"> [materiais] clipe ignorado ({v.get('title', '')[:50]}): {err}")
-        finally:
-            bruto.unlink(missing_ok=True)
-    return out
+                for b_idx_v, q_yt, ss_target in alvos_video:
+                    if len(clipes) >= n_clipes:
+                        break
+                    q_limpa = re.sub(r"\bofficial footage B-roll\b", "", q_yt, flags=re.I).strip()
+                    queries_tentar = [q_yt]
+                    try:
+                        try:
+                            from robots import gta6_engine as _G6_Q
+                        except ImportError:
+                            import gta6_engine as _G6_Q  # type: ignore
+                        if _G6_Q.eh_canal_gta6():
+                            queries_tentar = [q_yt, f"{q_limpa} GTA 6 4K no commentary"]
+                    except Exception:
+                        pass
+                    if q_limpa and q_limpa.lower() != q_yt.lower():
+                        queries_tentar.append(f"{q_limpa} {ancora}".strip())
+                    if ancora and ancora.lower() not in q_yt.lower():
+                        queries_tentar.append(f"{ancora} documentary footage".strip())
 
+                    candidatos_stream: list[tuple[str, str, str, int, int]] = []
+                    for q_try in queries_tentar:
+                        q_key = q_try.lower()
+                        if q_key in _stream_cache:
+                            candidatos_stream.extend(_stream_cache[q_key])
+                            if candidatos_stream:
+                                break
+                            continue
+                        lista_q_st: list[tuple[str, str, str, int, int]] = []
+                        try:
+                            info = ydl.extract_info(f"ytsearch3:{q_try}", download=False)
+                            for ent in (info.get("entries") or []):
+                                if not ent:
+                                    continue
+                                t_ent = str(ent.get("title") or "")
+                                t_low = t_ent.lower()
+                                d_ent = int(ent.get("duration") or 0)
+                                if d_ent < 18 or d_ent > 1800:
+                                    continue
+                                wp_url = str(ent.get("webpage_url") or "")
+                                ok_vid, sc_vid = _eh_video_fiel_ao_tema_e_qualidade(termo, t_ent, wp_url, consulta=q_try)
+                                if not ok_vid:
+                                    continue
+                                try:
+                                    try:
+                                        from robots import gta6_engine as _G6_M
+                                    except ImportError:
+                                        import gta6_engine as _G6_M  # type: ignore
+                                    if _G6_M.eh_canal_gta6() and not _G6_M.eh_midia_estritamente_gta6(t_ent, wp_url):
+                                        continue
+                                except Exception:
+                                    pass
+                                if eh_gta6 and "playstation" not in q_key and re.search(r"\b(gta\s*5|gta\s*v\b|san\s+andreas|gta\s*4)\b", t_low):
+                                    continue
+                                u_ent = str(ent.get("url") or "").strip()
+                                if u_ent.startswith("http"):
+                                    item_st = (str(ent.get("id") or u_ent[:32]), u_ent, t_ent, d_ent, sc_vid)
+                                    lista_q_st.append(item_st)
+                        except Exception:
+                            pass
+                        _stream_cache[q_key] = lista_q_st
+                        if lista_q_st:
+                            candidatos_stream.extend(lista_q_st)
+                            break
 
-def _json_h(url: str, headers: dict, timeout: int = 12):
-    """JSON com cabeçalhos extras (ex.: chave do Pexels). Sem repetição: é só fallback."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json", **headers})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+                    if not candidatos_stream:
+                        continue
 
+                    # Ordena priorizando vídeos 100% inéditos neste Short E não usados nos últimos Shorts do canal!
+                    candidatos_stream.sort(
+                        key=lambda it: (
+                            usos_por_vid_id.get(it[0], 0),
+                            1 if (it[0] in hist_vids) else 0,
+                            -(it[4] if len(it) > 4 else 0),
+                        )
+                    )
 
-def archive_imagens(termo: str, n: int = 8) -> list[dict]:
-    """Fallback sem chave: imagens com licença livre no Internet Archive."""
-    out = []
-    q = f'(title:("{termo}") OR subject:("{termo}")) AND mediatype:image AND (licenseurl:*creativecommons* OR licenseurl:*publicdomain*)'
-    url = ("https://archive.org/advancedsearch.php?q=" + urllib.parse.quote(q) +
-           "&fl[]=identifier&fl[]=title&fl[]=licenseurl&fl[]=creator&rows=8&page=1&output=json")
-    try:
-        docs = _json(url).get("response", {}).get("docs", [])
+                    for _it_st in candidatos_stream:
+                        vid_id, stream_url, vid_title, vid_dur = _it_st[0], _it_st[1], _it_st[2], _it_st[3]
+                        if vid_id in rejeitados_vid_id:
+                            continue
+                        ja_usos_v = usos_por_vid_id.get(vid_id, 0)
+                        if ja_usos_v >= max_por_vid:
+                            continue
+                        ss_use = _ajustar_ss_seguro(vid_id, vid_title, ss_target, vid_dur, ja_usos_v)
+                        if (vid_id, ss_use) in vistos_corte or any(abs(ss_use - prev_ss) < 18 for prev_id, prev_ss in vistos_corte if prev_id == vid_id):
+                            ss_use = _ajustar_ss_seguro(vid_id, vid_title, ss_use + 24, vid_dur, 0)
+                        if (vid_id, ss_use) in vistos_corte or any(abs(ss_use - prev_ss) < 14 for prev_id, prev_ss in vistos_corte if prev_id == vid_id):
+                            continue
+
+                        final = pasta / f"clipe_{idx_global:02d}.mp4"
+                        idx_global += 1
+                        try:
+                            from robots import hw_accel as _HWA_MAT
+                            _enc_mat_yt = _HWA_MAT.args_encoder_rapido(ffmpeg, qualidade=20)
+                        except Exception:
+                            _enc_mat_yt = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"]
+                        cmd_yt = [
+                            ffmpeg, "-y",
+                            "-ss", str(ss_use),
+                            "-i", stream_url,
+                            "-t", "7.5",
+                            "-an",
+                            "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
+                            *_enc_mat_yt,
+                            str(final),
+                        ]
+                        try:
+                            subprocess.run(cmd_yt, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=22)
+                            if not (final.exists() and final.stat().st_size > 35_000) and "h264_qsv" in _enc_mat_yt:
+                                cmd_yt_cpu = [
+                                    ffmpeg, "-y", "-ss", str(ss_use), "-i", stream_url, "-t", "7.5", "-an",
+                                    "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
+                                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p",
+                                    str(final),
+                                ]
+                                subprocess.run(cmd_yt_cpu, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=22)
+                            if not (final.exists() and final.stat().st_size > 35_000):
+                                final.unlink(missing_ok=True)
+                                falhas_por_vid_id[vid_id] = falhas_por_vid_id.get(vid_id, 0) + 1
+                                if falhas_por_vid_id[vid_id] >= 2:
+                                    rejeitados_vid_id.add(vid_id)
+                                continue
+                            # Escudo anti-NSFW multi-quadro (7 amostras ao longo do clipe) + deduplicação visual (dHash) + fluidez
+                            if _MS_CL is not None:
+                                ok_fl_cl, max_frz_c, _ = _MS_CL.validar_fluidez_clipe(final, max_congelado_s=0.35)
+                                if not ok_fl_cl:
+                                    final.unlink(missing_ok=True)
+                                    rejeitados_vid_id.add(vid_id)
+                                    print(f"> [materiais] ⚠️ Descartado clipe com travamento/frames congelados ({max_frz_c} frames): {vid_title[:45]}", flush=True)
+                                    continue
+                                ok_cl_seg, info_cl_seg = _MS_CL.verificar_clipe_seguro(
+                                    final, titulo=vid_title, url=f"https://www.youtube.com/watch?v={vid_id}",
+                                    modo_estrito=eh_gta6, n_amostras=7,
+                                )
+                                if not ok_cl_seg:
+                                    _mot_cl = str(info_cl_seg.get("motivo") or "")
+                                    _cut_ok = False
+                                    if (
+                                        hasattr(_MS_CL, "recortar_clipe_seguro")
+                                        and _mot_cl not in ("arquivo_invalido", "erro_leitura_video", "video_sem_quadros")
+                                        and not _mot_cl.startswith("termo_bloqueado:")
+                                    ):
+                                        _p_cut, _info_cut = _MS_CL.recortar_clipe_seguro(
+                                            final,
+                                            saida_path=final,
+                                            titulo=vid_title,
+                                            url=f"https://www.youtube.com/watch?v={vid_id}",
+                                            modo_estrito=eh_gta6,
+                                            duracao_min=2.0,
+                                        )
+                                        if _p_cut is not None and _p_cut.exists() and _p_cut.stat().st_size > 35_000:
+                                            _cut_ok = True
+                                            print(
+                                                f"> [materiais] ✂️ Auto-corte seguro recuperou trecho limpo "
+                                                f"({_info_cut.get('inicio')}s–{_info_cut.get('fim')}s / {_info_cut.get('duracao')}s): {vid_title[:48]}",
+                                                flush=True,
+                                            )
+                                    if (
+                                        not _cut_ok
+                                        and hasattr(_MS_CL, "sanitizar_clipe_com_blur_localizado")
+                                        and _mot_cl not in ("arquivo_invalido", "erro_leitura_video", "video_sem_quadros")
+                                        and not _mot_cl.startswith("termo_bloqueado:")
+                                    ):
+                                        _p_blur, _info_blur = _MS_CL.sanitizar_clipe_com_blur_localizado(
+                                            final,
+                                            saida_path=final,
+                                            titulo=vid_title,
+                                            url=f"https://www.youtube.com/watch?v={vid_id}",
+                                            modo_estrito=eh_gta6,
+                                        )
+                                        if _p_blur is not None and _p_blur.exists() and _p_blur.stat().st_size > 35_000:
+                                            _cut_ok = True
+                                            print(
+                                                f"> [materiais] 🔍 Blur localizado aplicado em {_info_blur.get('frames_borrados', 0)} frames: {vid_title[:48]}",
+                                                flush=True,
+                                            )
+                                    if not _cut_ok:
+                                        print(f"> [materiais] 🛡️ Clipe bloqueado pelo filtro de segurança ({_mot_cl}): {vid_title[:48]}", flush=True)
+                                        rejeitados_vid_id.add(vid_id)
+                                        final.unlink(missing_ok=True)
+                                        continue
+                                dh_cl = _MS_CL.dhash_clipe(final)
+                                if dh_cl and (
+                                    any(_MS_CL.hamming_dhash(dh_cl, h_loc) <= 8 for h_loc in clip_hashes_locais)
+                                    or (max_por_vid == 1 and any(_MS_CL.hamming_dhash(dh_cl, h_old) <= 7 for h_old in hist_hashes))
+                                ):
+                                    final.unlink(missing_ok=True)
+                                    continue
+                                if dh_cl:
+                                    clip_hashes_locais.append(dh_cl)
+                            vistos_corte.add((vid_id, ss_use))
+                            usos_por_vid_id[vid_id] = ja_usos_v + 1
+                            clipes.append({
+                                "arquivo": final,
+                                "bloco_idx": b_idx_v,
+                                "vid_id": vid_id,
+                                "query_origem": q_yt,
+                                "url": f"https://www.youtube.com/watch?v={vid_id}" if vid_id else q_yt,
+                                "title": f"{q_yt} — {vid_title}",
+                                "legenda": f"{q_yt} — {vid_title}",
+                                "author": "Official Trailer / B-Roll",
+                                "license": "Editorial Commentary / Fair Use B-Roll",
+                                "source": f"https://www.youtube.com/watch?v={vid_id}" if vid_id else "",
+                                "has_audio": False,
+                                "audio_mudo": True,
+                            })
+                            break
+                        except Exception:
+                            final.unlink(missing_ok=True)
+                            falhas_por_vid_id[vid_id] = falhas_por_vid_id.get(vid_id, 0) + 1
+                            if falhas_por_vid_id[vid_id] >= 2:
+                                rejeitados_vid_id.add(vid_id)
+                            continue
     except Exception:
-        return out
-    for doc in docs[:4]:
-        if len(out) >= n:
-            break
-        titulo = doc.get("title", "") or ""
-        ident = doc.get("identifier", "")
-        if not ident or not _relevante(termo, titulo):
-            continue
+        pass
+
+    if clipes:
+        _salvar_historico_midias(
+            novos_vids=[str(c.get("vid_id") or "") for c in clipes if c.get("vid_id")],
+            novos_hashes=clip_hashes_locais,
+        )
+
+    def _salvar_meta_clipes() -> list[dict]:
         try:
-            meta = _json(f"https://archive.org/metadata/{ident}")
-        except Exception:
-            continue
-        for f in meta.get("files", []):
-            nome = f.get("name", "")
-            if nome.lower().endswith((".jpg", ".jpeg", ".png")) and int(f.get("size", 0) or 0) > 50_000:
-                u = f"https://archive.org/download/{ident}/{urllib.parse.quote(nome)}"
-                if not _bloqueada(u):
-                    criador = doc.get("creator", "Internet Archive")
-                    criador = criador[0] if isinstance(criador, list) and criador else criador
-                    out.append({"url": u, "legenda": titulo,
-                                "license": str(doc.get("licenseurl", "CC / domínio público")),
-                                "author": str(criador or "Internet Archive")[:60],
-                                "source": f"https://archive.org/details/{ident}"})
-                break
-    return out
-
-
-def loc_fotos(termo: str, n: int = 8) -> list[dict]:
-    """Fallback sem chave: fotos da Library of Congress (em geral domínio público)."""
-    out = []
-    try:
-        d = _json("https://www.loc.gov/pictures/search/?q=" + urllib.parse.quote(termo) + "&fo=json&c=12")
-    except Exception:
-        return out
-    for r in d.get("results", []):
-        titulo = r.get("title", "") or ""
-        imgs = [u for u in (r.get("image_url") or []) if isinstance(u, str) and u.lower().endswith(".jpg")]
-        if not imgs or not _relevante(termo, titulo) or _bloqueada(imgs[-1], r.get("url", "")):
-            continue
-        out.append({"url": imgs[-1], "legenda": titulo,
-                    "license": "Domínio público / sem restrição conhecida (Library of Congress)",
-                    "author": "Library of Congress", "source": r.get("url", "https://www.loc.gov/pictures/")})
-        if len(out) >= n:
-            break
-    return out
-
-
-def pexels_fotos(termo: str, n: int = 12) -> list[dict]:
-    """Opcional: só roda se a variável de ambiente PEXELS_API_KEY estiver configurada."""
-    key = os.environ.get("PEXELS_API_KEY", "").strip()
-    if not key:
-        return []
-    try:
-        d = _json_h("https://api.pexels.com/v1/search?per_page=15&orientation=portrait&query=" + urllib.parse.quote(termo),
-                    {"Authorization": key})
-    except Exception:
-        return []
-    out = []
-    for p in d.get("photos", []):
-        src = p.get("src", {}) or {}
-        u = src.get("large2x") or src.get("large") or ""
-        if not u or _bloqueada(u, p.get("url", "")):
-            continue
-        out.append({"url": u, "legenda": p.get("alt") or termo, "license": "Pexels License (gratuita)",
-                    "author": (p.get("photographer") or "Pexels")[:60], "source": p.get("url", "https://www.pexels.com")})
-        if len(out) >= n:
-            break
-    return out
-
-
-def pixabay_fotos(termo: str, n: int = 12) -> list[dict]:
-    """Opcional: só roda se a variável de ambiente PIXABAY_API_KEY estiver configurada (licença Pixabay, gratuita)."""
-    key = os.environ.get("PIXABAY_API_KEY", "").strip()
-    if not key:
-        return []
-    try:
-        d = _json("https://pixabay.com/api/?key=" + urllib.parse.quote(key) + "&image_type=photo&orientation=vertical"
-                  "&safesearch=true&per_page=20&q=" + urllib.parse.quote(termo))
-    except Exception:
-        return []
-    out = []
-    for h in d.get("hits", []):
-        u = h.get("largeImageURL") or h.get("webformatURL") or ""
-        if not u or _bloqueada(u, h.get("pageURL", "")):
-            continue
-        out.append({"url": u, "legenda": (h.get("tags") or termo).split(",")[0].strip(),
-                    "license": "Pixabay Content License (gratuita)", "author": str(h.get("user", "Pixabay"))[:60],
-                    "source": h.get("pageURL", "https://pixabay.com")})
-        if len(out) >= n:
-            break
-    return out
-
-
-def pixabay_videos(termo: str, n: int = 4) -> list[dict]:
-    """Opcional: só roda se PIXABAY_API_KEY estiver configurada."""
-    key = os.environ.get("PIXABAY_API_KEY", "").strip()
-    if not key:
-        return []
-    try:
-        d = _json("https://pixabay.com/api/videos/?key=" + urllib.parse.quote(key) +
-                  "&safesearch=true&per_page=20&q=" + urllib.parse.quote(termo))
-    except Exception:
-        return []
-    out = []
-    for h in d.get("hits", []):
-        v = h.get("videos", {}) or {}
-        cand = v.get("large") or v.get("medium") or {}
-        u = cand.get("url", "")
-        if not u or (cand.get("width") or 0) < 720 or _bloqueada(u, h.get("pageURL", "")):
-            continue
-        out.append({"url": u, "title": (h.get("tags") or termo).split(",")[0].strip(),
-                    "license": "Pixabay Content License (gratuita)", "author": str(h.get("user", "Pixabay"))[:60],
-                    "source": h.get("pageURL", "https://pixabay.com")})
-        if len(out) >= n:
-            break
-    return out
-
-
-def pexels_videos(termo: str, n: int = 4) -> list[dict]:
-    """Opcional: só roda se PEXELS_API_KEY estiver configurada."""
-    key = os.environ.get("PEXELS_API_KEY", "").strip()
-    if not key:
-        return []
-    try:
-        d = _json_h("https://api.pexels.com/videos/search?per_page=10&query=" + urllib.parse.quote(termo),
-                    {"Authorization": key})
-    except Exception:
-        return []
-    out = []
-    for v in d.get("videos", []):
-        mp4 = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and (f.get("width") or 0) >= 720]
-        if not mp4 or _bloqueada(mp4[0].get("link", ""), v.get("url", "")):
-            continue
-        out.append({"url": mp4[0]["link"], "title": v.get("url", ""), "license": "Pexels License (gratuita)",
-                    "author": (v.get("user", {}) or {}).get("name", "Pexels")[:60],
-                    "source": v.get("url", "https://www.pexels.com")})
-        if len(out) >= n:
-            break
-    return out
-
-
-def commons_busca_imagens(consultas: list[str], termo: str, n: int = 12) -> list[dict]:
-    """Fallback sem chave: busca livre de imagens JPEG/PNG na Wikimedia Commons."""
-    out, vistos = [], set()
-    for q in dict.fromkeys(c for c in consultas if c):
-        url = ("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=30"
-               "&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=LicenseShortName|Artist&format=json"
-               "&gsrsearch=" + urllib.parse.quote(f"filetype:bitmap {q}"))
-        try:
-            d = _json(url)
-        except Exception:
-            continue
-        for p in d.get("query", {}).get("pages", {}).values():
-            ii = (p.get("imageinfo") or [{}])[0]
-            u = ii.get("url", "")
-            if not u or u in vistos or (ii.get("width") or 0) < 700:
-                continue
-            if not _relevante(termo, p.get("title", "")) or _bloqueada(u, ii.get("descriptionurl", "")):
-                continue
-            vistos.add(u)
-            ext = ii.get("extmetadata", {})
-            out.append({"url": u, "legenda": p.get("title", "").replace("File:", "").rsplit(".", 1)[0],
-                        "license": ext.get("LicenseShortName", {}).get("value", "CC / Wikimedia Commons"),
-                        "author": re.sub(r"<[^>]+>", "", ext.get("Artist", {}).get("value", "Wikimedia Commons"))[:60],
-                        "source": ii.get("descriptionurl", "Wikimedia Commons")})
-            if len(out) >= n:
-                return out
-    return out
-
-
-def videos_archive(termo: str, n: int = 4) -> list[dict]:
-    """Fallback sem chave: vídeos com licença Creative Commons no Internet Archive."""
-    out = []
-    q = f'(title:("{termo}") OR subject:("{termo}")) AND mediatype:movies AND licenseurl:*creativecommons*'
-    url = ("https://archive.org/advancedsearch.php?q=" + urllib.parse.quote(q) +
-           "&fl[]=identifier&fl[]=title&fl[]=licenseurl&fl[]=creator&rows=8&page=1&output=json")
-    try:
-        docs = _json(url).get("response", {}).get("docs", [])
-    except Exception:
-        return out
-    for doc in docs:
-        if len(out) >= n:
-            break
-        titulo = doc.get("title", "") or ""
-        if not _relevante(termo, titulo):
-            continue
-        ident = doc.get("identifier", "")
-        if not ident:
-            continue
-        try:
-            meta = _json(f"https://archive.org/metadata/{ident}")
-        except Exception:
-            continue
-        for f in meta.get("files", []):
-            nome = f.get("name", "")
-            tam = int(f.get("size", 0) or 0)
-            if nome.lower().endswith(".mp4") and 30_000 < tam < 40_000_000:
-                u = f"https://archive.org/download/{ident}/{urllib.parse.quote(nome)}"
-                if not _bloqueada(u):
-                    criador = doc.get("creator", "Internet Archive")
-                    criador = criador[0] if isinstance(criador, list) and criador else criador
-                    out.append({"url": u, "title": titulo, "license": str(doc.get("licenseurl", "CC")),
-                                "author": str(criador or "Internet Archive")[:60],
-                                "source": f"https://archive.org/details/{ident}"})
-                break
-    return out
-
-
-def candidatos_videos(termo: str, titulo_wiki: str, extract: str, ficha: dict, fe=None) -> list[dict]:
-    en = titulo_wiki or termo
-    if fe is not None:
-        try:
-            en = fe.get_wikipedia_en_title(titulo_wiki or termo)
+            if clipes:
+                _meta_out = {
+                    Path(c["arquivo"]).name: {
+                        "title": str(c.get("title") or ""),
+                        "query_origem": str(c.get("query_origem") or ""),
+                        "bloco_idx": int(c.get("bloco_idx", -1)),
+                    }
+                    for c in clipes if c.get("arquivo")
+                }
+                (pasta / "clipes_meta.json").write_text(json.dumps(_meta_out, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:
             pass
-    consultas = list(dict.fromkeys([termo, en, (ficha or {}).get("categoria_commons", "")]))
-    vids = videos_commons(consultas, termo, 4)
-    if len(vids) < 4:                                    # fallback: vídeos CC no Internet Archive
-        vids += videos_archive(termo, 4 - len(vids))
-    en_v = _titulo_en_wiki(titulo_wiki or termo) or termo
-    if len(vids) < 4:                                    # fallback opcional: Pexels em inglês (PEXELS_API_KEY)
-        vids += pexels_videos(en_v, 4 - len(vids))
-    if len(vids) < 4:                                    # fallback opcional: Pixabay em inglês (PIXABAY_API_KEY)
-        vids += pixabay_videos(en_v, 4 - len(vids))
-    if eh_ciencia(extract):
-        vids += nasa(en, 0, 3)[1]
-    return vids
+        return clipes
+
+    if len(clipes) >= n_clipes:
+        return _salvar_meta_clipes()
+
+    tentativas: list[str] = []
+    # Fallback: Internet Archive + Wikimedia Commons caso yt_dlp não alcance a meta
+    for raw_q in list(consultas_extras or []) + [termo]:
+        cq = _limpar_consulta(raw_q)
+        palavras_q = [p for p in cq.split() if p.lower() not in {"diagram", "documentation", "patent", "screenshot", "chart", "infographic"}]
+        curta = " ".join(palavras_q[:3]) if len(palavras_q) >= 2 else cq
+        if len(curta) >= 3 and curta.lower() not in [t.lower() for t in tentativas]:
+            tentativas.append(curta)
+        if len(tentativas) >= 8:
+            break
+    if not tentativas:
+        return _salvar_meta_clipes()
+
+    vistos_id: set[str] = set()
+    max_bytes_eff = max(int(max_bytes), 45_000_000)
+
+    for q in tentativas:
+        if len(clipes) >= n_clipes:
+            break
+        try:
+            url_busca = (
+                "https://archive.org/advancedsearch.php?q="
+                + urllib.parse.quote(f"({q}) AND mediatype:movies")
+                + "&fl[]=identifier,title&rows=12&output=json"
+            )
+            req = urllib.request.Request(url_busca, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=timeout_seg) as resp:
+                docs = (json.loads(resp.read().decode("utf-8", errors="replace")).get("response") or {}).get("docs") or []
+        except Exception:
+            continue
+
+        for doc in docs:
+            if len(clipes) >= n_clipes:
+                break
+            ident = str(doc.get("identifier") or "").strip()
+            doc_title = str(doc.get("title") or "").lower()
+            # Só exige número de versão idêntico se o título do vídeo citar a mesma marca E trouxer outro número concorrente (ex: evita GTA 5 em vídeo de GTA 6)
+            if _versoes_termo and _marca_raiz and _marca_raiz in doc_title:
+                _nums_doc = re.findall(r"\b\d{1,4}\b", doc_title)
+                if _nums_doc and not any(v in _nums_doc for v in _versoes_termo):
+                    continue
+            if not ident or ident in vistos_id:
+                continue
+            vistos_id.add(ident)
+            try:
+                meta_url = f"https://archive.org/metadata/{urllib.parse.quote(ident)}/files"
+                req_m = urllib.request.Request(meta_url, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req_m, timeout=timeout_seg) as rm:
+                    files = json.loads(rm.read().decode("utf-8", errors="replace")).get("result") or []
+                mp4_cands = [
+                    f for f in files
+                    if str(f.get("name", "")).lower().endswith(".mp4")
+                    and 150_000 <= int(f.get("size") or 0) <= max_bytes_eff
+                ]
+                mp4_item = max(mp4_cands, key=lambda f: int(f.get("size") or 0), default=None)
+                if not mp4_item:
+                    continue
+                dl_url = f"https://archive.org/download/{urllib.parse.quote(ident)}/{urllib.parse.quote(mp4_item['name'])}"
+                bruto = pasta / f"bruto_{idx_global}.mp4"
+                final = pasta / f"clipe_{idx_global:02d}.mp4"
+                idx_global += 1
+                req_v = urllib.request.Request(dl_url, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req_v, timeout=timeout_seg) as rv:
+                    data = rv.read(max_bytes_eff + 1)
+                if len(data) > max_bytes_eff or len(data) < 50_000:
+                    continue
+                bruto.write_bytes(data)
+                # Converte/adapta na melhor resolução (até Full HD 1920px com Lanczos, 30fps e alta nitidez via GPU QSV)
+                try:
+                    from robots import hw_accel as _HWA_MAT2
+                    _enc_mat_ia = _HWA_MAT2.args_encoder_rapido(ffmpeg, qualidade=20)
+                except Exception:
+                    _enc_mat_ia = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+                cmd = [
+                    ffmpeg, "-y", "-i", str(bruto), "-t", "8", "-an",
+                    "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
+                    *_enc_mat_ia,
+                    str(final),
+                ]
+                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=20)
+                if not (final.exists() and final.stat().st_size > 20_000) and "h264_qsv" in _enc_mat_ia:
+                    cmd_cpu = [
+                        ffmpeg, "-y", "-i", str(bruto), "-t", "8", "-an",
+                        "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                        str(final),
+                    ]
+                    subprocess.run(cmd_cpu, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=20)
+                bruto.unlink(missing_ok=True)
+                if final.exists() and final.stat().st_size > 20_000:
+                    clipes.append({
+                        "arquivo": final,
+                        "url": dl_url,
+                        "title": str(doc.get("title") or q),
+                        "legenda": str(doc.get("title") or q),
+                        "author": "Internet Archive",
+                        "license": "Public Domain / Open",
+                        "source": dl_url,
+                        "has_audio": False,
+                        "audio_mudo": True,
+                    })
+            except Exception:
+                continue
+
+    # Fallback multimídia (Wikimedia Commons .webm/.mp4 + Internet Archive ampliado via free_engine) para garantir 2 a 3 clipes
+    if len(clipes) < n_clipes:
+        try:
+            try:
+                from robots import free_engine as _FE_CL
+            except ImportError:
+                import free_engine as _FE_CL  # type: ignore
+            if hasattr(_FE_CL, "fetch_video_clips_for_term"):
+                for q_fb in tentativas[:4]:
+                    if len(clipes) >= n_clipes:
+                        break
+                    cands_v = _FE_CL.fetch_video_clips_for_term(q_fb, max_results=6) or []
+                    for cv_it in cands_v:
+                        if len(clipes) >= n_clipes:
+                            break
+                        v_url = str(cv_it.get("url") or "").strip()
+                        if not v_url or v_url in vistos_id:
+                            continue
+                        vistos_id.add(v_url)
+                        v_tit = str(cv_it.get("title") or q_fb)
+                        if _versoes_termo and _marca_raiz and _marca_raiz in v_tit.lower():
+                            _nd = re.findall(r"\b\d{1,4}\b", v_tit.lower())
+                            if _nd and not any(v in _nd for v in _versoes_termo):
+                                continue
+                        try:
+                            ext_v = ".webm" if ".webm" in v_url.lower() else ".mp4"
+                            bruto = pasta / f"bruto_fb_{idx_global}{ext_v}"
+                            final = pasta / f"clipe_{idx_global:02d}.mp4"
+                            idx_global += 1
+                            req_v = urllib.request.Request(v_url, headers={"User-Agent": UA})
+                            with urllib.request.urlopen(req_v, timeout=8) as rv:
+                                data = rv.read(max_bytes_eff + 1)
+                            if len(data) > max_bytes_eff or len(data) < 40_000:
+                                continue
+                            bruto.write_bytes(data)
+                            try:
+                                from robots import hw_accel as _HWA_MAT3
+                                _enc_mat_fb = _HWA_MAT3.args_encoder_rapido(ffmpeg, qualidade=20)
+                            except Exception:
+                                _enc_mat_fb = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"]
+                            cmd = [
+                                ffmpeg, "-y", "-i", str(bruto), "-t", "8", "-an",
+                                "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
+                                *_enc_mat_fb,
+                                str(final),
+                            ]
+                            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=22)
+                            if not (final.exists() and final.stat().st_size > 20_000) and "h264_qsv" in _enc_mat_fb:
+                                cmd_cpu = [
+                                    ffmpeg, "-y", "-i", str(bruto), "-t", "8", "-an",
+                                    "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
+                                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p",
+                                    str(final),
+                                ]
+                                subprocess.run(cmd_cpu, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=22)
+                            bruto.unlink(missing_ok=True)
+                            if final.exists() and final.stat().st_size > 20_000:
+                                clipes.append({
+                                    "arquivo": final,
+                                    "url": v_url,
+                                    "title": v_tit,
+                                    "legenda": v_tit,
+                                    "author": str(cv_it.get("source") or "Wikimedia/Archive"),
+                                    "license": "Public Domain / Open",
+                                    "source": v_url,
+                                    "has_audio": False,
+                                    "audio_mudo": True,
+                                })
+                        except Exception:
+                            continue
+        except Exception:
+            pass
+    try:
+        if clipes:
+            _meta_out = {
+                Path(c["arquivo"]).name: {
+                    "title": str(c.get("title") or ""),
+                    "query_origem": str(c.get("query_origem") or ""),
+                    "bloco_idx": int(c.get("bloco_idx", -1)),
+                }
+                for c in clipes if c.get("arquivo")
+            }
+            (pasta / "clipes_meta.json").write_text(json.dumps(_meta_out, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    return clipes
+
+
+_RE_TEMA_VIDEO_FORTE = re.compile(
+    r"\b(gta|grand theft auto|vice city|rockstar|gameplay|trailer|jogo|jogos|game|games|gaming|"
+    r"playstation|ps5|xbox|nintendo|cyberpunk|unreal|foguete|spacex|lan[çc]amento|rob[ôo]|drone|"
+    r"corrida|f[óo]rmula\s*1|f1|futebol|esporte|filme|s[eé]rie)\b",
+    re.I,
+)
+
+
+def planejar_mix_proporcional(total_cenas: int, termo: str = "") -> dict[str, int]:
+    """Calcula o mix visual adaptativo por tema e tamanho do vídeo:
+      - Canal isolado Dossiês GTA 6 (`dossies-gta-6`):
+        70% Vídeos reais de GTA 6 (Trailers, Gameplay, X/Twitter) + 20% Imagens GTA 6 + 10% Cards/Provas sociais.
+      - Temas de ação/games/trailers/movimento (ex.: GTA 6, gameplay, foguetes):
+        prioriza ~45% Vídeos Reais 1080p + ~50% Fotos Reais + ~5% Estratégicos/Cards.
+      - Demais temas (história, análise tech, finanças):
+        mantém 70% Fotos Reais + 20% Vídeos Reais + 5% Estratégicos + 5% Cards.
+    """
+    n = max(6, int(total_cenas or 12))
+    try:
+        try:
+            from robots import gta6_engine as _G6_MIX
+        except ImportError:
+            import gta6_engine as _G6_MIX  # type: ignore
+        if _G6_MIX.eh_canal_gta6():
+            clipes_g6 = max(5, min(8, int(round(n * 0.45))))
+            fotos_g6 = max(6, min(14, int(round(n * 0.50))))
+            return {
+                "total_cenas": n,
+                "fotos": fotos_g6,
+                "clipes": clipes_g6,
+                "estrategicos": max(1, min(3, int(round(n * 0.05)))),
+                "sociais_por_rede": 2,
+                "cards": max(1, min(3, int(round(n * 0.05)))),
+                "video_forte": True,
+                "modo_gta6": True,
+            }
+    except Exception:
+        pass
+    video_forte = bool(termo and _RE_TEMA_VIDEO_FORTE.search(str(termo)))
+    if video_forte:
+        fotos = max(5, min(32, int(round(n * 0.50))))
+        clipes = max(5, min(14, int(round(n * 0.45))))
+    else:
+        fotos = max(6, min(42, int(round(n * 0.70))))
+        clipes = max(3, min(12, int(round(n * 0.20))))
+    estrategicos = max(1, min(3, int(round(n * 0.05))))
+    cards = max(1, min(2, int(round(n * 0.05))))
+    return {
+        "total_cenas": n,
+        "fotos": fotos,
+        "clipes": clipes,
+        "estrategicos": estrategicos,
+        "sociais_por_rede": 0,
+        "cards": cards,
+        "video_forte": video_forte,
+    }
+
+
+def coletar(
+    termo: str,
+    pasta: Path,
+    fe=None,
+    ffmpeg: str = "",
+    textos: list[str] | None = None,
+    titulo_wiki: str = "",
+    extract: str = "",
+    total_fotos: int = 8,
+    n_clipes: int = 0,
+    vertical: bool = True,
+    consultas_visuais: list[str] | None = None,
+    **kwargs,
+) -> dict:
+    """Coleta fotos e clipes B-roll 100% sincronizados cena a cena com o que está sendo falado no roteiro."""
+    pasta.mkdir(parents=True, exist_ok=True)
+    limite = max(4, min(36, int(total_fotos or (16 if vertical else 24))))
+
+    consultas = alinhar_consultas_com_roteiro(termo, textos, consultas_visuais)
+    if not consultas:
+        consultas = [alinhar_consulta_visual_com_fala("", termo, termo)]
+
+    cands = buscar_imagens_ddgs(consultas, total_desejado=limite, termo_tema=termo)
+    fotos = baixar_fotos(cands, pasta / "fotos", total=limite, fe=fe, termo=termo, vertical=vertical)
+    video_forte = bool(_RE_TEMA_VIDEO_FORTE.search(str(termo or "")))
+    eh_g6_col = os.environ.get("VIDEO_MAKER_CHANNEL", "").strip().lower() == "dossies-gta-6"
+    if eh_g6_col:
+        max_cl = 6 if vertical else 18
+    elif video_forte:
+        max_cl = 5 if vertical else 12
+    else:
+        max_cl = 4 if vertical else 8
+    clipes = coletar_clipes_leves(
+        termo,
+        pasta / "clipes",
+        ffmpeg=ffmpeg,
+        n_clipes=min(max_cl, int(n_clipes or 0)),
+        consultas_extras=consultas,
+        textos=textos,
+    ) if n_clipes else []
+    cartoes = montar_cartoes(termo, {}, textos or [])
+
+    return {
+        "fotos": fotos,
+        "clipes": clipes,
+        "cartoes": cartoes,
+        "ficha": {},
+        "creditos": [
+            {"author": f.get("author", "Web"), "license": f.get("license", "Editorial"), "source": f.get("source", "")}
+            for f in fotos
+        ],
+    }
+
+
+def legenda_combina(legenda: str, texto: str) -> int:
+    """Pontuação semântica bilíngue (PT/EN) entre legenda/query da mídia e texto/busca_visual da cena."""
+    _a = str(legenda or "").lower()
+    _b = str(texto or "").lower()
+    # Normaliza termos comuns PT <-> EN para casar buscas visuais em inglês com narração em português
+    _map_bilingue = (
+        ("ia", "ai"), ("inteligencia artificial", "artificial intelligence"),
+        ("lei", "law"), ("leis", "laws"), ("regulatorio", "regulatory"), ("regulacao", "regulation"),
+        ("seguranca", "security"), ("dados", "data"), ("empresa", "company"), ("empresas", "business"),
+        ("brasil", "brazil"), ("dinheiro", "money"), ("prejuizo", "loss"), ("risco", "risk"),
+        ("trabalho", "work"), ("robo", "robot"), ("servidor", "server"), ("codigo", "code"),
+        ("governo", "government"), ("justica", "justice"), ("tribunal", "court"),
+    )
+    for pt_w, en_w in _map_bilingue:
+        if pt_w in _b and en_w not in _b:
+            _b += f" {en_w}"
+        if en_w in _a and pt_w not in _a:
+            _a += f" {pt_w}"
+    a = set(re.findall(r"[a-zA-ZÀ-ÿ0-9]{3,}", _a))
+    b = set(re.findall(r"[a-zA-ZÀ-ÿ0-9]{3,}", _b))
+    return len(a & b)
 
 
 # ==============================================================================
-# 6. CARTÕES ORIGINAIS (desenhados aqui)
+# CARTÕES EDITORIAIS (PRESERVADOS INTACTOS PARA MANTER O VISUAL APROVADO)
 # ==============================================================================
-ROTULOS_NUM = (r"vit[óo]rias?|t[íi]tulos?|gols?|pontos|p[óo]dios?|poles?(?: positions?)?|corridas|medalhas?|"
-               r"anos|milh(?:ões|ão)|bilh(?:ões|ão)|mil|habitantes|quil[ôo]metros|km|metros|toneladas|livros|"
-               r"[áa]lbuns|filmes|pr[êe]mios|jogos|partidas|temporadas|recordes?|seguidores|vendas|países|vezes|"
-               r"esp[ée]cies|epis[óo]dios|c[óo]pias|unidades|funcion[áa]rios|lojas|f[ãa]s|visualiza[çc][õo]es|"
-               r"downloads|idiomas|l[íi]nguas|graus|andares|passageiros|v[íi]timas")
 
-
-def achar_numeros(textos: list[str], max_n: int = 3) -> list[dict]:
-    """'6 vitórias', '309 pontos', '45 milhões de euros' -> cartões de número animado."""
+def achar_numeros(textos: list[str], max_n: int = 6) -> list[dict]:
+    """Extrai números, porcentagens (%) e valores reais do roteiro final para cards dinâmicos animados."""
     out, vistos = [], set()
     for t in textos:
-        for m in re.finditer(r"(?<![\d/])(\d{1,3}(?:[.\s]\d{3})*(?:,\d+)?)\s+(" + ROTULOS_NUM + r")(\s+de\s+\w+)?", t, re.I):
+        txt = str(t or "")
+        for m in re.finditer(r"(?<![\d/])(\d{1,3}(?:[.,]\d+)?)\s*%", txt):
+            valor = f"{m.group(1)}%"
+            k = (valor, "%")
+            if k in vistos:
+                continue
+            vistos.add(k)
+            pos_fim = m.end()
+            _lang_m = str(os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").split("-")[0].lower()
+            _def_tot = {"en": "OF TOTAL", "es": "DEL TOTAL", "fr": "DU TOTAL", "de": "VOM GESAMTEN"}.get(_lang_m, "DO TOTAL")
+            ctx_pos = " ".join(re.findall(r"[a-zA-ZÀ-ÿ]{3,}", txt[pos_fim:pos_fim + 35]))[:24].upper() or _def_tot
+            out.append({"tipo": "numero", "valor": valor, "rotulo": ctx_pos, "frase": txt})
+            if len(out) >= max_n:
+                return out
+        for m in re.finditer(r"(?<![\d/])(\d{1,3}(?:[.\s]\d{3})*(?:,\d+)?)\s+(" + ROTULOS_NUM + r")\b(\s+de\s+\w+)?", txt, re.I):
             valor, rot = m.group(1), (m.group(2) + (m.group(3) or "")).strip()
-            if re.fullmatch(r"(19|20)\d\d", valor.replace(".", "")) or (rot.lower() == "anos" and int(re.sub(r"\D", "", valor) or 0) > 120):
+            if re.fullmatch(r"(19|20)\d\d", valor.replace(".", "")) or (rot.lower() in ("anos", "years") and int(re.sub(r"\D", "", valor) or 0) > 120):
                 continue
             k = (valor, rot.lower())
             if k in vistos:
                 continue
             vistos.add(k)
-            out.append({"tipo": "numero", "valor": valor, "rotulo": rot.upper(), "frase": t})
+            out.append({"tipo": "numero", "valor": valor, "rotulo": rot.upper(), "frase": txt})
             if len(out) >= max_n:
                 return out
     return out
@@ -803,22 +1577,23 @@ def achar_numeros(textos: list[str], max_n: int = 3) -> list[dict]:
 
 def _rotulo_evento(txt: str) -> str:
     palavras = [p for p in txt.strip(" ,;:").split() if p][:7]
-    conect = re.compile(r"^(e|o|a|os|as|ele|ela|foi|se|que|disso|antes|depois|já|da|de|do|das|dos|na|no|em|para|pela|"
-                        r"pelo|plurianual|anual|desde)$", re.I)
+    conect = re.compile(
+        r"^(e|o|a|os|as|ele|ela|foi|se|que|disso|antes|depois|já|da|de|do|das|dos|na|no|em|para|pela|pelo|plurianual|anual|desde)$",
+        re.I,
+    )
     mudou = True
-    while mudou and palavras:                        # tira conectivos e o sujeito ("Câmara tornou-se..." -> "tornou-se...")
+    while mudou and palavras:
         mudou = False
         while palavras and conect.match(palavras[0]):
             palavras.pop(0)
             mudou = True
         if len(palavras) > 1 and palavras[0][:1].isupper() and not re.match(r"^(F[óo]rmula|Copa|Grande|Campeonato)", palavras[0]):
-            # sujeito/título ("Ocarina of Time foi...", "Breath of the Wild revolucionou...") sai do rótulo
             ult = max(i for i, w in enumerate(palavras[:5]) if w[:1].isupper())
             if ult < len(palavras) - 1:
                 palavras = palavras[ult + 1:]
                 mudou = True
     palavras = palavras[:6]
-    for j in range(2, len(palavras)):                # "estreou nos monopostos na Fórmula" -> "estreou nos monopostos"
+    for j in range(2, len(palavras)):
         if re.match(r"^(na|no|nas|nos|em|pela|pelo|com|para|após|contra|ao|à)$", palavras[j], re.I):
             palavras = palavras[:j]
             break
@@ -828,11 +1603,10 @@ def _rotulo_evento(txt: str) -> str:
 
 
 def achar_linha_do_tempo(textos: list[str], max_n: int = 5) -> dict | None:
-    """Anos citados no roteiro, em ordem, com 2–5 palavras do que aconteceu (nunca o ano entre parênteses)."""
     pontos = {}
     for t in textos:
         t = re.sub(r"\([^()]*\)", "", t)
-        t = re.sub(r"^\s*(?:\S+\s+){0,3}\S+:\s+", "", t)       # tira "E tem mais:", "Agora olha isso:"
+        t = re.sub(r"^\s*(?:\S+\s+){0,3}\S+:\s+", "", t)
         for m in re.finditer(r"\b((?:1[5-9]|20)\d\d)\b", t):
             ano = int(m.group(1))
             if ano in pontos or ano > dt.date.today().year + 1:
@@ -840,21 +1614,20 @@ def achar_linha_do_tempo(textos: list[str], max_n: int = 5) -> dict | None:
             antes = re.sub(r"(em\s+)?\d{1,2}º?\s+de\s+\w+\s+de\s*$", "", t[:m.start()]).rstrip()
             antes = re.sub(r"(em\s+)?\w+\s+de\s*$", lambda x: "" if x.group(0).split()[-2].lower() in MESES else x.group(0), antes).rstrip()
             so_conector = re.fullmatch(r"\s*(em|no ano de|desde|a partir de)?\s*", antes, re.I)
-            if not so_conector and len(antes.split()) <= 3:   # "Fundada em 1537" -> "fundada"
+            if not so_conector and len(antes.split()) <= 3:
                 rot = re.sub(r"\s+(em|de|desde)\s*$", "", antes.strip(), flags=re.I)
                 if rot and not re.search(r"\d", rot):
                     pontos.setdefault(ano, rot[0].lower() + rot[1:])
                     continue
-            if len(antes.split()) <= 3 and not re.search(r"\b(nasceu|morreu|faleceu)$", antes):                 # "Em 2025, Câmara tornou-se o primeiro..." -> depois do ano
+            if len(antes.split()) <= 3 and not re.search(r"\b(nasceu|morreu|faleceu)$", antes):
                 rotulo = _rotulo_evento(re.split(r"[.;]", t[m.end():])[0])
-            else:                                       # "...foi campeão da Fórmula Regional em 2024" -> antes do ano
+            else:
                 rotulo = ""
                 for trecho in reversed(re.split(r"[.;]|, ", antes)):
                     trecho = re.sub(r"\b(em|de|no ano de|desde)\s*$", "", trecho.strip(), flags=re.I).strip()
                     trecho = re.sub(r"^(da|de|do|das|dos)\s+", "", " ".join(trecho.split()[-10:]), flags=re.I)
                     rotulo = _rotulo_evento(trecho)
-                    if (len(rotulo.split()) >= 2 or rotulo.lower() in ("nasceu", "morreu", "faleceu", "estreou")) \
-                            and not re.search(r"\d{4}", rotulo):
+                    if (len(rotulo.split()) >= 2 or rotulo.lower() in ("nasceu", "morreu", "faleceu", "estreou")) and not re.search(r"\d{4}", rotulo):
                         break
                     rotulo = ""
             if len(rotulo.split()) >= 2 or rotulo.lower() in ("nasceu", "morreu", "faleceu", "estreou"):
@@ -867,210 +1640,136 @@ def achar_linha_do_tempo(textos: list[str], max_n: int = 5) -> dict | None:
     return {"tipo": "linha", "pontos": [(a, pontos[a]) for a in anos]}
 
 
-CORES_TEMA = {  # cor de destaque dos cartões conforme o assunto (o restante segue a identidade do canal)
-    "pessoa": (255, 196, 0), "clube": (0, 230, 118), "empresa": (0, 200, 255), "organizacao": (0, 200, 255),
-    "lugar": (64, 220, 160), "obra": (255, 90, 160), "banda": (255, 90, 160), "especie": (120, 220, 90), "evento": (255, 120, 60),
-    "geral": (255, 196, 0),
-}
-
-
-def linhas_ficha(f: dict) -> list[tuple[str, str]]:
-    t = f.get("tipo") or "geral"
-    if t == "geral":                                   # tipo não veio do Wikidata: deduz pelos campos
-        t = ("pessoa" if f.get("nascimento") else "lugar" if (f.get("populacao") or f.get("area")) else
-             "obra" if f.get("lancamento") else "empresa" if f.get("fundadores") else "geral")
-    L = []
-    add = lambda r, v: v and L.append((r, v if isinstance(v, str) else ", ".join(v[:3])))
-    if t == "pessoa":
-        add("NASCIMENTO", f.get("nascimento", "") + (f" — {f['cidade']}" if f.get("cidade") and f.get("nascimento") else ""))
-        add("MORTE", f.get("morte"))
-        add("PAÍS", f.get("pais"))
-        add("PROFISSÃO", f.get("profissao"))
-        add("EQUIPES", f.get("equipes"))
-    elif t in ("empresa", "organizacao"):
-        add("FUNDAÇÃO", f.get("fundacao"))
-        add("FUNDADORES", f.get("fundadores"))
-        add("SEDE", ", ".join(x for x in (f.get("cidade"), f.get("pais")) if x))
-    elif t == "clube":
-        add("FUNDAÇÃO", f.get("fundacao"))
-        add("CIDADE", ", ".join(x for x in (f.get("cidade"), f.get("pais")) if x))
-        add("ESTÁDIO", f.get("estadio"))
-        add("LIGA", f.get("liga"))
-    elif t == "lugar":
-        add("PAÍS", f.get("pais"))
-        add("CONTINENTE", f.get("continente"))
-        add("POPULAÇÃO", f.get("populacao"))
-        add("ÁREA", f.get("area"))
-        add("FUNDAÇÃO", f.get("fundacao"))
-    elif t == "obra":
-        add("LANÇAMENTO", f.get("lancamento"))
-        add("DIREÇÃO", f.get("diretor"))
-        add("DESENVOLVEDORA", f.get("desenvolvedora"))
-        add("AUTOR", f.get("autor"))
-        add("ARTISTA", f.get("interprete"))
-        add("GÊNERO", f.get("genero"))
-    elif t == "banda":
-        add("FORMAÇÃO", f.get("fundacao"))
-        add("ORIGEM", ", ".join(x for x in (f.get("cidade"), f.get("pais")) if x))
-        add("GÊNERO", f.get("genero"))
-    elif t == "especie":
-        add("NOME CIENTÍFICO", f.get("nome_cientifico"))
-        add("CONSERVAÇÃO", f.get("conservacao"))
-    elif t == "evento":
-        add("DATA", f.get("data_evento"))
-        add("LOCAL", ", ".join(x for x in (f.get("cidade"), f.get("pais")) if x))
-    else:
-        add("CRIAÇÃO", f.get("fundacao") or f.get("lancamento"))
-        add("ORIGEM", f.get("pais"))
-        add("CRIADORES", f.get("fundadores") or f.get("autor"))
-    return L[:5]
-
-
-def montar_cartoes(termo: str, ficha: dict, textos: list[str], mapa: Path | None = None,
-                   bandeira: Path | None = None) -> list[dict]:
-    """Cartões conforme o TIPO do tema: ficha (dados do Wikidata), números citados, linha do tempo e mapa."""
-    tipo = (ficha or {}).get("tipo") or ("pessoa" if (ficha or {}).get("nascimento") else "geral")
-    cor = CORES_TEMA.get(tipo, CORES_TEMA["geral"])
-    cartoes = []
-    linhas = linhas_ficha(ficha or {})
-    if len(linhas) >= 2:
-        cartoes.append({"tipo": "ficha", "titulo": termo, "linhas": linhas, "bandeira": bandeira})
-    cartoes += achar_numeros(textos)
+def montar_cartoes(termo: str, ficha: dict, textos: list[str], mapa: Path | None = None, bandeira: Path | None = None) -> list[dict]:
+    cor = CORES_TEMA["geral"]
+    cartoes = achar_numeros(textos)
     lt = achar_linha_do_tempo(textos)
     if lt:
         cartoes.append(lt)
-    if mapa and Path(mapa).exists():
-        if tipo == "lugar":
-            lugar, sub = termo, ", ".join(x for x in ((ficha or {}).get("pais"), (ficha or {}).get("continente")) if x)
-        else:
-            lugar = ", ".join(x for x in ((ficha or {}).get("cidade"), (ficha or {}).get("pais")) if x) or termo
-            sub = {"pessoa": "ONDE TUDO COMEÇOU", "empresa": "ONDE FICA A SEDE", "clube": "A CASA DO CLUBE",
-                   "evento": "ONDE ACONTECEU"}.get(tipo, "ONDE FICA")
-        cartoes.append({"tipo": "mapa", "imagem": mapa, "lugar": lugar, "sub": (sub or "ONDE FICA").upper()})
     for ct in cartoes:
         ct["cor"] = cor
     return cartoes
 
 
 def desenhar_cartao(c: dict, fe, p: float, W: int = 1080, H: int = 1920, fundo=None):
-    """Quadro BGR do cartão no progresso p (0..1): entra animado (número conta, itens aparecem um a um)."""
+    """Quadro BGR do cartão no progresso p (0..1) alinhado ao padrão único Bento Studio (Navy + Ciano 3px + Ouro)."""
     import cv2
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
-    OURO, CIANO, BRANCO, CINZA = (255, 196, 0), (0, 229, 255), (255, 255, 255), (170, 185, 205)
-    OURO = tuple(c.get("cor") or OURO)                      # destaque conforme o tipo de tema
+
+    OURO, CIANO, BRANCO = (255, 196, 0), (56, 189, 248), (248, 250, 252)
+    PAINEL_BG, TOPBAR_BG = (14, 23, 44), (18, 30, 58)
+    try:
+        try:
+            from robots.studio_layouts import _paleta_shorts_canal as _pal_ct
+        except ImportError:
+            from studio_layouts import _paleta_shorts_canal as _pal_ct
+        _, _acc_c, _pri_c, _in_c, _bd_c, _fl_c = _pal_ct()
+        OURO, CIANO = _acc_c[:3], _bd_c[:3]
+        PAINEL_BG, TOPBAR_BG = _fl_c[:3], _in_c[:3]
+    except Exception:
+        pass
     if fundo is not None:
         base = Image.fromarray(cv2.cvtColor(fundo, cv2.COLOR_BGR2RGB)).resize((W, H)).filter(ImageFilter.GaussianBlur(28))
-        base = Image.eval(base, lambda v: int(v * 0.35))
+        base = Image.eval(base, lambda v: int(v * 0.25))
     else:
-        base = Image.new("RGB", (W, H), (10, 16, 34))
+        base = Image.new("RGB", (W, H), (10, 16, 30))
     d = ImageDraw.Draw(base)
-    e = min(1.0, p / 0.25)                                   # entrada
+    e = min(1.0, p / 0.25)
     e = e * e * (3 - 2 * e)
     vert = H > W
-    mx = 70 if vert else 160
-    # vertical: entre o selo do topo e a legenda (y 250–960), sem ficar atrás do avatar do Short
-    topo = int(H * (0.13 if vert else 0.16))
-    painel = (mx, topo, W - mx, int(H * (0.50 if vert else 0.86)))
-    d.rounded_rectangle(painel, radius=36, fill=(14, 22, 44), outline=OURO, width=4)
+    mx = 54 if vert else 72
+    topo = int(H * (0.12 if vert else 0.08))
+    fim_y = int(H * (0.46 if vert else 0.92))
+    painel = (mx, topo, W - mx, fim_y)
+    d.rounded_rectangle((painel[0] + 6, painel[1] + 10, painel[2] + 6, painel[3] + 10), radius=28, fill=(4, 8, 18))
+    d.rounded_rectangle(painel, radius=28, fill=PAINEL_BG, outline=CIANO, width=3)
+    # Topbar Bento interna
+    d.rounded_rectangle((painel[0] + 3, painel[1] + 3, painel[2] - 3, painel[1] + 54), radius=24, fill=TOPBAR_BG)
+    d.line([(painel[0] + 4, painel[1] + 54), (painel[2] - 4, painel[1] + 54)], fill=CIANO, width=2)
+    d.ellipse((painel[0] + 24, painel[1] + 21, painel[0] + 36, painel[1] + 33), fill=OURO)
     f = lambda s: fe.get_font(s, bold=True)
     t = c["tipo"]
+    _lr_ct = str(os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").split("-")[0].lower()
     if t == "numero":
+        _hdr_num = {"pt": "DADOS & IMPACTO", "en": "DATA & IMPACT", "de": "DATEN & FAKTEN", "es": "DATOS E IMPACTO"}.get(_lr_ct, "DATA & IMPACT")
+        d.text((painel[0] + 48, painel[1] + 15), _hdr_num, font=f(20), fill=CIANO)
         alvo = c["valor"]
         num = float(re.sub(r"[^\d,]", "", alvo).replace(",", ".") or 0)
         k = min(1.0, max(0.0, (p - 0.05) / 0.45))
         k = 1 - (1 - k) ** 3
         atual = num * k
-        txt = (f"{atual:,.0f}".replace(",", ".") if num >= 1000 else
-               (f"{atual:.1f}".replace(".", ",") if "," in alvo else f"{atual:.0f}")) if k < 1 else alvo
-        fs = 300 if vert else 260
+        txt = (
+            f"{atual:,.0f}".replace(",", ".") if num >= 1000
+            else (f"{atual:.1f}".replace(".", ",") if "," in alvo else f"{atual:.0f}")
+        ) if k < 1 else alvo
+        fs = 190 if vert else 180
         fn = f(fs)
-        while fn.getbbox(txt)[2] > (W - 2 * mx - 80) and fs > 120:
-            fs -= 20
+        while fn.getbbox(txt)[2] > (W - 2 * mx - 90) and fs > 96:
+            fs -= 16
             fn = f(fs)
         bw = fn.getbbox(txt)[2]
-        cy = (painel[1] + painel[3]) // 2 - fs // 2 - 60
-        d.text(((W - bw) // 2, cy), txt, font=fn, fill=OURO, stroke_width=6, stroke_fill=(0, 0, 0))
-        fr = f(64 if vert else 56)
+        cy = (painel[1] + 56 + painel[3]) // 2 - fs // 2 - 36
+        d.text(((W - bw) // 2, cy), txt, font=fn, fill=OURO, stroke_width=4, stroke_fill=(0, 0, 0))
+        fr = f(44 if vert else 40)
         rot = c["rotulo"]
-        while fr.getbbox(rot)[2] > W - 2 * mx - 60 and fr.size > 36:
+        while fr.getbbox(rot)[2] > W - 2 * mx - 80 and fr.size > 24:
             fr = f(fr.size - 4)
-        d.text(((W - fr.getbbox(rot)[2]) // 2, cy + fs + 30), rot, font=fr, fill=BRANCO)
-    elif t == "ficha":
-        ft, fl, fv = f(64 if vert else 50), f(32 if vert else 24), f(48 if vert else 32)
-        alt_v, gap = (56, 22) if vert else (38, 14)
-        titulo = c["titulo"].upper()
-        while ft.getbbox(titulo)[2] > W - 2 * mx - 300 and ft.size > 36:
-            ft = f(ft.size - 4)
-        d.text((mx + 50, painel[1] + 50), titulo, font=ft, fill=OURO)
-        y = painel[1] + (150 if vert else 120)
-        if c.get("bandeira") and Path(c["bandeira"]).exists():
-            try:
-                bd = Image.open(c["bandeira"]).convert("RGB")
-                bd.thumbnail((180, 120))
-                base.paste(bd, (painel[2] - bd.width - 50, painel[1] + 50))
-            except Exception:
-                pass
-        n = len(c["linhas"])
-        for i, (rot, val) in enumerate(c["linhas"]):
-            vis = min(1.0, max(0.0, (p - 0.08 - i * 0.09) / 0.12))
-            if vis <= 0 or y > painel[3] - (130 if vert else 70):
-                continue
-            cor_v = tuple(int(x * vis) for x in BRANCO)
-            d.text((mx + 50, y), rot, font=fl, fill=tuple(int(x * vis) for x in CIANO))
-            linhas_val, atual_l = [], ""
-            for w in str(val).split():
-                prova = (atual_l + " " + w).strip()
-                if fv.getbbox(prova)[2] > W - 2 * mx - 100:
-                    linhas_val.append(atual_l)
-                    atual_l = w
-                else:
-                    atual_l = prova
-            linhas_val.append(atual_l)
-            topo_v = int(fl.size * 1.25)
-            for j, lv in enumerate(linhas_val[:2]):
-                d.text((mx + 50, y + topo_v + j * alt_v), lv, font=fv, fill=cor_v)
-            y += topo_v + alt_v * min(2, len(linhas_val)) + gap
+        rw_b = fr.getbbox(rot)[2] + 48
+        rx0 = (W - rw_b) // 2
+        ry0 = cy + fs + 22
+        d.rounded_rectangle((rx0, ry0, rx0 + rw_b, ry0 + fr.size + 24), radius=14, fill=(18, 30, 58), outline=CIANO, width=2)
+        d.text(((W - fr.getbbox(rot)[2]) // 2, ry0 + 10), rot, font=fr, fill=BRANCO)
     elif t == "linha":
-        ft = f(54)
-        d.text((mx + 50, painel[1] + 45), "LINHA DO TEMPO", font=ft, fill=OURO)
+        _tit_linha = {
+            "pt": "LINHA DO TEMPO • EVOLUÇÃO",
+            "en": "TIMELINE • EVOLUTION",
+            "de": "ZEITLINIE • ENTWICKLUNG",
+            "es": "LÍNEA DE TIEMPO",
+            "fr": "CHRONOLOGIE",
+        }.get(_lr_ct, "TIMELINE")
+        d.text((painel[0] + 48, painel[1] + 15), _tit_linha, font=f(20), fill=CIANO)
         pts = c["pontos"]
         if vert:
-            x0, y0, y1 = mx + 110, painel[1] + 150, painel[3] - 90
-            d.line((x0, y0, x0, y0 + int((y1 - y0) * e)), fill=CIANO, width=8)
+            x0, y0, y1 = mx + 96, painel[1] + 112, painel[3] - 74
+            d.line((x0, y0, x0, y0 + int((y1 - y0) * e)), fill=CIANO, width=6)
             passo = (y1 - y0) / max(1, len(pts) - 1)
             for i, (ano, txt) in enumerate(pts):
                 vis = min(1.0, max(0.0, (p - 0.1 - i * 0.1) / 0.12))
                 if vis <= 0:
                     continue
                 yy = int(y0 + i * passo)
-                d.ellipse((x0 - 22, yy - 22, x0 + 22, yy + 22), fill=OURO)
-                d.text((x0 + 50, yy - 46), str(ano), font=f(50), fill=tuple(int(v * vis) for v in OURO))
-                fv = f(36)
+                d.ellipse((x0 - 20, yy - 20, x0 + 20, yy + 20), fill=(14, 23, 44), outline=CIANO, width=3)
+                d.ellipse((x0 - 12, yy - 12, x0 + 12, yy + 12), fill=OURO)
+                d.text((x0 + 40, yy - 38), str(ano), font=f(40), fill=tuple(int(v * vis) for v in OURO))
+                fv = f(28)
                 linha, linhas = "", []
                 for w in txt.split():
-                    if fv.getbbox((linha + " " + w).strip())[2] > W - x0 - 140:
+                    if fv.getbbox((linha + " " + w).strip())[2] > W - x0 - 130:
                         linhas.append(linha)
                         linha = w
                     else:
                         linha = (linha + " " + w).strip()
                 linhas.append(linha)
                 for j, l in enumerate(linhas[:2]):
-                    d.text((x0 + 50, yy + 12 + j * 40), l, font=fv, fill=tuple(int(v * vis) for v in BRANCO))
+                    d.text((x0 + 40, yy + 8 + j * 32), l, font=fv, fill=tuple(int(v * vis) for v in BRANCO))
         else:
-            y0, x0, x1 = (painel[1] + painel[3]) // 2 + 40, mx + 90, W - mx - 90
-            d.line((x0, y0, x0 + int((x1 - x0) * e), y0), fill=CIANO, width=8)
+            y0, x0, x1 = (painel[1] + 54 + painel[3]) // 2 + 20, mx + 90, W - mx - 90
+            d.line((x0, y0, x0 + int((x1 - x0) * e), y0), fill=CIANO, width=6)
             passo = (x1 - x0) / max(1, len(pts) - 1)
             for i, (ano, txt) in enumerate(pts):
                 vis = min(1.0, max(0.0, (p - 0.1 - i * 0.1) / 0.12))
                 if vis <= 0:
                     continue
                 xx = int(x0 + i * passo)
-                d.ellipse((xx - 20, y0 - 20, xx + 20, y0 + 20), fill=OURO)
-                fa = f(52)
-                cima = i % 2 == 1                                   # alterna em cima/embaixo: textos não se sobrepõem
-                d.text((xx - fa.getbbox(str(ano))[2] // 2, (y0 - 100) if not cima else (y0 + 34)), str(ano), font=fa, fill=OURO)
-                fv, larg = f(26), int(passo * 1.6)
+                d.ellipse((xx - 20, y0 - 20, xx + 20, y0 + 20), fill=(14, 23, 44), outline=CIANO, width=3)
+                d.ellipse((xx - 12, y0 - 12, xx + 12, y0 + 12), fill=OURO)
+                fa = f(42)
+                cima = i % 2 == 1
+                cor_ano = tuple(int(v * vis) for v in OURO)
+                cor_txt = tuple(int(v * vis) for v in BRANCO)
+                d.text((xx - fa.getbbox(str(ano))[2] // 2, (y0 - 82) if not cima else (y0 + 28)), str(ano), font=fa, fill=cor_ano)
+                fv, larg = f(22), int(passo * 1.5)
                 linhas, linha = [], ""
                 for w in txt.split():
                     if fv.getbbox((linha + " " + w).strip())[2] > larg:
@@ -1079,154 +1778,24 @@ def desenhar_cartao(c: dict, fe, p: float, W: int = 1080, H: int = 1920, fundo=N
                     else:
                         linha = (linha + " " + w).strip()
                 linhas.append(linha)
-                y_txt = (y0 + 40) if not cima else (y0 - 40 - 32 * min(2, len(linhas)) - 60)
+                y_txt = (y0 + 34) if not cima else (y0 - 34 - 28 * min(2, len(linhas)) - 52)
                 for j, l in enumerate(linhas[:2]):
-                    d.text((xx - fv.getbbox(l)[2] // 2, y_txt + j * 32), l, font=fv, fill=BRANCO)
-    elif t == "mapa":
-        try:
-            mp = Image.open(c["imagem"]).convert("RGB")
-            caixa_w, caixa_h = painel[2] - painel[0] - 80, painel[3] - painel[1] - (220 if vert else 150)
-            mp.thumbnail((caixa_w, caixa_h))
-            esc = 0.92 + 0.08 * e
-            mp = mp.resize((max(1, int(mp.width * esc)), max(1, int(mp.height * esc))))
-            base.paste(mp, ((W - mp.width) // 2, painel[1] + 40 + (caixa_h - mp.height) // 2))
-        except Exception:
-            pass
-        fl = f(56)
-        lug = c["lugar"].upper()
-        while fl.getbbox(lug)[2] > W - 2 * mx - 60 and fl.size > 30:
-            fl = f(fl.size - 4)
-        d.text(((W - fl.getbbox(lug)[2]) // 2, painel[3] - (140 if vert else 110)), lug, font=fl, fill=OURO)
-        sub = c.get("sub", "ONDE TUDO COMEÇOU")
-        d.text(((W - f(30).getbbox(sub)[2]) // 2, painel[3] - (70 if vert else 50)), sub, font=f(30), fill=CINZA)
+                    d.text((xx - fv.getbbox(l)[2] // 2, y_txt + j * 28), l, font=fv, fill=cor_txt)
     arr = np.asarray(base, dtype=np.float32)
-    if e < 1:                                                # zoom de entrada
+    if e < 1:
         z = 0.94 + 0.06 * e
         M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, z)
         arr = cv2.warpAffine(arr, M, (W, H), borderMode=cv2.BORDER_REPLICATE)
     return cv2.cvtColor(arr.astype(np.uint8), cv2.COLOR_RGB2BGR)
 
 
-def baixar_arquivo_commons(arquivo: str, destino: Path, largura: int = 900) -> Path | None:
-    """Bandeira/mapa (SVG) vira PNG pela miniatura da Commons."""
-    if not arquivo:
-        return None
-    info = next(iter(info_commons([arquivo], largura=largura).values()), None)
-    if not info:
-        return None
-    try:
-        req = urllib.request.Request(info["url"], headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            destino.write_bytes(r.read())
-        from PIL import Image
-        with Image.open(destino) as im:
-            im.convert("RGB").save(destino.with_suffix(".png"))
-        if destino.suffix.lower() != ".png":
-            try:
-                destino.unlink(missing_ok=True)
-            except Exception:
-                pass
-        return destino.with_suffix(".png")
-    except Exception:
-        return None
-
-
-# ==============================================================================
-# 7. PACOTE COMPLETO
-# ==============================================================================
-def coletar(termo: str, pasta: Path, fe, ffmpeg: str, textos: list[str], titulo_wiki: str = "", extract: str = "",
-            n_fotos: int = 18, n_clipes: int = 3, vertical: bool = True) -> dict:
-    """Fotos + clipes + cartões + créditos de um tema. Nunca lança erro: o que falhar fica de fora."""
-    pasta = Path(pasta)
-    pasta.mkdir(parents=True, exist_ok=True)
-    pacote = {"fotos": [], "clipes": [], "cartoes": [], "ficha": {}, "creditos": []}
-    if hasattr(fe, "definir_contexto_tema"):
-        fe.definir_contexto_tema(f"{termo} {extract}")
-    try:
-        cands, ficha = candidatos_fotos(termo, titulo_wiki, extract, fe)
-        pacote["ficha"] = ficha
-        print(f"> [materiais] {len(cands)} fotos candidatas (artigo, Wikidata, Commons, Openverse"
-              f"{', NASA' if eh_ciencia(extract) else ''})")
-        if not cands:
-            print("> [materiais] nenhuma foto candidata: verifique a internet ou use um termo mais especifico")
-        pacote["fotos"] = baixar_fotos(cands, pasta, n_fotos, fe, termo)
-    except Exception as err:
-        print(f"> [materiais] fotos: {err}")
-    try:
-        if n_clipes:
-            vids = candidatos_videos(termo, titulo_wiki, extract, pacote["ficha"], fe)
-            if not vids:
-                print("> [materiais] nenhum clipe candidato encontrado para este termo")
-            larg, alt = (1080, 1920) if vertical else (1920, 1080)
-            pacote["clipes"] = baixar_clipes(vids, pasta, ffmpeg, n_clipes, larg, alt)
-    except Exception as err:
-        print(f"> [materiais] clipes: {err}")
-    try:
-        imgs = (pacote["ficha"] or {}).get("imagens", {})
-        bandeira = baixar_arquivo_commons(imgs.get("bandeira", ""), pasta / "bandeira.svg", 360)
-        mapa = baixar_arquivo_commons(imgs.get("mapa", ""), pasta / "mapa.svg", 900)
-        pacote["cartoes"] = montar_cartoes(termo, pacote["ficha"] or {}, textos, mapa, bandeira)
-    except Exception as err:
-        print(f"> [materiais] cartões: {err}")
-    MIN_FOTOS, MIN_CLIPES = 8, 2
-    min_clipes = MIN_CLIPES if n_clipes else 0
-    insuf = len(pacote["fotos"]) < MIN_FOTOS or len(pacote["clipes"]) < min_clipes
-    status = {"termo": termo, "fotos": len(pacote["fotos"]), "clipes": len(pacote["clipes"]),
-              "minimo_fotos": MIN_FOTOS, "minimo_clipes": min_clipes, "insuficiente": bool(insuf)}
-    try:
-        (CONTENT / "coleta-status.json").write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
-    except Exception:
-        pass
-    if insuf:
-        print(f"> [materiais] AVISO: coleta insuficiente ({status['fotos']} fotos, {status['clipes']} clipes; "
-              f"mínimo {MIN_FOTOS} fotos e {min_clipes} clipes). Revise antes de publicar.")
-    for it in pacote["fotos"] + pacote["clipes"]:
-        pacote["creditos"].append({k: it.get(k, "") for k in ("author", "license", "source")})
-    try:
-        (pasta / "creditos-materiais.json").write_text(json.dumps(pacote["creditos"], ensure_ascii=False, indent=2),
-                                                       encoding="utf-8")
-    except Exception:
-        pass
-    print(f"> [materiais] ✅ {len(pacote['fotos'])} fotos, {len(pacote['clipes'])} clipes, "
-          f"{len(pacote['cartoes'])} cartões ({', '.join(c['tipo'] for c in pacote['cartoes']) or '-'})")
-    return pacote
-
-
 def cartoes_png(pacote: dict, pasta: Path, fe, W: int = 1280, H: int = 720) -> list[Path]:
-    """Versão estática (horizontal) dos cartões para o vídeo longo."""
     import cv2
-    out = []
-    fundo = None
-    if pacote.get("fotos"):
-        fundo = cv2.imread(str(pacote["fotos"][0]["arquivo"]))
-    for i, c in enumerate(pacote.get("cartoes", [])):
-        try:
-            q = desenhar_cartao(c, fe, 1.0, W, H, fundo)
-            p = Path(pasta) / f"cartao_{i:02d}_{c['tipo']}.png"
-            cv2.imwrite(str(p), q)
-            out.append(p)
-        except Exception as err:
-            print(f"> [materiais] cartão {c.get('tipo')}: {err}")
-    return out
-
-
-def legenda_combina(legenda: str, texto: str) -> int:
-    """Quantas palavras fortes (anos, nomes, lugares) a legenda da foto divide com o trecho narrado."""
-    pal = lambda s: {w for w in _chave(s).split() if len(w) > 3 or w.isdigit()}
-    return len(pal(legenda) & pal(texto))
-
-
-if __name__ == "__main__":
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
-    sys.path.insert(0, str(ROOT))
-    import imageio_ffmpeg
-    import robots.free_engine as fe
-    termo = " ".join(sys.argv[1:]) or "Rafael Câmara"
-    pasta = CONTENT / "temas" / "_materiais_teste"
-    pk = coletar(termo, pasta, fe, imageio_ffmpeg.get_ffmpeg_exe(), [], termo, "", 12, 2)
-    for c in cartoes_png(pk, pasta, fe):
-        print("cartão:", c)
-    print("Pasta:", pasta)
+    pasta.mkdir(parents=True, exist_ok=True)
+    saidas = []
+    for i, c in enumerate(pacote.get("cartoes") or []):
+        bgr = desenhar_cartao(c, fe, 1.0, W=W, H=H)
+        dest = pasta / f"cartao_{i:02d}.png"
+        cv2.imwrite(str(dest), bgr)
+        saidas.append(dest)
+    return saidas

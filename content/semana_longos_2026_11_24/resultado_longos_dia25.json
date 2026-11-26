@@ -1,0 +1,52 @@
+{
+  "constelacao-sistemica-terapia": {
+    "dia": 25,
+    "canal": "constelacao-sistemica-terapia",
+    "data_label": "Quarta, 25/11/2026 — 07:30 BRT",
+    "publish_at": "2026-11-25T07:30:00-03:00",
+    "title": "O Papel do Pai na Constelação Familiar: Força Para o Mundo e Carreira",
+    "duracao": "3.94 min (236.1s)",
+    "url": "https://youtu.be/j92pN7T8kHk",
+    "status": "agendado"
+  },
+  "jhonatan-satiro": {
+    "dia": 25,
+    "canal": "jhonatan-satiro",
+    "data_label": "Quarta, 25/11/2026 — 08:00 BRT",
+    "publish_at": "2026-11-25T08:00:00-03:00",
+    "title": "IA Local Sem Internet: Modelos Open-Source Contra as Big Techs",
+    "duracao": "3.23 min (193.8s)",
+    "url": "https://youtu.be/Vysh1YdUd5U",
+    "status": "agendado"
+  },
+  "dossies-gta-6": {
+    "dia": 25,
+    "canal": "dossies-gta-6",
+    "data_label": "Quarta, 25/11/2026 — 10:00 BRT",
+    "publish_at": "2026-11-25T10:00:00-03:00",
+    "title": "Todos os Carros, Barcos e Aeronaves Confirmados em GTA 6",
+    "duracao": "2.64 min (158.5s)",
+    "url": "https://youtu.be/A85VuxULVQY",
+    "status": "agendado"
+  },
+  "inside-hidden-tech": {
+    "dia": 25,
+    "canal": "inside-hidden-tech",
+    "data_label": "Wednesday, 25/11/2026 — 08:00 EST",
+    "publish_at": "2026-11-25T08:00:00-05:00",
+    "title": "Brain-Computer Interfaces: Neuralink, Synchron and the Next Frontier",
+    "duracao": "2.64 min (158.3s)",
+    "url": "https://youtu.be/2Rpe4c4E6OE",
+    "status": "agendado"
+  },
+  "geheime-verborgene-geschichte": {
+    "dia": 25,
+    "canal": "geheime-verborgene-geschichte",
+    "data_label": "Mittwoch, 25/11/2026 — 08:30 CET",
+    "publish_at": "2026-11-25T08:30:00+01:00",
+    "title": "Die geheimen Salzbergwerke von Hallstatt: Europas ältestes weißes Gold",
+    "duracao": "2.09 min (125.6s)",
+    "url": "https://youtu.be/yt4mJ00Ft54",
+    "status": "agendado"
+  }
+}
