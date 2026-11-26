@@ -95,69 +95,115 @@ async function main() {
   oauth2.setCredentials(tokens);
   const yt = google.youtube({ version: 'v3', auth: oauth2 });
 
+async function uploadEpisodio(yt, ep) {
+  const epStr = String(ep).padStart(2, '0');
+  const fileName = `novela_t03_ep${epStr}.mp4`;
+  const filePath = path.join(VIDEO_DIR, fileName);
+
+  if (!fs.existsSync(filePath)) {
+    console.error(`❌ Arquivo não encontrado: ${filePath}`);
+    return false;
+  }
+
+  const meta = METADADOS_EPS[ep];
+  const tituloFinal = `${meta.titulo}`;
+  const nextMsg = ep === 10 ? `🔥 Continua na Temporada 4! Inscreva-se para não perder!` : `👉 Próximo: ${meta.prox} (Assista em ordem na playlist!)`;
+  const descricao = `A Vingança de Helena — Temporada 3: Segredos em Paris (Episódio ${epStr}/10).\n\n${meta.desc_extra}\n\n${nextMsg}\n\n📺 Playlist da Temporada 3: https://www.youtube.com/playlist?list=${PLAYLIST_ID}\n\n💬 O que você achou dessa reviravolta? Comente abaixo!\n\n#Shorts #Novela #Drama #Vingança #Paris #DramaShortsPlay`;
+
+  console.log(`\n-----------------------------------------------------------`);
+  console.log(`📤 Enviando EP ${epStr}/10: ${tituloFinal}`);
+  console.log(`-----------------------------------------------------------`);
+
+  const uploadRes = await yt.videos.insert({
+    part: ['snippet', 'status', 'recordingDetails'],
+    requestBody: {
+      snippet: {
+        title: tituloFinal,
+        description: descricao,
+        tags: TAGS,
+        categoryId: '24', // Entretenimento
+        defaultLanguage: 'pt',
+        defaultAudioLanguage: 'pt-BR',
+      },
+      status: {
+        privacyStatus: 'public',
+        selfDeclaredMadeForKids: false,
+        containsSyntheticMedia: true,
+      },
+      recordingDetails: {
+        locationDescription: 'Brasil',
+      }
+    },
+    media: {
+      body: fs.createReadStream(filePath),
+    },
+  });
+
+  const videoId = uploadRes.data.id;
+  console.log(`✅ Upload concluído: https://youtube.com/shorts/${videoId}`);
+
+  console.log(`📋 Adicionando à Playlist da Temporada 3...`);
+  await yt.playlistItems.insert({
+    part: ['snippet'],
+    requestBody: {
+      snippet: {
+        playlistId: PLAYLIST_ID,
+        resourceId: {
+          kind: 'youtube#video',
+          videoId: videoId,
+        },
+      },
+    },
+  });
+
+  console.log(`🎉 EP ${epStr} adicionado com sucesso na Playlist!`);
+  return true;
+}
+
+async function main() {
+  console.log('🚀 Iniciando envio da Temporada 3 para o YouTube (Playlist: ' + PLAYLIST_ID + ')...');
+
+  const creds = JSON.parse(fs.readFileSync(CRED_PATH, 'utf-8'));
+  const tokens = JSON.parse(fs.readFileSync(TOKEN_PATH, 'utf-8'));
+  const { client_id, client_secret, redirect_uris } = creds.installed || creds.web;
+  const oauth2 = new google.auth.OAuth2(client_id, client_secret, redirect_uris[0]);
+  oauth2.setCredentials(tokens);
+  const yt = google.youtube({ version: 'v3', auth: oauth2 });
+
+  // Checar quais já estão na playlist para não duplicar
+  const itensPlaylist = await yt.playlistItems.list({
+    part: ['snippet'],
+    playlistId: PLAYLIST_ID,
+    maxResults: 50
+  });
+
+  const titulosExistentes = (itensPlaylist.data.items || []).map(item => item.snippet.title);
+  console.log(`📋 Vídeos já existentes na playlist: ${titulosExistentes.length}`);
+
   for (let ep = 1; ep <= 10; ep++) {
     const epStr = String(ep).padStart(2, '0');
-    const fileName = `novela_t03_ep${epStr}.mp4`;
-    const filePath = path.join(VIDEO_DIR, fileName);
+    const meta = METADADOS_EPS[ep];
 
-    if (!fs.existsSync(filePath)) {
-      console.error(`❌ Arquivo não encontrado: ${filePath}`);
+    const jaSubiu = titulosExistentes.some(t => t.includes(`Episódio ${epStr}`) || t.includes(`Episodio ${epStr}`));
+    if (jaSubiu) {
+      console.log(`⏩ EP ${epStr} já está na playlist, pulando para o próximo...`);
       continue;
     }
 
-    const meta = METADADOS_EPS[ep];
-    const tituloFinal = `${meta.titulo}`;
-    const nextMsg = ep === 10 ? `🔥 Continua na Temporada 4! Inscreva-se para não perder!` : `👉 Próximo: ${meta.prox} (Assista em ordem na playlist!)`;
-    const descricao = `A Vingança de Helena — Temporada 3: Segredos em Paris (Episódio ${epStr}/10).\n\n${meta.desc_extra}\n\n${nextMsg}\n\n📺 Playlist da Temporada 3: https://www.youtube.com/playlist?list=${PLAYLIST_ID}\n\n💬 O que você achou dessa reviravolta? Comente abaixo!\n\n#Shorts #Novela #Drama #Vingança #Paris #DramaShortsPlay`;
-
-    console.log(`\n-----------------------------------------------------------`);
-    console.log(`📤 Enviando EP ${epStr}/10: ${tituloFinal}`);
-    console.log(`-----------------------------------------------------------`);
-
-    const uploadRes = await yt.videos.insert({
-      part: ['snippet', 'status', 'recordingDetails'],
-      requestBody: {
-        snippet: {
-          title: tituloFinal,
-          description: descricao,
-          tags: TAGS,
-          categoryId: '24', // Entretenimento
-          defaultLanguage: 'pt',
-          defaultAudioLanguage: 'pt-BR',
-        },
-        status: {
-          privacyStatus: 'private',
-          publishAt: `2026-11-26T12:${String((ep - 1) * 2).padStart(2, '0')}:00-03:00`,
-          selfDeclaredMadeForKids: false,
-          containsSyntheticMedia: true,
-        },
-        recordingDetails: {
-          locationDescription: 'Brasil',
-        }
-      },
-      media: {
-        body: fs.createReadStream(filePath),
-      },
-    });
-
-    const videoId = uploadRes.data.id;
-    console.log(`✅ Upload concluído: https://youtube.com/shorts/${videoId}`);
-
-    console.log(`📋 Adicionando à Playlist da Temporada 3...`);
-    await yt.playlistItems.insert({
-      part: ['snippet'],
-      requestBody: {
-        snippet: {
-          playlistId: PLAYLIST_ID,
-          resourceId: {
-            kind: 'youtube#video',
-            videoId: videoId,
-          },
-        },
-      },
-    });
-
-    console.log(`🎉 EP ${epStr} adicionado com sucesso na Playlist!`);
+    try {
+      await uploadEpisodio(yt, ep);
+      // Pequena pausa entre uploads
+      await new Promise(r => setTimeout(r, 4000));
+    } catch (err) {
+      if (err.message && err.message.includes('exceeded the number of videos')) {
+        console.error(`\n⚠️ LIMITE DIÁRIO DE UPLOADS DO YOUTUBE ATIVO NO CANAL:`);
+        console.error(`O YouTube limita canais a um número máximo de uploads a cada 24 horas.`);
+        console.error(`Erro retornado: "${err.message}"`);
+        process.exit(2);
+      } else {
+        throw err;
+      }
+    }
   }
 
   console.log('\n🌟 TODOS OS 10 EPISÓDIOS DA TEMPORADA 3 FORAM PUBLICADOS COM SUCESSO!');
