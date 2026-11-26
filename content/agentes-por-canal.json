@@ -1,0 +1,1755 @@
+{
+  "gerado_em": "2026-11-23T18:18:35",
+  "canais": {
+    "jhonatan-satiro": {
+      "canal_id": "jhonatan-satiro",
+      "nome": "Jhonatan Satiro",
+      "handle": "@jhonatan.satiro",
+      "agentes": {
+        "1": {
+          "nome": "Jhonatan Satiro",
+          "canal": "jhonatan-satiro",
+          "handle": "@jhonatan.satiro",
+          "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia",
+          "modo_nicho": "nichado",
+          "pais": "BR",
+          "idioma": "pt-BR",
+          "segmento": "documental_viral",
+          "slogan": "Inteligência Artificial, Agentes & Tecnologia de Ponta",
+          "cores": [
+            "#0EA5E9",
+            "#F59E0B"
+          ],
+          "foto_perfil": "assets/jhonatan-avatar-preparado.png",
+          "banner": "assets/banner-oficial-jhonatan-2560x1440.jpg",
+          "temas_foco": [
+            "Inteligência Artificial na prática, novos modelos, LLMs e agentes autônomos (OpenAI, ChatGPT, Gemini, Claude, Meta AI)",
+            "Lançamentos, chips, GPUs e infraestrutura de IA das Big Techs (Nvidia, Microsoft, Google, Apple)",
+            "Automação com IA, ferramentas inteligentes e tecnologias que transformam o trabalho e os negócios",
+            "Avanços em robótica, computação avançada e hardware dedicado à Inteligência Artificial",
+            "Impactos, segurança digital, riscos e novidades urgentes em IA e Tecnologia no Brasil e no mundo"
+          ],
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "2": {
+          "nome": "Radar Viral Multi-Rede",
+          "geo": "BR",
+          "regiao": "BR",
+          "idioma": "pt-BR",
+          "wiki_lang": "pt",
+          "filtro_por_nicho": true,
+          "temas_foco": [
+            "Inteligência Artificial na prática, novos modelos, LLMs e agentes autônomos (OpenAI, ChatGPT, Gemini, Claude, Meta AI)",
+            "Lançamentos, chips, GPUs e infraestrutura de IA das Big Techs (Nvidia, Microsoft, Google, Apple)",
+            "Automação com IA, ferramentas inteligentes e tecnologias que transformam o trabalho e os negócios",
+            "Avanços em robótica, computação avançada e hardware dedicado à Inteligência Artificial",
+            "Impactos, segurança digital, riscos e novidades urgentes em IA e Tecnologia no Brasil e no mundo"
+          ],
+          "pilares": [
+            "Inteligência Artificial na prática, novos modelos, LLMs e agentes autônomos (OpenAI, ChatGPT, Gemini, Claude, Meta AI)",
+            "Lançamentos, chips, GPUs e infraestrutura de IA das Big Techs (Nvidia, Microsoft, Google, Apple)",
+            "Automação com IA, ferramentas inteligentes e tecnologias que transformam o trabalho e os negócios",
+            "Avanços em robótica, computação avançada e hardware dedicado à Inteligência Artificial",
+            "Impactos, segurança digital, riscos e novidades urgentes em IA e Tecnologia no Brasil e no mundo",
+            "Inteligência Artificial, Agentes Autônomos & Tecnologia",
+            "Inteligência Artificial",
+            "Agentes Autônomos & Tecnologia"
+          ],
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-jhonatan-satiro.txt",
+          "fontes": [
+            "Google Trends",
+            "Google News",
+            "YouTube em alta",
+            "Reddit",
+            "X"
+          ]
+        },
+        "3": {
+          "nome": "Roteiro, Continuidade & Curadoria Linguística",
+          "tom": "envolvente_engracado",
+          "segmento": "documental_viral",
+          "idioma": "pt-BR",
+          "multivoz": false,
+          "serie_continua": false,
+          "titulo_saga": "Radar Tech Brasil",
+          "teto_wikipedia_pct": 20,
+          "sem_apresentacao_pessoal": true
+        },
+        "4": {
+          "nome": "Curadoria de Mídia Licenciada",
+          "usar_avatar": true,
+          "idioma_busca": "pt",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água",
+          "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia"
+        },
+        "5": {
+          "nome": "Áudio, Voz & Edição",
+          "voz": "pt-BR-AntonioNeural",
+          "voz_feminina": "pt-BR-FranciscaNeural",
+          "voz_masculina_extra": "pt-BR-FabioNeural",
+          "rate": "+5%",
+          "multivoz": false,
+          "bgm": "tech-futuristic",
+          "ritmo": "dinamico",
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "6": {
+          "nome": "Thumbnail & 3 Primeiros Frames",
+          "cores": [
+            "#0EA5E9",
+            "#F59E0B"
+          ],
+          "tema_visual": "jhonatan-satiro",
+          "idioma_texto": "pt-BR",
+          "frames_capa": 3,
+          "foto_perfil": "assets/jhonatan-avatar-preparado.png",
+          "banner": "assets/banner-oficial-jhonatan-2560x1440.jpg"
+        },
+        "7": {
+          "nome": "Qualidade, Compliance & Monetização",
+          "duracao_longo_min_s": 1860,
+          "duracao_longo_max_s": 2760,
+          "duracao_short_min_s": 75,
+          "duracao_short_max_s": 120,
+          "duracao_serie_min_s": 85,
+          "politica_idioma": "pt-BR",
+          "privacidade": "Público"
+        },
+        "8": {
+          "nome": "Publicação, SEO & Limpeza",
+          "credencial": "credentials/google-youtube.json",
+          "tokens": "credentials/youtube-tokens.json",
+          "youtube_channel_id": "UCrtwJqjr28ewq25vgwFKBCA",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público",
+          "idioma": "pt-BR",
+          "palavras_chave": "inteligência artificial, ia, agentes de ia, tecnologia, noticias de tecnologia, openai, chatgpt, gemini, claude, nvidia, automacao com ia, big techs, seguranca digital, robotica, inovacao, futuro da tecnologia, curiosidades tech, jhonatan satiro",
+          "descricao_canal": "Canal focado 100% em Inteligência Artificial (IA) e Tecnologia: novos modelos, agentes autônomos, automação, chips de IA, ferramentas práticas e inovações das Big Techs. Inscreva-se!\n\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais).",
+          "pasta_videos": "videos",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "subagentes": {
+        "sub_1_1_nicho_pais": {
+          "agente": 1,
+          "canal": "jhonatan-satiro",
+          "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia",
+          "modo_nicho": "nichado",
+          "pais": "BR",
+          "idioma": "pt-BR",
+          "segmento": "documental_viral"
+        },
+        "sub_1_2_branding": {
+          "agente": 1,
+          "slogan": "Inteligência Artificial, Agentes & Tecnologia de Ponta",
+          "cores": [
+            "#0EA5E9",
+            "#F59E0B"
+          ],
+          "foto_perfil": "assets/jhonatan-avatar-preparado.png",
+          "banner": "assets/banner-oficial-jhonatan-2560x1440.jpg",
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_1_3_roteamento": {
+          "agente": 1,
+          "canal": "jhonatan-satiro",
+          "handle": "@jhonatan.satiro",
+          "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia",
+          "temas_foco": [
+            "Inteligência Artificial na prática, novos modelos, LLMs e agentes autônomos (OpenAI, ChatGPT, Gemini, Claude, Meta AI)",
+            "Lançamentos, chips, GPUs e infraestrutura de IA das Big Techs (Nvidia, Microsoft, Google, Apple)",
+            "Automação com IA, ferramentas inteligentes e tecnologias que transformam o trabalho e os negócios",
+            "Avanços em robótica, computação avançada e hardware dedicado à Inteligência Artificial",
+            "Impactos, segurança digital, riscos e novidades urgentes em IA e Tecnologia no Brasil e no mundo"
+          ],
+          "idioma": "pt-BR"
+        },
+        "sub_2_1_trends_news": {
+          "agente": 2,
+          "geo": "BR",
+          "regiao": "BR",
+          "idioma": "pt-BR",
+          "wiki_lang": "pt"
+        },
+        "sub_2_2_social": {
+          "agente": 2,
+          "idioma": "pt-BR",
+          "temas_foco": [
+            "Inteligência Artificial na prática, novos modelos, LLMs e agentes autônomos (OpenAI, ChatGPT, Gemini, Claude, Meta AI)",
+            "Lançamentos, chips, GPUs e infraestrutura de IA das Big Techs (Nvidia, Microsoft, Google, Apple)",
+            "Automação com IA, ferramentas inteligentes e tecnologias que transformam o trabalho e os negócios",
+            "Avanços em robótica, computação avançada e hardware dedicado à Inteligência Artificial",
+            "Impactos, segurança digital, riscos e novidades urgentes em IA e Tecnologia no Brasil e no mundo"
+          ],
+          "filtro_por_nicho": true
+        },
+        "sub_2_3_antirep": {
+          "agente": 2,
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-jhonatan-satiro.txt"
+        },
+        "sub_3_1_gancho": {
+          "agente": 3,
+          "tom": "envolvente_engracado",
+          "segmento": "documental_viral",
+          "idioma": "pt-BR"
+        },
+        "sub_3_2_curadoria_lang": {
+          "agente": 3,
+          "idioma": "pt-BR",
+          "multivoz": false,
+          "tom": "envolvente_engracado"
+        },
+        "sub_3_3_duracao_fontes": {
+          "agente": 3,
+          "teto_wikipedia_pct": 20,
+          "serie_continua": false,
+          "titulo_saga": "Radar Tech Brasil"
+        },
+        "sub_4_1_openverse_pexels": {
+          "agente": 4,
+          "idioma_busca": "pt",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água"
+        },
+        "sub_4_2_antihomonimo": {
+          "agente": 4,
+          "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia",
+          "idioma_busca": "pt"
+        },
+        "sub_4_3_prints_sociais": {
+          "agente": 4,
+          "usar_avatar": true,
+          "idioma_busca": "pt"
+        },
+        "sub_5_1_voz_neural": {
+          "agente": 5,
+          "voz": "pt-BR-AntonioNeural",
+          "voz_feminina": "pt-BR-FranciscaNeural",
+          "voz_masculina_extra": "pt-BR-FabioNeural",
+          "rate": "+5%",
+          "multivoz": false
+        },
+        "sub_5_2_trilha": {
+          "agente": 5,
+          "bgm": "tech-futuristic",
+          "ritmo": "dinamico"
+        },
+        "sub_5_3_karaoke": {
+          "agente": 5,
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "sub_6_1_composicao": {
+          "agente": 6,
+          "cores": [
+            "#0EA5E9",
+            "#F59E0B"
+          ],
+          "tema_visual": "jhonatan-satiro",
+          "idioma_texto": "pt-BR"
+        },
+        "sub_6_2_3frames": {
+          "agente": 6,
+          "frames_capa": 3,
+          "foto_perfil": "assets/jhonatan-avatar-preparado.png"
+        },
+        "sub_6_3_pixel_audit": {
+          "agente": 6,
+          "frames_capa": 3
+        },
+        "sub_7_1_compliance": {
+          "agente": 7,
+          "politica_idioma": "pt-BR",
+          "privacidade": "Público"
+        },
+        "sub_7_2_duracao_ritmo": {
+          "agente": 7,
+          "duracao_longo_min_s": 1860,
+          "duracao_short_min_s": 75,
+          "duracao_serie_min_s": 85
+        },
+        "sub_7_3_autocura": {
+          "agente": 7,
+          "frames_capa": null,
+          "duracao_short_min_s": 75
+        },
+        "sub_8_1_seo": {
+          "agente": 8,
+          "idioma": "pt-BR",
+          "palavras_chave": "inteligência artificial, ia, agentes de ia, tecnologia, noticias de tecnologia, openai, chatgpt, gemini, claude, nvidia, automacao com ia, big techs, seguranca digital, robotica, inovacao, futuro da tecnologia, curiosidades tech, jhonatan satiro",
+          "descricao_canal": "Canal focado 100% em Inteligência Artificial (IA) e Tecnologia: novos modelos, agentes autônomos, automação, chips de IA, ferramentas práticas e inovações das Big Techs. Inscreva-se!\n\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais)."
+        },
+        "sub_8_2_upload": {
+          "agente": 8,
+          "credencial": "credentials/google-youtube.json",
+          "tokens": "credentials/youtube-tokens.json",
+          "youtube_channel_id": "UCrtwJqjr28ewq25vgwFKBCA",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público"
+        },
+        "sub_8_3_limpeza": {
+          "agente": 8,
+          "pasta_videos": "videos",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "orquestradores": {
+        "editorial": {
+          "nome": "Orquestrador Editorial (Estratégia, Radar & Roteiro)",
+          "agentes": [
+            1,
+            2,
+            3
+          ],
+          "canal": "jhonatan-satiro",
+          "handle": "@jhonatan.satiro",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "Inteligência Artificial, Agentes Autônomos & Tecnologia • pt-BR • BR"
+        },
+        "producao": {
+          "nome": "Orquestrador de Produção (Mídia, Áudio/Voz & Thumb 3-Frames)",
+          "agentes": [
+            4,
+            5,
+            6
+          ],
+          "canal": "jhonatan-satiro",
+          "handle": "@jhonatan.satiro",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "Inteligência Artificial, Agentes Autônomos & Tecnologia • pt-BR • BR"
+        },
+        "publicacao": {
+          "nome": "Orquestrador de Qualidade & Publicação (QA, Upload & Limpeza)",
+          "agentes": [
+            7,
+            8
+          ],
+          "canal": "jhonatan-satiro",
+          "handle": "@jhonatan.satiro",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "Inteligência Artificial, Agentes Autônomos & Tecnologia • pt-BR • BR"
+        }
+      },
+      "meta_orquestrador": {
+        "nome": "MetaOrquestradorSupremo",
+        "canal": "jhonatan-satiro",
+        "handle": "@jhonatan.satiro",
+        "credencial": "credentials/google-youtube.json",
+        "dominios": [
+          "editorial",
+          "producao",
+          "publicacao"
+        ]
+      }
+    },
+    "inside-hidden-tech": {
+      "canal_id": "inside-hidden-tech",
+      "nome": "Inside Hidden Tech",
+      "handle": "@insidehiddentech",
+      "agentes": {
+        "1": {
+          "nome": "Inside Hidden Tech",
+          "canal": "inside-hidden-tech",
+          "handle": "@insidehiddentech",
+          "nicho": "Hidden Tech Empires, AI Wars & Space Technology",
+          "modo_nicho": "nichado",
+          "pais": "US",
+          "idioma": "en-US",
+          "segmento": "documental_viral",
+          "slogan": "Stories, facts & insights about Hidden Tech Empires & AI Wars that hook you to the end.",
+          "cores": [
+            "#C81E32",
+            "#FFCC00"
+          ],
+          "foto_perfil": "assets/canais/inside-hidden-tech-perfil.png",
+          "banner": "assets/canais/inside-hidden-tech-banner.jpg",
+          "temas_foco": [
+            "OpenAI new release",
+            "SpaceX Starship launch",
+            "Nvidia AI chips",
+            "AI Chip Wars 2026",
+            "Hidden Tech Monopolies & Big Tech Secrets",
+            "Quantum Computing & Future Hardware"
+          ],
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "2": {
+          "nome": "Radar Viral Multi-Rede",
+          "geo": "US",
+          "regiao": "US",
+          "idioma": "en-US",
+          "wiki_lang": "en",
+          "filtro_por_nicho": true,
+          "temas_foco": [
+            "OpenAI new release",
+            "SpaceX Starship launch",
+            "Nvidia AI chips",
+            "AI Chip Wars 2026",
+            "Hidden Tech Monopolies & Big Tech Secrets",
+            "Quantum Computing & Future Hardware"
+          ],
+          "pilares": [
+            "OpenAI new release",
+            "SpaceX Starship launch",
+            "Nvidia AI chips",
+            "AI Chip Wars 2026",
+            "Hidden Tech Monopolies & Big Tech Secrets",
+            "Quantum Computing & Future Hardware",
+            "Hidden Tech Empires, AI Wars & Space Technology",
+            "Hidden Tech Empires",
+            "AI Wars & Space Technology"
+          ],
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-inside-hidden-tech.txt",
+          "fontes": [
+            "Google Trends",
+            "Google News",
+            "YouTube em alta",
+            "Reddit",
+            "X"
+          ]
+        },
+        "3": {
+          "nome": "Roteiro, Continuidade & Curadoria Linguística",
+          "tom": "envolvente_engracado",
+          "segmento": "documental_viral",
+          "idioma": "en-US",
+          "multivoz": false,
+          "serie_continua": false,
+          "titulo_saga": "Hidden Tech Empires",
+          "teto_wikipedia_pct": 20,
+          "sem_apresentacao_pessoal": true
+        },
+        "4": {
+          "nome": "Curadoria de Mídia Licenciada",
+          "usar_avatar": true,
+          "idioma_busca": "en",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água",
+          "nicho": "Hidden Tech Empires, AI Wars & Space Technology"
+        },
+        "5": {
+          "nome": "Áudio, Voz & Edição",
+          "voz": "en-US-ChristopherNeural",
+          "voz_feminina": "en-US-AriaNeural",
+          "voz_masculina_extra": "en-US-GuyNeural",
+          "rate": "+5%",
+          "multivoz": false,
+          "bgm": "tech-futuristic",
+          "ritmo": "dinamico",
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "6": {
+          "nome": "Thumbnail & 3 Primeiros Frames",
+          "cores": [
+            "#C81E32",
+            "#FFCC00"
+          ],
+          "tema_visual": "inside-hidden-tech",
+          "idioma_texto": "en-US",
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/inside-hidden-tech-perfil.png",
+          "banner": "assets/canais/inside-hidden-tech-banner.jpg"
+        },
+        "7": {
+          "nome": "Qualidade, Compliance & Monetização",
+          "duracao_longo_min_s": 1860,
+          "duracao_longo_max_s": 2760,
+          "duracao_short_min_s": 75,
+          "duracao_short_max_s": 120,
+          "duracao_serie_min_s": 85,
+          "politica_idioma": "en-US",
+          "privacidade": "Público"
+        },
+        "8": {
+          "nome": "Publicação, SEO & Limpeza",
+          "credencial": "credentials/channels/inside-hidden-tech/google-youtube-inside-hidden-tech.json",
+          "tokens": "credentials/channels/inside-hidden-tech/youtube-tokens.json",
+          "youtube_channel_id": "UC_3iEOg6sci5kOJP5SCQEwA",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público",
+          "idioma": "en-US",
+          "palavras_chave": "inside hidden tech, ai tech, artificial intelligence, nvidia, ai bubble, big tech stocks, openai, gpt, quantum computing, ai chip wars, spacex, silicon valley, tech documentary, tech news, us china tech war, agi, machine learning, big tech secrets, youtube shorts",
+          "descricao_canal": "Welcome to Inside Hidden Tech! 🎬\nStories, facts & insights about Hidden Tech Empires & AI Wars that hook you to the end.\n\nEvery week we publish high-retention videos and Shorts exploring Hidden Tech Empires & AI Wars (Viral Documentary), crafted for audiences in the United States and worldwide.\n\n🤖 AI Transparency Disclosure: Videos on this channel are produced with AI assistance (script, neural voiceover, virtual presenter, and visual elements).\n\n🔔 Subscribe and turn on notifications so you never miss the next episode!\n💬 Comment what topic or story you want next.\n\n📩 Business & Partnerships: JTSATIRO@HOTMAIL.COM",
+          "pasta_videos": "videos/inside-hidden-tech",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "subagentes": {
+        "sub_1_1_nicho_pais": {
+          "agente": 1,
+          "canal": "inside-hidden-tech",
+          "nicho": "Hidden Tech Empires, AI Wars & Space Technology",
+          "modo_nicho": "nichado",
+          "pais": "US",
+          "idioma": "en-US",
+          "segmento": "documental_viral"
+        },
+        "sub_1_2_branding": {
+          "agente": 1,
+          "slogan": "Stories, facts & insights about Hidden Tech Empires & AI Wars that hook you to the end.",
+          "cores": [
+            "#C81E32",
+            "#FFCC00"
+          ],
+          "foto_perfil": "assets/canais/inside-hidden-tech-perfil.png",
+          "banner": "assets/canais/inside-hidden-tech-banner.jpg",
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_1_3_roteamento": {
+          "agente": 1,
+          "canal": "inside-hidden-tech",
+          "handle": "@insidehiddentech",
+          "nicho": "Hidden Tech Empires, AI Wars & Space Technology",
+          "temas_foco": [
+            "OpenAI new release",
+            "SpaceX Starship launch",
+            "Nvidia AI chips",
+            "AI Chip Wars 2026",
+            "Hidden Tech Monopolies & Big Tech Secrets",
+            "Quantum Computing & Future Hardware"
+          ],
+          "idioma": "en-US"
+        },
+        "sub_2_1_trends_news": {
+          "agente": 2,
+          "geo": "US",
+          "regiao": "US",
+          "idioma": "en-US",
+          "wiki_lang": "en"
+        },
+        "sub_2_2_social": {
+          "agente": 2,
+          "idioma": "en-US",
+          "temas_foco": [
+            "OpenAI new release",
+            "SpaceX Starship launch",
+            "Nvidia AI chips",
+            "AI Chip Wars 2026",
+            "Hidden Tech Monopolies & Big Tech Secrets",
+            "Quantum Computing & Future Hardware"
+          ],
+          "filtro_por_nicho": true
+        },
+        "sub_2_3_antirep": {
+          "agente": 2,
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-inside-hidden-tech.txt"
+        },
+        "sub_3_1_gancho": {
+          "agente": 3,
+          "tom": "envolvente_engracado",
+          "segmento": "documental_viral",
+          "idioma": "en-US"
+        },
+        "sub_3_2_curadoria_lang": {
+          "agente": 3,
+          "idioma": "en-US",
+          "multivoz": false,
+          "tom": "envolvente_engracado"
+        },
+        "sub_3_3_duracao_fontes": {
+          "agente": 3,
+          "teto_wikipedia_pct": 20,
+          "serie_continua": false,
+          "titulo_saga": "Hidden Tech Empires"
+        },
+        "sub_4_1_openverse_pexels": {
+          "agente": 4,
+          "idioma_busca": "en",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água"
+        },
+        "sub_4_2_antihomonimo": {
+          "agente": 4,
+          "nicho": "Hidden Tech Empires, AI Wars & Space Technology",
+          "idioma_busca": "en"
+        },
+        "sub_4_3_prints_sociais": {
+          "agente": 4,
+          "usar_avatar": true,
+          "idioma_busca": "en"
+        },
+        "sub_5_1_voz_neural": {
+          "agente": 5,
+          "voz": "en-US-ChristopherNeural",
+          "voz_feminina": "en-US-AriaNeural",
+          "voz_masculina_extra": "en-US-GuyNeural",
+          "rate": "+5%",
+          "multivoz": false
+        },
+        "sub_5_2_trilha": {
+          "agente": 5,
+          "bgm": "tech-futuristic",
+          "ritmo": "dinamico"
+        },
+        "sub_5_3_karaoke": {
+          "agente": 5,
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "sub_6_1_composicao": {
+          "agente": 6,
+          "cores": [
+            "#C81E32",
+            "#FFCC00"
+          ],
+          "tema_visual": "inside-hidden-tech",
+          "idioma_texto": "en-US"
+        },
+        "sub_6_2_3frames": {
+          "agente": 6,
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/inside-hidden-tech-perfil.png"
+        },
+        "sub_6_3_pixel_audit": {
+          "agente": 6,
+          "frames_capa": 3
+        },
+        "sub_7_1_compliance": {
+          "agente": 7,
+          "politica_idioma": "en-US",
+          "privacidade": "Público"
+        },
+        "sub_7_2_duracao_ritmo": {
+          "agente": 7,
+          "duracao_longo_min_s": 1860,
+          "duracao_short_min_s": 75,
+          "duracao_serie_min_s": 85
+        },
+        "sub_7_3_autocura": {
+          "agente": 7,
+          "frames_capa": null,
+          "duracao_short_min_s": 75
+        },
+        "sub_8_1_seo": {
+          "agente": 8,
+          "idioma": "en-US",
+          "palavras_chave": "inside hidden tech, ai tech, artificial intelligence, nvidia, ai bubble, big tech stocks, openai, gpt, quantum computing, ai chip wars, spacex, silicon valley, tech documentary, tech news, us china tech war, agi, machine learning, big tech secrets, youtube shorts",
+          "descricao_canal": "Welcome to Inside Hidden Tech! 🎬\nStories, facts & insights about Hidden Tech Empires & AI Wars that hook you to the end.\n\nEvery week we publish high-retention videos and Shorts exploring Hidden Tech Empires & AI Wars (Viral Documentary), crafted for audiences in the United States and worldwide.\n\n🤖 AI Transparency Disclosure: Videos on this channel are produced with AI assistance (script, neural voiceover, virtual presenter, and visual elements).\n\n🔔 Subscribe and turn on notifications so you never miss the next episode!\n💬 Comment what topic or story you want next.\n\n📩 Business & Partnerships: JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_8_2_upload": {
+          "agente": 8,
+          "credencial": "credentials/channels/inside-hidden-tech/google-youtube-inside-hidden-tech.json",
+          "tokens": "credentials/channels/inside-hidden-tech/youtube-tokens.json",
+          "youtube_channel_id": "UC_3iEOg6sci5kOJP5SCQEwA",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público"
+        },
+        "sub_8_3_limpeza": {
+          "agente": 8,
+          "pasta_videos": "videos/inside-hidden-tech",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "orquestradores": {
+        "editorial": {
+          "nome": "Orquestrador Editorial (Estratégia, Radar & Roteiro)",
+          "agentes": [
+            1,
+            2,
+            3
+          ],
+          "canal": "inside-hidden-tech",
+          "handle": "@insidehiddentech",
+          "idioma": "en-US",
+          "pais": "US",
+          "foco": "Hidden Tech Empires, AI Wars & Space Technology • en-US • US"
+        },
+        "producao": {
+          "nome": "Orquestrador de Produção (Mídia, Áudio/Voz & Thumb 3-Frames)",
+          "agentes": [
+            4,
+            5,
+            6
+          ],
+          "canal": "inside-hidden-tech",
+          "handle": "@insidehiddentech",
+          "idioma": "en-US",
+          "pais": "US",
+          "foco": "Hidden Tech Empires, AI Wars & Space Technology • en-US • US"
+        },
+        "publicacao": {
+          "nome": "Orquestrador de Qualidade & Publicação (QA, Upload & Limpeza)",
+          "agentes": [
+            7,
+            8
+          ],
+          "canal": "inside-hidden-tech",
+          "handle": "@insidehiddentech",
+          "idioma": "en-US",
+          "pais": "US",
+          "foco": "Hidden Tech Empires, AI Wars & Space Technology • en-US • US"
+        }
+      },
+      "meta_orquestrador": {
+        "nome": "MetaOrquestradorSupremo",
+        "canal": "inside-hidden-tech",
+        "handle": "@insidehiddentech",
+        "credencial": "credentials/channels/inside-hidden-tech/google-youtube-inside-hidden-tech.json",
+        "dominios": [
+          "editorial",
+          "producao",
+          "publicacao"
+        ]
+      }
+    },
+    "geheime-verborgene-geschichte": {
+      "canal_id": "geheime-verborgene-geschichte",
+      "nome": "Geheime Verborgene Geschichte",
+      "handle": "@geheimeverborgenegeschichte",
+      "agentes": {
+        "1": {
+          "nome": "Geheime Verborgene Geschichte",
+          "canal": "geheime-verborgene-geschichte",
+          "handle": "@geheimeverborgenegeschichte",
+          "nicho": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht",
+          "modo_nicho": "nichado",
+          "pais": "AT",
+          "idioma": "de-AT",
+          "segmento": "investigativo_misterio",
+          "slogan": "Fesselnde Fakten, verborgene Geschichte & Analysen über Verborgene Geschichte, Alpen-Mysterien & Geheime Macht.",
+          "cores": [
+            "#7396B9",
+            "#F8FAFC"
+          ],
+          "foto_perfil": "assets/canais/geheime-verborgene-geschichte-perfil.png",
+          "banner": "assets/canais/geheime-verborgene-geschichte-banner.jpg",
+          "temas_foco": [
+            "Geheimnisse der Alpen",
+            "Verschwundene Schätze Österreichs",
+            "Kalter Krieg Wien Spionage",
+            "Habsburger Geheime Archive",
+            "Vergessene Bunker & Unterirdische Anlagen"
+          ],
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "2": {
+          "nome": "Radar Viral Multi-Rede",
+          "geo": "AT",
+          "regiao": "AT",
+          "idioma": "de-AT",
+          "wiki_lang": "de",
+          "filtro_por_nicho": true,
+          "temas_foco": [
+            "Geheimnisse der Alpen",
+            "Verschwundene Schätze Österreichs",
+            "Kalter Krieg Wien Spionage",
+            "Habsburger Geheime Archive",
+            "Vergessene Bunker & Unterirdische Anlagen"
+          ],
+          "pilares": [
+            "Geheimnisse der Alpen",
+            "Verschwundene Schätze Österreichs",
+            "Kalter Krieg Wien Spionage",
+            "Habsburger Geheime Archive",
+            "Vergessene Bunker & Unterirdische Anlagen",
+            "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht",
+            "Verborgene Geschichte",
+            "Alpen-Mysterien & Geheime Macht"
+          ],
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-geheime-verborgene-geschichte.txt",
+          "fontes": [
+            "Google Trends",
+            "Google News",
+            "YouTube em alta",
+            "Reddit",
+            "X"
+          ]
+        },
+        "3": {
+          "nome": "Roteiro, Continuidade & Curadoria Linguística",
+          "tom": "investigativo",
+          "segmento": "investigativo_misterio",
+          "idioma": "de-AT",
+          "multivoz": false,
+          "serie_continua": false,
+          "titulo_saga": "Alpen-Mysterien & Geheime Geschichte",
+          "teto_wikipedia_pct": 20,
+          "sem_apresentacao_pessoal": true
+        },
+        "4": {
+          "nome": "Curadoria de Mídia Licenciada",
+          "usar_avatar": false,
+          "idioma_busca": "de",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água",
+          "nicho": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht"
+        },
+        "5": {
+          "nome": "Áudio, Voz & Edição",
+          "voz": "de-AT-JonasNeural",
+          "voz_feminina": "de-AT-IngridNeural",
+          "voz_masculina_extra": "de-DE-ChristophNeural",
+          "rate": "+5%",
+          "multivoz": false,
+          "bgm": "mystery-documentary",
+          "ritmo": "dinamico",
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "6": {
+          "nome": "Thumbnail & 3 Primeiros Frames",
+          "cores": [
+            "#7396B9",
+            "#F8FAFC"
+          ],
+          "tema_visual": "geheime-verborgene-geschichte",
+          "idioma_texto": "de-AT",
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/geheime-verborgene-geschichte-perfil.png",
+          "banner": "assets/canais/geheime-verborgene-geschichte-banner.jpg"
+        },
+        "7": {
+          "nome": "Qualidade, Compliance & Monetização",
+          "duracao_longo_min_s": 1860,
+          "duracao_longo_max_s": 2760,
+          "duracao_short_min_s": 75,
+          "duracao_short_max_s": 120,
+          "duracao_serie_min_s": 85,
+          "politica_idioma": "de-AT",
+          "privacidade": "Público"
+        },
+        "8": {
+          "nome": "Publicação, SEO & Limpeza",
+          "credencial": "credentials/channels/geheime-verborgene-geschichte/google-youtube-geheime-verborgene-geschichte.json",
+          "tokens": "credentials/channels/geheime-verborgene-geschichte/youtube-tokens.json",
+          "youtube_channel_id": "UCDmhbR0UD-DjOJVEOIInR6g",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público",
+          "idioma": "de-AT",
+          "palavras_chave": "geheime verborgene geschichte, verborgene geschichte, alpen mysterien, geheimnisse der alpen, österreich geschichte, mythen der alpen, kalter krieg wien, habsburger geheimnisse, vergessene bunker, geschichte doku, mystery doku, unbekannte geschichte, dach, fakten, shorts",
+          "descricao_canal": "Willkommen bei Geheime Verborgene Geschichte! 🎬\nFesselnde Fakten, verborgene Geschichte & Analysen über Verborgene Geschichte, Alpen-Mysterien & Geheime Macht.\n\nJede Woche veröffentlichen wir tiefgehende Dokumentationen und virale Shorts rund um Verborgene Geschichte, Alpen-Mysterien & Geheime Macht – speziell aufbereitet für das Publikum in Österreich und im gesamten DACH-Raum.\n\n🤖 KI-Transparenzhinweis: Die Videos auf diesem Kanal werden mit Unterstützung von Künstlicher Intelligenz (KI) erstellt (Skript, KI-Stimme, virtueller Moderator und visuelle Elemente).\n\n🔔 Abonniere den Kanal und aktiviere die Glocke, um keine neue Folge zu verpassen!\n💬 Schreib in die Kommentare, welches Thema wir als Nächstes untersuchen sollen.\n\n📩 Kooperationen & Kontakt: JTSATIRO@HOTMAIL.COM",
+          "pasta_videos": "videos/geheime-verborgene-geschichte",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "subagentes": {
+        "sub_1_1_nicho_pais": {
+          "agente": 1,
+          "canal": "geheime-verborgene-geschichte",
+          "nicho": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht",
+          "modo_nicho": "nichado",
+          "pais": "AT",
+          "idioma": "de-AT",
+          "segmento": "investigativo_misterio"
+        },
+        "sub_1_2_branding": {
+          "agente": 1,
+          "slogan": "Fesselnde Fakten, verborgene Geschichte & Analysen über Verborgene Geschichte, Alpen-Mysterien & Geheime Macht.",
+          "cores": [
+            "#7396B9",
+            "#F8FAFC"
+          ],
+          "foto_perfil": "assets/canais/geheime-verborgene-geschichte-perfil.png",
+          "banner": "assets/canais/geheime-verborgene-geschichte-banner.jpg",
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_1_3_roteamento": {
+          "agente": 1,
+          "canal": "geheime-verborgene-geschichte",
+          "handle": "@geheimeverborgenegeschichte",
+          "nicho": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht",
+          "temas_foco": [
+            "Geheimnisse der Alpen",
+            "Verschwundene Schätze Österreichs",
+            "Kalter Krieg Wien Spionage",
+            "Habsburger Geheime Archive",
+            "Vergessene Bunker & Unterirdische Anlagen"
+          ],
+          "idioma": "de-AT"
+        },
+        "sub_2_1_trends_news": {
+          "agente": 2,
+          "geo": "AT",
+          "regiao": "AT",
+          "idioma": "de-AT",
+          "wiki_lang": "de"
+        },
+        "sub_2_2_social": {
+          "agente": 2,
+          "idioma": "de-AT",
+          "temas_foco": [
+            "Geheimnisse der Alpen",
+            "Verschwundene Schätze Österreichs",
+            "Kalter Krieg Wien Spionage",
+            "Habsburger Geheime Archive",
+            "Vergessene Bunker & Unterirdische Anlagen"
+          ],
+          "filtro_por_nicho": true
+        },
+        "sub_2_3_antirep": {
+          "agente": 2,
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-geheime-verborgene-geschichte.txt"
+        },
+        "sub_3_1_gancho": {
+          "agente": 3,
+          "tom": "investigativo",
+          "segmento": "investigativo_misterio",
+          "idioma": "de-AT"
+        },
+        "sub_3_2_curadoria_lang": {
+          "agente": 3,
+          "idioma": "de-AT",
+          "multivoz": false,
+          "tom": "investigativo"
+        },
+        "sub_3_3_duracao_fontes": {
+          "agente": 3,
+          "teto_wikipedia_pct": 20,
+          "serie_continua": false,
+          "titulo_saga": "Alpen-Mysterien & Geheime Geschichte"
+        },
+        "sub_4_1_openverse_pexels": {
+          "agente": 4,
+          "idioma_busca": "de",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água"
+        },
+        "sub_4_2_antihomonimo": {
+          "agente": 4,
+          "nicho": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht",
+          "idioma_busca": "de"
+        },
+        "sub_4_3_prints_sociais": {
+          "agente": 4,
+          "usar_avatar": false,
+          "idioma_busca": "de"
+        },
+        "sub_5_1_voz_neural": {
+          "agente": 5,
+          "voz": "de-AT-JonasNeural",
+          "voz_feminina": "de-AT-IngridNeural",
+          "voz_masculina_extra": "de-DE-ChristophNeural",
+          "rate": "+5%",
+          "multivoz": false
+        },
+        "sub_5_2_trilha": {
+          "agente": 5,
+          "bgm": "mystery-documentary",
+          "ritmo": "dinamico"
+        },
+        "sub_5_3_karaoke": {
+          "agente": 5,
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "sub_6_1_composicao": {
+          "agente": 6,
+          "cores": [
+            "#7396B9",
+            "#F8FAFC"
+          ],
+          "tema_visual": "geheime-verborgene-geschichte",
+          "idioma_texto": "de-AT"
+        },
+        "sub_6_2_3frames": {
+          "agente": 6,
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/geheime-verborgene-geschichte-perfil.png"
+        },
+        "sub_6_3_pixel_audit": {
+          "agente": 6,
+          "frames_capa": 3
+        },
+        "sub_7_1_compliance": {
+          "agente": 7,
+          "politica_idioma": "de-AT",
+          "privacidade": "Público"
+        },
+        "sub_7_2_duracao_ritmo": {
+          "agente": 7,
+          "duracao_longo_min_s": 1860,
+          "duracao_short_min_s": 75,
+          "duracao_serie_min_s": 85
+        },
+        "sub_7_3_autocura": {
+          "agente": 7,
+          "frames_capa": null,
+          "duracao_short_min_s": 75
+        },
+        "sub_8_1_seo": {
+          "agente": 8,
+          "idioma": "de-AT",
+          "palavras_chave": "geheime verborgene geschichte, verborgene geschichte, alpen mysterien, geheimnisse der alpen, österreich geschichte, mythen der alpen, kalter krieg wien, habsburger geheimnisse, vergessene bunker, geschichte doku, mystery doku, unbekannte geschichte, dach, fakten, shorts",
+          "descricao_canal": "Willkommen bei Geheime Verborgene Geschichte! 🎬\nFesselnde Fakten, verborgene Geschichte & Analysen über Verborgene Geschichte, Alpen-Mysterien & Geheime Macht.\n\nJede Woche veröffentlichen wir tiefgehende Dokumentationen und virale Shorts rund um Verborgene Geschichte, Alpen-Mysterien & Geheime Macht – speziell aufbereitet für das Publikum in Österreich und im gesamten DACH-Raum.\n\n🤖 KI-Transparenzhinweis: Die Videos auf diesem Kanal werden mit Unterstützung von Künstlicher Intelligenz (KI) erstellt (Skript, KI-Stimme, virtueller Moderator und visuelle Elemente).\n\n🔔 Abonniere den Kanal und aktiviere die Glocke, um keine neue Folge zu verpassen!\n💬 Schreib in die Kommentare, welches Thema wir als Nächstes untersuchen sollen.\n\n📩 Kooperationen & Kontakt: JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_8_2_upload": {
+          "agente": 8,
+          "credencial": "credentials/channels/geheime-verborgene-geschichte/google-youtube-geheime-verborgene-geschichte.json",
+          "tokens": "credentials/channels/geheime-verborgene-geschichte/youtube-tokens.json",
+          "youtube_channel_id": "UCDmhbR0UD-DjOJVEOIInR6g",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público"
+        },
+        "sub_8_3_limpeza": {
+          "agente": 8,
+          "pasta_videos": "videos/geheime-verborgene-geschichte",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "orquestradores": {
+        "editorial": {
+          "nome": "Orquestrador Editorial (Estratégia, Radar & Roteiro)",
+          "agentes": [
+            1,
+            2,
+            3
+          ],
+          "canal": "geheime-verborgene-geschichte",
+          "handle": "@geheimeverborgenegeschichte",
+          "idioma": "de-AT",
+          "pais": "AT",
+          "foco": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht • de-AT • AT"
+        },
+        "producao": {
+          "nome": "Orquestrador de Produção (Mídia, Áudio/Voz & Thumb 3-Frames)",
+          "agentes": [
+            4,
+            5,
+            6
+          ],
+          "canal": "geheime-verborgene-geschichte",
+          "handle": "@geheimeverborgenegeschichte",
+          "idioma": "de-AT",
+          "pais": "AT",
+          "foco": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht • de-AT • AT"
+        },
+        "publicacao": {
+          "nome": "Orquestrador de Qualidade & Publicação (QA, Upload & Limpeza)",
+          "agentes": [
+            7,
+            8
+          ],
+          "canal": "geheime-verborgene-geschichte",
+          "handle": "@geheimeverborgenegeschichte",
+          "idioma": "de-AT",
+          "pais": "AT",
+          "foco": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht • de-AT • AT"
+        }
+      },
+      "meta_orquestrador": {
+        "nome": "MetaOrquestradorSupremo",
+        "canal": "geheime-verborgene-geschichte",
+        "handle": "@geheimeverborgenegeschichte",
+        "credencial": "credentials/channels/geheime-verborgene-geschichte/google-youtube-geheime-verborgene-geschichte.json",
+        "dominios": [
+          "editorial",
+          "producao",
+          "publicacao"
+        ]
+      }
+    },
+    "constelacao-sistemica-terapia": {
+      "canal_id": "constelacao-sistemica-terapia",
+      "nome": "Constelação Sistêmica & Terapia",
+      "handle": "@constelacaosistemicaeterapia",
+      "agentes": {
+        "1": {
+          "nome": "Constelação Sistêmica & Terapia",
+          "canal": "constelacao-sistemica-terapia",
+          "handle": "@constelacaosistemicaeterapia",
+          "nicho": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional",
+          "modo_nicho": "nichado",
+          "pais": "BR",
+          "idioma": "pt-BR",
+          "segmento": "documental_viral",
+          "slogan": "Constelação Familiar Sistêmica, Terapia & Cura Emocional para transformar seus vínculos e sua história.",
+          "cores": [
+            "#D9A441",
+            "#F5D78E"
+          ],
+          "foto_perfil": "assets/canais/constelacao-sistemica-terapia-perfil.png",
+          "banner": "assets/canais/constelacao-sistemica-terapia-banner.jpg",
+          "temas_foco": [
+            "Constelação Familiar Sistêmica: as 3 Leis do Amor (Pertencimento, Hierarquia/Ordem e Equilíbrio entre Dar e Receber)",
+            "Emaranhamentos familiares, lealdades invisíveis e repetição de padrões entre gerações",
+            "Relacionamentos amorosos, vínculo com pai e mãe, criança interior e cura emocional",
+            "Ansiedade, bloqueios financeiros e autossabotagem sob o olhar da terapia sistêmica",
+            "Exercícios sistêmicos, frases de cura, autocuidado emocional e inteligência emocional na prática",
+            "Psicologia das relações familiares, limites saudáveis, perdão sistêmico e autoconhecimento profundo"
+          ],
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "2": {
+          "nome": "Radar Viral Multi-Rede",
+          "geo": "BR",
+          "regiao": "BR",
+          "idioma": "pt-BR",
+          "wiki_lang": "pt",
+          "filtro_por_nicho": true,
+          "temas_foco": [
+            "Constelação Familiar Sistêmica: as 3 Leis do Amor (Pertencimento, Hierarquia/Ordem e Equilíbrio entre Dar e Receber)",
+            "Emaranhamentos familiares, lealdades invisíveis e repetição de padrões entre gerações",
+            "Relacionamentos amorosos, vínculo com pai e mãe, criança interior e cura emocional",
+            "Ansiedade, bloqueios financeiros e autossabotagem sob o olhar da terapia sistêmica",
+            "Exercícios sistêmicos, frases de cura, autocuidado emocional e inteligência emocional na prática",
+            "Psicologia das relações familiares, limites saudáveis, perdão sistêmico e autoconhecimento profundo"
+          ],
+          "pilares": [
+            "Constelação Familiar Sistêmica: as 3 Leis do Amor (Pertencimento, Hierarquia/Ordem e Equilíbrio entre Dar e Receber)",
+            "Emaranhamentos familiares, lealdades invisíveis e repetição de padrões entre gerações",
+            "Relacionamentos amorosos, vínculo com pai e mãe, criança interior e cura emocional",
+            "Ansiedade, bloqueios financeiros e autossabotagem sob o olhar da terapia sistêmica",
+            "Exercícios sistêmicos, frases de cura, autocuidado emocional e inteligência emocional na prática",
+            "Psicologia das relações familiares, limites saudáveis, perdão sistêmico e autoconhecimento profundo",
+            "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional",
+            "Constelação Familiar Sistêmica",
+            "Terapia",
+            "Psicologia & Cura Emocional"
+          ],
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-constelacao-sistemica-terapia.txt",
+          "fontes": [
+            "Google Trends",
+            "Google News",
+            "YouTube em alta",
+            "Reddit",
+            "X"
+          ]
+        },
+        "3": {
+          "nome": "Roteiro, Continuidade & Curadoria Linguística",
+          "tom": "investigativo",
+          "segmento": "documental_viral",
+          "idioma": "pt-BR",
+          "multivoz": false,
+          "serie_continua": false,
+          "titulo_saga": "Cura Sistêmica & Autoconhecimento",
+          "teto_wikipedia_pct": 20,
+          "sem_apresentacao_pessoal": true
+        },
+        "4": {
+          "nome": "Curadoria de Mídia Licenciada",
+          "usar_avatar": false,
+          "idioma_busca": "pt",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água",
+          "nicho": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional"
+        },
+        "5": {
+          "nome": "Áudio, Voz & Edição",
+          "voz": "pt-BR-FranciscaNeural",
+          "voz_feminina": "pt-BR-ThalitaNeural",
+          "voz_masculina_extra": "pt-BR-AntonioNeural",
+          "rate": "-6%",
+          "multivoz": false,
+          "bgm": "inspiring-warm",
+          "ritmo": "cinematografico",
+          "karaoke": true,
+          "carisma_voz": "narrador_calmo"
+        },
+        "6": {
+          "nome": "Thumbnail & 3 Primeiros Frames",
+          "cores": [
+            "#D9A441",
+            "#F5D78E"
+          ],
+          "tema_visual": "constelacao-sistemica-terapia",
+          "idioma_texto": "pt-BR",
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/constelacao-sistemica-terapia-perfil.png",
+          "banner": "assets/canais/constelacao-sistemica-terapia-banner.jpg"
+        },
+        "7": {
+          "nome": "Qualidade, Compliance & Monetização",
+          "duracao_longo_min_s": 1860,
+          "duracao_longo_max_s": 2760,
+          "duracao_short_min_s": 75,
+          "duracao_short_max_s": 120,
+          "duracao_serie_min_s": 85,
+          "politica_idioma": "pt-BR",
+          "privacidade": "Público"
+        },
+        "8": {
+          "nome": "Publicação, SEO & Limpeza",
+          "credencial": "credentials/channels/constelacao-sistemica-terapia/google-youtube-constelacao-sistemica-terapia.json",
+          "tokens": "credentials/channels/constelacao-sistemica-terapia/youtube-tokens.json",
+          "youtube_channel_id": "UCPBUoEDKh8aKjl0YAW_wEtA",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público",
+          "idioma": "pt-BR",
+          "palavras_chave": "constelação familiar, constelação sistêmica, terapia sistêmica, bert hellinger, leis do amor, lealdade invisível, emaranhamento familiar, cura emocional, autoconhecimento, psicologia familiar, relacionamentos saudáveis, criança interior, ansiedade, inteligência emocional, desenvolvimento pessoal, terapia",
+          "descricao_canal": "Bem-vindo ao canal Constelação Sistêmica & Terapia! 🌿\nAqui você encontra conteúdos profundos, claros e acolhedores sobre Constelação Familiar Sistêmica, Leis do Amor, terapia sistêmica, relacionamentos saudáveis, cura emocional e autoconhecimento.\n\nToda semana publicamos vídeos completos e Shorts reflexivos sobre emaranhamentos familiares, lealdades invisíveis, criança interior, prosperidade sistêmica e equilíbrio emocional.\n\n📌 Aviso: Os conteúdos deste canal têm caráter educativo e reflexivo e não substituem acompanhamento médico ou psicoterapêutico individual.\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural e elementos visuais).\n\n🔔 Inscreva-se e ative o sininho para acompanhar os novos vídeos!\n📩 Contato / Parcerias: JTSATIRO@HOTMAIL.COM",
+          "pasta_videos": "videos/constelacao-sistemica-terapia",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "subagentes": {
+        "sub_1_1_nicho_pais": {
+          "agente": 1,
+          "canal": "constelacao-sistemica-terapia",
+          "nicho": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional",
+          "modo_nicho": "nichado",
+          "pais": "BR",
+          "idioma": "pt-BR",
+          "segmento": "documental_viral"
+        },
+        "sub_1_2_branding": {
+          "agente": 1,
+          "slogan": "Constelação Familiar Sistêmica, Terapia & Cura Emocional para transformar seus vínculos e sua história.",
+          "cores": [
+            "#D9A441",
+            "#F5D78E"
+          ],
+          "foto_perfil": "assets/canais/constelacao-sistemica-terapia-perfil.png",
+          "banner": "assets/canais/constelacao-sistemica-terapia-banner.jpg",
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_1_3_roteamento": {
+          "agente": 1,
+          "canal": "constelacao-sistemica-terapia",
+          "handle": "@constelacaosistemicaeterapia",
+          "nicho": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional",
+          "temas_foco": [
+            "Constelação Familiar Sistêmica: as 3 Leis do Amor (Pertencimento, Hierarquia/Ordem e Equilíbrio entre Dar e Receber)",
+            "Emaranhamentos familiares, lealdades invisíveis e repetição de padrões entre gerações",
+            "Relacionamentos amorosos, vínculo com pai e mãe, criança interior e cura emocional",
+            "Ansiedade, bloqueios financeiros e autossabotagem sob o olhar da terapia sistêmica",
+            "Exercícios sistêmicos, frases de cura, autocuidado emocional e inteligência emocional na prática",
+            "Psicologia das relações familiares, limites saudáveis, perdão sistêmico e autoconhecimento profundo"
+          ],
+          "idioma": "pt-BR"
+        },
+        "sub_2_1_trends_news": {
+          "agente": 2,
+          "geo": "BR",
+          "regiao": "BR",
+          "idioma": "pt-BR",
+          "wiki_lang": "pt"
+        },
+        "sub_2_2_social": {
+          "agente": 2,
+          "idioma": "pt-BR",
+          "temas_foco": [
+            "Constelação Familiar Sistêmica: as 3 Leis do Amor (Pertencimento, Hierarquia/Ordem e Equilíbrio entre Dar e Receber)",
+            "Emaranhamentos familiares, lealdades invisíveis e repetição de padrões entre gerações",
+            "Relacionamentos amorosos, vínculo com pai e mãe, criança interior e cura emocional",
+            "Ansiedade, bloqueios financeiros e autossabotagem sob o olhar da terapia sistêmica",
+            "Exercícios sistêmicos, frases de cura, autocuidado emocional e inteligência emocional na prática",
+            "Psicologia das relações familiares, limites saudáveis, perdão sistêmico e autoconhecimento profundo"
+          ],
+          "filtro_por_nicho": true
+        },
+        "sub_2_3_antirep": {
+          "agente": 2,
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-constelacao-sistemica-terapia.txt"
+        },
+        "sub_3_1_gancho": {
+          "agente": 3,
+          "tom": "investigativo",
+          "segmento": "documental_viral",
+          "idioma": "pt-BR"
+        },
+        "sub_3_2_curadoria_lang": {
+          "agente": 3,
+          "idioma": "pt-BR",
+          "multivoz": false,
+          "tom": "investigativo"
+        },
+        "sub_3_3_duracao_fontes": {
+          "agente": 3,
+          "teto_wikipedia_pct": 20,
+          "serie_continua": false,
+          "titulo_saga": "Cura Sistêmica & Autoconhecimento"
+        },
+        "sub_4_1_openverse_pexels": {
+          "agente": 4,
+          "idioma_busca": "pt",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água"
+        },
+        "sub_4_2_antihomonimo": {
+          "agente": 4,
+          "nicho": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional",
+          "idioma_busca": "pt"
+        },
+        "sub_4_3_prints_sociais": {
+          "agente": 4,
+          "usar_avatar": false,
+          "idioma_busca": "pt"
+        },
+        "sub_5_1_voz_neural": {
+          "agente": 5,
+          "voz": "pt-BR-FranciscaNeural",
+          "voz_feminina": "pt-BR-ThalitaNeural",
+          "voz_masculina_extra": "pt-BR-AntonioNeural",
+          "rate": "-6%",
+          "multivoz": false
+        },
+        "sub_5_2_trilha": {
+          "agente": 5,
+          "bgm": "inspiring-warm",
+          "ritmo": "cinematografico"
+        },
+        "sub_5_3_karaoke": {
+          "agente": 5,
+          "karaoke": true,
+          "carisma_voz": "narrador_calmo"
+        },
+        "sub_6_1_composicao": {
+          "agente": 6,
+          "cores": [
+            "#D9A441",
+            "#F5D78E"
+          ],
+          "tema_visual": "constelacao-sistemica-terapia",
+          "idioma_texto": "pt-BR"
+        },
+        "sub_6_2_3frames": {
+          "agente": 6,
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/constelacao-sistemica-terapia-perfil.png"
+        },
+        "sub_6_3_pixel_audit": {
+          "agente": 6,
+          "frames_capa": 3
+        },
+        "sub_7_1_compliance": {
+          "agente": 7,
+          "politica_idioma": "pt-BR",
+          "privacidade": "Público"
+        },
+        "sub_7_2_duracao_ritmo": {
+          "agente": 7,
+          "duracao_longo_min_s": 1860,
+          "duracao_short_min_s": 75,
+          "duracao_serie_min_s": 85
+        },
+        "sub_7_3_autocura": {
+          "agente": 7,
+          "frames_capa": null,
+          "duracao_short_min_s": 75
+        },
+        "sub_8_1_seo": {
+          "agente": 8,
+          "idioma": "pt-BR",
+          "palavras_chave": "constelação familiar, constelação sistêmica, terapia sistêmica, bert hellinger, leis do amor, lealdade invisível, emaranhamento familiar, cura emocional, autoconhecimento, psicologia familiar, relacionamentos saudáveis, criança interior, ansiedade, inteligência emocional, desenvolvimento pessoal, terapia",
+          "descricao_canal": "Bem-vindo ao canal Constelação Sistêmica & Terapia! 🌿\nAqui você encontra conteúdos profundos, claros e acolhedores sobre Constelação Familiar Sistêmica, Leis do Amor, terapia sistêmica, relacionamentos saudáveis, cura emocional e autoconhecimento.\n\nToda semana publicamos vídeos completos e Shorts reflexivos sobre emaranhamentos familiares, lealdades invisíveis, criança interior, prosperidade sistêmica e equilíbrio emocional.\n\n📌 Aviso: Os conteúdos deste canal têm caráter educativo e reflexivo e não substituem acompanhamento médico ou psicoterapêutico individual.\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural e elementos visuais).\n\n🔔 Inscreva-se e ative o sininho para acompanhar os novos vídeos!\n📩 Contato / Parcerias: JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_8_2_upload": {
+          "agente": 8,
+          "credencial": "credentials/channels/constelacao-sistemica-terapia/google-youtube-constelacao-sistemica-terapia.json",
+          "tokens": "credentials/channels/constelacao-sistemica-terapia/youtube-tokens.json",
+          "youtube_channel_id": "UCPBUoEDKh8aKjl0YAW_wEtA",
+          "horarios": "09:00,12:00",
+          "privacidade": "Público"
+        },
+        "sub_8_3_limpeza": {
+          "agente": 8,
+          "pasta_videos": "videos/constelacao-sistemica-terapia",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "orquestradores": {
+        "editorial": {
+          "nome": "Orquestrador Editorial (Estratégia, Radar & Roteiro)",
+          "agentes": [
+            1,
+            2,
+            3
+          ],
+          "canal": "constelacao-sistemica-terapia",
+          "handle": "@constelacaosistemicaeterapia",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional • pt-BR • BR"
+        },
+        "producao": {
+          "nome": "Orquestrador de Produção (Mídia, Áudio/Voz & Thumb 3-Frames)",
+          "agentes": [
+            4,
+            5,
+            6
+          ],
+          "canal": "constelacao-sistemica-terapia",
+          "handle": "@constelacaosistemicaeterapia",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional • pt-BR • BR"
+        },
+        "publicacao": {
+          "nome": "Orquestrador de Qualidade & Publicação (QA, Upload & Limpeza)",
+          "agentes": [
+            7,
+            8
+          ],
+          "canal": "constelacao-sistemica-terapia",
+          "handle": "@constelacaosistemicaeterapia",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "Constelação Familiar Sistêmica, Terapia, Psicologia & Cura Emocional • pt-BR • BR"
+        }
+      },
+      "meta_orquestrador": {
+        "nome": "MetaOrquestradorSupremo",
+        "canal": "constelacao-sistemica-terapia",
+        "handle": "@constelacaosistemicaeterapia",
+        "credencial": "credentials/channels/constelacao-sistemica-terapia/google-youtube-constelacao-sistemica-terapia.json",
+        "dominios": [
+          "editorial",
+          "producao",
+          "publicacao"
+        ]
+      }
+    },
+    "dossies-gta-6": {
+      "canal_id": "dossies-gta-6",
+      "nome": "Dossiês GTA 6",
+      "handle": "@dossiesgta6",
+      "agentes": {
+        "1": {
+          "nome": "Dossiês GTA 6",
+          "canal": "dossies-gta-6",
+          "handle": "@dossiesgta6",
+          "nicho": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games",
+          "modo_nicho": "nichado",
+          "pais": "BR",
+          "idioma": "pt-BR",
+          "segmento": "investigativo_misterio",
+          "slogan": "O seu arquivo definitivo sobre Grand Theft Auto VI, Vice City e Leonida.",
+          "cores": [
+            "#FF2E93",
+            "#FACC15"
+          ],
+          "foto_perfil": "assets/canais/dossies-gta-6-perfil.png",
+          "banner": "assets/canais/dossies-gta-6-banner.jpg",
+          "temas_foco": [
+            "GTA 6 mapa completo de Leonida e segredos escondidos",
+            "GTA 6 inteligência artificial dos NPCs e sistema de polícia",
+            "GTA 6 história de Lucia e Jason e conexões com Vice City",
+            "GTA 6 física realista, clima dinâmico e detalhes invisíveis",
+            "GTA 6 vazamentos oficiais, trailers frame a frame e teorias",
+            "GTA 6 economia, assaltos, carros e mecânicas revolucionárias"
+          ],
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "2": {
+          "nome": "Radar Viral Multi-Rede",
+          "geo": "BR",
+          "regiao": "BR",
+          "idioma": "pt-BR",
+          "wiki_lang": "pt",
+          "filtro_por_nicho": true,
+          "temas_foco": [
+            "GTA 6 mapa completo de Leonida e segredos escondidos",
+            "GTA 6 inteligência artificial dos NPCs e sistema de polícia",
+            "GTA 6 história de Lucia e Jason e conexões com Vice City",
+            "GTA 6 física realista, clima dinâmico e detalhes invisíveis",
+            "GTA 6 vazamentos oficiais, trailers frame a frame e teorias",
+            "GTA 6 economia, assaltos, carros e mecânicas revolucionárias"
+          ],
+          "pilares": [
+            "GTA 6 mapa completo de Leonida e segredos escondidos",
+            "GTA 6 inteligência artificial dos NPCs e sistema de polícia",
+            "GTA 6 história de Lucia e Jason e conexões com Vice City",
+            "GTA 6 física realista, clima dinâmico e detalhes invisíveis",
+            "GTA 6 vazamentos oficiais, trailers frame a frame e teorias",
+            "GTA 6 economia, assaltos, carros e mecânicas revolucionárias",
+            "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games",
+            "GTA 6",
+            "Grand Theft Auto VI",
+            "Vice City",
+            "Leonida",
+            "Vazamentos",
+            "Dossiês & Teorias Rockstar Games"
+          ],
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-dossies-gta-6.txt",
+          "fontes": [
+            "Google Trends",
+            "Google News",
+            "YouTube em alta",
+            "Reddit",
+            "X"
+          ]
+        },
+        "3": {
+          "nome": "Roteiro, Continuidade & Curadoria Linguística",
+          "tom": "investigativo_suspense",
+          "segmento": "investigativo_misterio",
+          "idioma": "pt-BR",
+          "multivoz": false,
+          "serie_continua": false,
+          "titulo_saga": "Dossiês GTA 6",
+          "teto_wikipedia_pct": 20,
+          "sem_apresentacao_pessoal": true
+        },
+        "4": {
+          "nome": "Curadoria de Mídia Licenciada",
+          "usar_avatar": true,
+          "idioma_busca": "pt",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água",
+          "nicho": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games"
+        },
+        "5": {
+          "nome": "Áudio, Voz & Edição",
+          "voz": "pt-BR-AntonioNeural",
+          "voz_feminina": "pt-BR-FranciscaNeural",
+          "voz_masculina_extra": "pt-BR-FabioNeural",
+          "rate": "+5%",
+          "multivoz": false,
+          "bgm": "cyber-synthwave",
+          "ritmo": "dinamico",
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "6": {
+          "nome": "Thumbnail & 3 Primeiros Frames",
+          "cores": [
+            "#FF2E93",
+            "#FACC15"
+          ],
+          "tema_visual": "dossies-gta-6",
+          "idioma_texto": "pt-BR",
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/dossies-gta-6-perfil.png",
+          "banner": "assets/canais/dossies-gta-6-banner.jpg"
+        },
+        "7": {
+          "nome": "Qualidade, Compliance & Monetização",
+          "duracao_longo_min_s": 1860,
+          "duracao_longo_max_s": 2760,
+          "duracao_short_min_s": 75,
+          "duracao_short_max_s": 120,
+          "duracao_serie_min_s": 85,
+          "politica_idioma": "pt-BR",
+          "privacidade": "Público"
+        },
+        "8": {
+          "nome": "Publicação, SEO & Limpeza",
+          "credencial": "credentials/channels/dossies-gta-6/google-youtube-dossies-gta-6.json",
+          "tokens": "credentials/channels/dossies-gta-6/youtube-tokens.json",
+          "youtube_channel_id": "UCaRX5gbm25U985tuo1lkqYQ",
+          "horarios": "11:00,18:00",
+          "privacidade": "Público",
+          "idioma": "pt-BR",
+          "palavras_chave": "gta 6, grand theft auto vi, gta vi, dossies gta 6, vice city, leonida, lucia e jason, rockstar games, vazamentos gta 6, segredos gta 6, mapa gta 6, ia gta 6, trailers gta 6, teorias gta 6, noticias gta 6",
+          "descricao_canal": "Bem-vindo ao Dossiês GTA 6 — o seu arquivo definitivo sobre Grand Theft Auto VI! Análises frame a frame, segredos de Vice City e Leonida, IA dos NPCs, mecânicas ocultas, vazamentos verificados e teorias profundas sobre o jogo mais aguardado da história. Inscreva-se!\n\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais).",
+          "pasta_videos": "videos/dossies-gta-6",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "subagentes": {
+        "sub_1_1_nicho_pais": {
+          "agente": 1,
+          "canal": "dossies-gta-6",
+          "nicho": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games",
+          "modo_nicho": "nichado",
+          "pais": "BR",
+          "idioma": "pt-BR",
+          "segmento": "investigativo_misterio"
+        },
+        "sub_1_2_branding": {
+          "agente": 1,
+          "slogan": "O seu arquivo definitivo sobre Grand Theft Auto VI, Vice City e Leonida.",
+          "cores": [
+            "#FF2E93",
+            "#FACC15"
+          ],
+          "foto_perfil": "assets/canais/dossies-gta-6-perfil.png",
+          "banner": "assets/canais/dossies-gta-6-banner.jpg",
+          "email_parceria": "JTSATIRO@HOTMAIL.COM"
+        },
+        "sub_1_3_roteamento": {
+          "agente": 1,
+          "canal": "dossies-gta-6",
+          "handle": "@dossiesgta6",
+          "nicho": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games",
+          "temas_foco": [
+            "GTA 6 mapa completo de Leonida e segredos escondidos",
+            "GTA 6 inteligência artificial dos NPCs e sistema de polícia",
+            "GTA 6 história de Lucia e Jason e conexões com Vice City",
+            "GTA 6 física realista, clima dinâmico e detalhes invisíveis",
+            "GTA 6 vazamentos oficiais, trailers frame a frame e teorias",
+            "GTA 6 economia, assaltos, carros e mecânicas revolucionárias"
+          ],
+          "idioma": "pt-BR"
+        },
+        "sub_2_1_trends_news": {
+          "agente": 2,
+          "geo": "BR",
+          "regiao": "BR",
+          "idioma": "pt-BR",
+          "wiki_lang": "pt"
+        },
+        "sub_2_2_social": {
+          "agente": 2,
+          "idioma": "pt-BR",
+          "temas_foco": [
+            "GTA 6 mapa completo de Leonida e segredos escondidos",
+            "GTA 6 inteligência artificial dos NPCs e sistema de polícia",
+            "GTA 6 história de Lucia e Jason e conexões com Vice City",
+            "GTA 6 física realista, clima dinâmico e detalhes invisíveis",
+            "GTA 6 vazamentos oficiais, trailers frame a frame e teorias",
+            "GTA 6 economia, assaltos, carros e mecânicas revolucionárias"
+          ],
+          "filtro_por_nicho": true
+        },
+        "sub_2_3_antirep": {
+          "agente": 2,
+          "historico_isolado": true,
+          "reserva_temas": "content/temas-reserva-dossies-gta-6.txt"
+        },
+        "sub_3_1_gancho": {
+          "agente": 3,
+          "tom": "investigativo_suspense",
+          "segmento": "investigativo_misterio",
+          "idioma": "pt-BR"
+        },
+        "sub_3_2_curadoria_lang": {
+          "agente": 3,
+          "idioma": "pt-BR",
+          "multivoz": false,
+          "tom": "investigativo_suspense"
+        },
+        "sub_3_3_duracao_fontes": {
+          "agente": 3,
+          "teto_wikipedia_pct": 20,
+          "serie_continua": false,
+          "titulo_saga": "Dossiês GTA 6"
+        },
+        "sub_4_1_openverse_pexels": {
+          "agente": 4,
+          "idioma_busca": "pt",
+          "licenciamento": "somente mídia licenciada/livre (Openverse, Pexels, Wikimedia) sem marca d'água"
+        },
+        "sub_4_2_antihomonimo": {
+          "agente": 4,
+          "nicho": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games",
+          "idioma_busca": "pt"
+        },
+        "sub_4_3_prints_sociais": {
+          "agente": 4,
+          "usar_avatar": true,
+          "idioma_busca": "pt"
+        },
+        "sub_5_1_voz_neural": {
+          "agente": 5,
+          "voz": "pt-BR-AntonioNeural",
+          "voz_feminina": "pt-BR-FranciscaNeural",
+          "voz_masculina_extra": "pt-BR-FabioNeural",
+          "rate": "+5%",
+          "multivoz": false
+        },
+        "sub_5_2_trilha": {
+          "agente": 5,
+          "bgm": "cyber-synthwave",
+          "ritmo": "dinamico"
+        },
+        "sub_5_3_karaoke": {
+          "agente": 5,
+          "karaoke": true,
+          "carisma_voz": "carismatico"
+        },
+        "sub_6_1_composicao": {
+          "agente": 6,
+          "cores": [
+            "#FF2E93",
+            "#FACC15"
+          ],
+          "tema_visual": "dossies-gta-6",
+          "idioma_texto": "pt-BR"
+        },
+        "sub_6_2_3frames": {
+          "agente": 6,
+          "frames_capa": 3,
+          "foto_perfil": "assets/canais/dossies-gta-6-perfil.png"
+        },
+        "sub_6_3_pixel_audit": {
+          "agente": 6,
+          "frames_capa": 3
+        },
+        "sub_7_1_compliance": {
+          "agente": 7,
+          "politica_idioma": "pt-BR",
+          "privacidade": "Público"
+        },
+        "sub_7_2_duracao_ritmo": {
+          "agente": 7,
+          "duracao_longo_min_s": 1860,
+          "duracao_short_min_s": 75,
+          "duracao_serie_min_s": 85
+        },
+        "sub_7_3_autocura": {
+          "agente": 7,
+          "frames_capa": null,
+          "duracao_short_min_s": 75
+        },
+        "sub_8_1_seo": {
+          "agente": 8,
+          "idioma": "pt-BR",
+          "palavras_chave": "gta 6, grand theft auto vi, gta vi, dossies gta 6, vice city, leonida, lucia e jason, rockstar games, vazamentos gta 6, segredos gta 6, mapa gta 6, ia gta 6, trailers gta 6, teorias gta 6, noticias gta 6",
+          "descricao_canal": "Bem-vindo ao Dossiês GTA 6 — o seu arquivo definitivo sobre Grand Theft Auto VI! Análises frame a frame, segredos de Vice City e Leonida, IA dos NPCs, mecânicas ocultas, vazamentos verificados e teorias profundas sobre o jogo mais aguardado da história. Inscreva-se!\n\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais)."
+        },
+        "sub_8_2_upload": {
+          "agente": 8,
+          "credencial": "credentials/channels/dossies-gta-6/google-youtube-dossies-gta-6.json",
+          "tokens": "credentials/channels/dossies-gta-6/youtube-tokens.json",
+          "youtube_channel_id": "UCaRX5gbm25U985tuo1lkqYQ",
+          "horarios": "11:00,18:00",
+          "privacidade": "Público"
+        },
+        "sub_8_3_limpeza": {
+          "agente": 8,
+          "pasta_videos": "videos/dossies-gta-6",
+          "limpeza": "apagar somente após publicação confirmada (PowerShell Remove-Item -Force)"
+        }
+      },
+      "orquestradores": {
+        "editorial": {
+          "nome": "Orquestrador Editorial (Estratégia, Radar & Roteiro)",
+          "agentes": [
+            1,
+            2,
+            3
+          ],
+          "canal": "dossies-gta-6",
+          "handle": "@dossiesgta6",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games • pt-BR • BR"
+        },
+        "producao": {
+          "nome": "Orquestrador de Produção (Mídia, Áudio/Voz & Thumb 3-Frames)",
+          "agentes": [
+            4,
+            5,
+            6
+          ],
+          "canal": "dossies-gta-6",
+          "handle": "@dossiesgta6",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games • pt-BR • BR"
+        },
+        "publicacao": {
+          "nome": "Orquestrador de Qualidade & Publicação (QA, Upload & Limpeza)",
+          "agentes": [
+            7,
+            8
+          ],
+          "canal": "dossies-gta-6",
+          "handle": "@dossiesgta6",
+          "idioma": "pt-BR",
+          "pais": "BR",
+          "foco": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games • pt-BR • BR"
+        }
+      },
+      "meta_orquestrador": {
+        "nome": "MetaOrquestradorSupremo",
+        "canal": "dossies-gta-6",
+        "handle": "@dossiesgta6",
+        "credencial": "credentials/channels/dossies-gta-6/google-youtube-dossies-gta-6.json",
+        "dominios": [
+          "editorial",
+          "producao",
+          "publicacao"
+        ]
+      }
+    }
+  }
+}

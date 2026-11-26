@@ -52,10 +52,11 @@ def suavizar_sinal(sinal: np.ndarray, janela: int = 5) -> np.ndarray:
 
 def analisar_audio(mp3_path: str):
     """
-    Extrai o envelope de articulação silábica contínua para fala normal ou acelerada.
+    Extrai o envelope de articulação silábica por formante vocal F1 (220–950 Hz) + F2/F3
+    com ciclos reais de abre↔fecha por sílaba e gate de silêncio por RMS.
     """
     cmd = [FFMPEG, "-loglevel", "error", "-i", mp3_path, "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"]
-    raw = subprocess.run(cmd, capture_output=True).stdout
+    raw = subprocess.run(cmd, capture_output=True, timeout=60).stdout
     if not raw:
         return np.zeros(30, dtype=np.float32), np.zeros(30, dtype=np.float32), np.zeros(30, dtype=np.float32)
 
@@ -64,11 +65,15 @@ def analisar_audio(mp3_path: str):
     win = 1024
     janela = np.hanning(win)
     freqs = np.fft.rfftfreq(win, 1.0 / SR)
+    b_f1 = (freqs >= 220) & (freqs <= 950)
+    b_f2 = (freqs > 950) & (freqs <= 2600)
+    b_f3 = (freqs > 2600) & (freqs <= 6000)
 
     total_frames = max(1, len(audio) // hop)
     rms_total = []
-    f1_energia = []
-    f2_energia = []
+    f1_rms_list = []
+    f2_rms_list = []
+    f3_rms_list = []
 
     for i in range(0, total_frames * hop, hop):
         seg = audio[i:i + win]
@@ -77,53 +82,70 @@ def analisar_audio(mp3_path: str):
         rms_total.append(np.sqrt(np.mean(seg[:hop] ** 2) + 1e-9))
 
         mag = np.abs(np.fft.rfft(seg * janela))
-        b_f1 = (freqs >= 180) & (freqs <= 850)
-        b_f2 = (freqs > 850) & (freqs <= 2600)
-        f1_energia.append(np.sum(mag[b_f1]))
-        f2_energia.append(np.sum(mag[b_f2]))
+        f1_rms_list.append(np.sqrt(np.mean(mag[b_f1] ** 2) + 1e-9))
+        f2_rms_list.append(np.sqrt(np.mean(mag[b_f2] ** 2) + 1e-9))
+        f3_rms_list.append(np.sqrt(np.mean(mag[b_f3] ** 2) + 1e-9))
 
     rms_total = np.array(rms_total, dtype=np.float32)
-    f1_energia = np.array(f1_energia, dtype=np.float32)
-    f2_energia = np.array(f2_energia, dtype=np.float32)
+    f1_rms = np.array(f1_rms_list, dtype=np.float32)
+    f2_rms = np.array(f2_rms_list, dtype=np.float32)
+    f3_rms = np.array(f3_rms_list, dtype=np.float32)
 
     silence_floor = 0.012
-    rms_active = rms_total[rms_total > silence_floor]
-    p95 = np.percentile(rms_active, 95) if len(rms_active) > 0 else 0.15
+    act_mask = rms_total > silence_floor
+    p95_f1 = float(np.percentile(f1_rms[act_mask], 95)) if np.any(act_mask) else 1.0
+    raw_f1 = np.where(act_mask, np.clip(f1_rms / (p95_f1 + 1e-6), 0.0, 1.0), 0.0).astype(np.float32)
 
-    # Dinâmica acelerada: ataque 0.88 e relaxamento 0.60 para fala rápida e nítida
-    envelope = np.zeros_like(rms_total)
+    # Seguidor muscular assimétrico no 1º formante F1 (abertura orgânica + fechamento ágil em consoantes)
+    envelope = np.zeros_like(raw_f1)
     cur = 0.0
-    for i in range(len(rms_total)):
-        if rms_total[i] < silence_floor:
-            target = 0.0
-        else:
-            norm = (rms_total[i] - silence_floor) / (p95 - silence_floor + 1e-6)
-            target = float(np.clip(norm ** 0.85, 0.0, 1.0))
-
-        fator = 0.88 if target > cur else 0.60
+    for i in range(len(raw_f1)):
+        target = float(raw_f1[i])
+        fator = 0.76 if target > cur else 0.82
         cur = cur + (target - cur) * fator
         envelope[i] = cur
 
-    if len(envelope) > 1:
-        envelope = np.concatenate([envelope[1:], [0.0]])
+    if len(envelope) > 2:
+        # Lábios antecipam o som em ~66ms (2 quadros), como na fala humana real
+        envelope = np.concatenate([envelope[2:], [0.0, 0.0]])
 
-    kernel_3 = np.array([0.15, 0.70, 0.15], dtype=np.float32)
+    kernel_3 = np.array([0.08, 0.84, 0.08], dtype=np.float32)
     abre = np.convolve(envelope, kernel_3, mode="same")
     abre = np.clip(abre, 0.0, 1.0).astype(np.float32)
 
-    tot = f1_energia + f2_energia + 1e-6
-    ratio_f2 = np.clip(f2_energia / tot, 0.2, 0.8)
-    spread = (ratio_f2 - 0.5) * 0.70
-    spread = suavizar_sinal(spread, 5)
-    spread = np.where(abre > 0.08, spread, 0.0).astype(np.float32)
+    tot = f1_rms + f2_rms + 1e-6
+    ratio_f2 = np.clip(f2_rms / tot, 0.18, 0.82)
+    spread = (ratio_f2 - 0.48) * 1.05
+    spread = np.clip(suavizar_sinal(spread, 5), -0.42, 0.34)
+    spread = np.where(abre >= 0.06, spread, 0.0).astype(np.float32)
+
+    # Sibilantes / fricativas reais (F3 dominante > 0.38): controla abertura apenas em S/Z/F/CH
+    tot3 = f1_rms + f2_rms + f3_rms + 1e-6
+    ratio_f3 = np.clip(f3_rms / tot3, 0.0, 0.9)
+    sibilante = (ratio_f3 > 0.38) & (abre > 0.10)
+    abre = np.where(sibilante, np.minimum(abre, 0.28), abre).astype(np.float32)
+    spread = np.where(sibilante, np.clip(spread + 0.10, -0.42, 0.34), spread).astype(np.float32)
+
+    # Fronteiras de pausa respiratória/pontuação (após sequência contínua de fala >= 12 quadros)
+    pausa_frase = np.zeros_like(abre)
+    fala_consec = 0
+    for i in range(len(abre)):
+        if abre[i] >= 0.08:
+            fala_consec += 1
+        else:
+            if fala_consec >= 12 and abre[i] < 0.05:
+                pausa_frase[i] = 1.0
+                abre[i] = 0.0
+            fala_consec = 0
 
     media_local = np.convolve(rms_total, np.ones(15) / 15.0, mode="same")
-    enfase = np.clip((rms_total - media_local * 1.15) * 2.2, 0.0, 1.0)
+    enfase = np.clip((rms_total - media_local * 1.18) * 2.4, 0.0, 1.0)
     enf_env = np.zeros_like(enfase)
     for i in range(len(enfase)):
         v = enfase[i]
         p = enf_env[i - 1] if i > 0 else 0.0
         enf_env[i] = max(v, p * 0.85)
+    enf_env = np.where(pausa_frase > 0.5, np.minimum(enf_env, 0.12), enf_env)
     enf_env = suavizar_sinal(enf_env, 5)
 
     return abre, spread, enf_env
@@ -175,37 +197,46 @@ def preparar_base_anatomica(base_bgr: np.ndarray) -> dict:
     teeth_boost = np.clip(base_f * 1.08 + 5.0, 0, 255)
     im_crisp = (base_f * (1.0 - teeth_mask * 0.45) + teeth_boost * (teeth_mask * 0.45)).astype(np.uint8)
 
-    # Campo de fechamento (o lábio inferior sobe cobrindo a faixa dos dentes nas pausas)
-    w_close = np.where(
-        y_g < y_seam,
-        0.0,
+    # Campo de fechamento (o lábio inferior sobe cobrindo a faixa dos dentes nas pausas, estritamente nos lábios)
+    w_close = (
         np.where(
-            y_g <= 600.0 * scale,
-            1.0,
-            np.clip((720.0 * scale - y_g) / (120.0 * scale), 0.0, 1.0)
-        )
-    ).astype(np.float32)
-
-    # Bloco anatômico rígido da mandíbula/queixo/barba na abertura (sem estiramento 2D)
-    w_open = np.where(
-        y_g < y_lower_neutral - 2.0 * scale,
-        0.0,
-        np.where(
-            y_g < y_lower_neutral + 8.0 * scale,
-            (y_g - (y_lower_neutral - 2.0 * scale)) / (10.0 * scale),
+            y_g < y_seam,
+            0.0,
             np.where(
-                y_g <= 620.0 * scale,
+                y_g <= 488.0 * scale,
                 1.0,
-                np.clip((740.0 * scale - y_g) / (120.0 * scale), 0.0, 1.0)
-            )
+                np.clip((506.0 * scale - y_g) / (18.0 * scale), 0.0, 1.0),
+            ),
         )
+        * arch
     ).astype(np.float32)
 
-    # Campo de micro-elevação do lábio superior nas ênfases
-    upper_lift_w = np.exp(-((y_g - 455.0 * scale) / (14.0 * scale)) ** 2) * arch
+    # Bloco estrito do lábio inferior/boca na abertura (sem mover queixo, barba ou pescoço)
+    w_open = (
+        np.where(
+            y_g < y_lower_neutral - 2.0 * scale,
+            0.0,
+            np.where(
+                y_g < y_lower_neutral + 6.0 * scale,
+                (y_g - (y_lower_neutral - 2.0 * scale)) / (8.0 * scale),
+                np.clip((510.0 * scale - y_g) / (22.0 * scale), 0.0, 1.0),
+            ),
+        )
+        * arch
+    ).astype(np.float32)
+
+    # Campo de micro-elevação do lábio superior nas ênfases (estritamente dentro da região labial)
+    upper_lift_w = (
+        np.exp(-((y_g - 455.0 * scale) / (14.0 * scale)) ** 2)
+        * arch
+        * np.where((y_g >= 425.0 * scale) & (y_g <= 490.0 * scale), 1.0, 0.0)
+    ).astype(np.float32)
 
     # Campo de coarticulação lateral nos cantos
     corner_field = ((x_g - mx) / Rw) * np.exp(-((y_g - 468.0 * scale) / (25.0 * scale)) ** 2) * (1.0 - arch)
+
+    # Sobrancelhas/testa 100% estáticas
+    brow_lift_w = None
 
     return {
         "im": im_crisp,
@@ -221,22 +252,21 @@ def preparar_base_anatomica(base_bgr: np.ndarray) -> dict:
         "w_open": w_open,
         "upper_lift_w": upper_lift_w,
         "corner_field": corner_field,
+        "brow_lift_w": brow_lift_w,
         "scale": scale,
         "H": H,
         "W": W,
     }
 
 
-def sintetizar_rosto(cache: dict, jaw_q: float, spread_q: float, blink_q: float) -> np.ndarray:
+def sintetizar_rosto(cache: dict, jaw_q: float, spread_q: float, blink_q: float, enfase_q: float = 0.0) -> np.ndarray:
     """
     Sintetiza cada frame com articulação refinada, abertura circular e dentes reais intactos.
     """
     im = cache["im"]
     y_g = cache["y_g"]
     x_g = cache["x_g"]
-    mx = cache["mx"]
     arch = cache["arch"]
-    jaw_mask_x = cache["jaw_mask_x"]
     y_seam = cache["y_seam"]
     y_lower_neutral = cache["y_lower_neutral"]
     y_teeth_bot = cache["y_teeth_bot"]
@@ -246,6 +276,10 @@ def sintetizar_rosto(cache: dict, jaw_q: float, spread_q: float, blink_q: float)
     corner_field = cache["corner_field"]
     scale = cache["scale"]
 
+    # Coarticulação lateral nos cantos labiais (sorriso / vogais E/I vs O/U)
+    spread_c = max(-0.42, min(0.34, float(spread_q)))
+    map_x = (x_g - (spread_c * 24.0 * scale) * corner_field).astype(np.float32) if abs(spread_c) > 0.02 else x_g
+
     if jaw_q < 0.35:
         # Fechamento suave: o lábio inferior sobe ao longo do arco curvo cobrindo os dentes em pausas
         t = jaw_q / 0.35  # 0.0 (totalmente fechado) a 1.0 (abertura neutra da foto)
@@ -253,7 +287,7 @@ def sintetizar_rosto(cache: dict, jaw_q: float, spread_q: float, blink_q: float)
 
         shift = dy_lip * w_close
         map_y = y_g - shift
-        frame = cv2.remap(im, x_g, map_y.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        frame = cv2.remap(im, map_x, map_y.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
 
         # Sombra sutil na linha anatômica curva de contato labial quando fechado
         if t < 0.6:
@@ -266,24 +300,17 @@ def sintetizar_rosto(cache: dict, jaw_q: float, spread_q: float, blink_q: float)
     else:
         # Abertura em formato circular / elíptico ("fazendo um círculo"):
         t = (jaw_q - 0.35) / 0.65  # 0.0 a 1.0
-        drop = 16.5 * scale * t  # Abertura calibrada pontual: máx 16.5px
+        drop = 11.5 * scale * t  # Abertura limpa restrita à boca, sem empurrar queixo/barba
 
         # Micro-elevação sutil do lábio superior nas ênfases (máx 1.4px)
         up_lift = (1.4 * scale * t) * upper_lift_w
 
-        # Ajuste lateral sutil de cantos (coarticulação fonética O vs E/I)
-        dx_spread = (spread_q * 3.5 * scale) * corner_field
-
-        # Rotação 3D da ATM: recuo sutil em profundidade (-Z)
-        tmj_taper = 1.0 - (t * 0.015) * jaw_mask_x
-        map_x = mx + (x_g - mx) * tmj_taper - dx_spread
-
-        # Deslocamento anatômico do bloco rígido mandíbula/queixo/barba
+        # Deslocamento restrito ao lábio inferior/boca com coarticulação suave nos cantos
         arch_drop = (arch ** 1.08)  # Formato circular ligeiramente mais arredondado
         shift_y = (drop * arch_drop) * w_open - up_lift
         map_y = y_g - shift_y
 
-        frame = cv2.remap(im, map_x.astype(np.float32), map_y.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        frame = cv2.remap(im, map_x, map_y.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
 
         # Fenda oral curva ("círculo"):
         if drop > 0.5 * scale:
@@ -307,15 +334,6 @@ def sintetizar_rosto(cache: dict, jaw_q: float, spread_q: float, blink_q: float)
             c_mask = np.where(in_cav, edge_blend, 0.0)[..., None]
 
             frame = (frame.astype(np.float32) * (1.0 - c_mask) + cav_col * c_mask).astype(np.uint8)
-
-        # Sombra 3D volumétrica no sulco mentolabial
-        crease_y = y_lower_neutral + drop * arch_drop + 16.0 * scale
-        sombra = (
-            np.exp(-((y_g - crease_y) / (8.0 * scale)) ** 2)
-            * np.exp(-((x_g - mx) / (60.0 * scale)) ** 2)
-            * (t * 0.16)
-        )[..., None]
-        frame = (frame.astype(np.float32) * (1.0 - sombra)).astype(np.uint8)
 
     out = frame
 
@@ -342,7 +360,7 @@ def sintetizar_rosto(cache: dict, jaw_q: float, spread_q: float, blink_q: float)
             for c, lc in enumerate((32.0, 22.0, 20.0)):
                 closed_eye[:, :, c] = closed_eye[:, :, c] * (1.0 - lash_line) + lc * lash_line
 
-            lid_zone = np.exp(-((y_g - y_m) / (13.5 * scale)) ** 2) * np.clip(arch_e * 1.6, 0.0, 1.0)
+            lid_zone = np.exp(-((y_g - y_m) / (13.5 * scale)) ** 2) * np.clip(arch_e * 1.6, 0.0, 1.0) * np.where(np.abs(y_g - y_m) <= 38.0 * scale, 1.0, 0.0)
             out = (out.astype(np.float32) * (1.0 - lid_zone[:, :, None]) + closed_eye.astype(np.float32) * lid_zone[:, :, None]).astype(np.uint8)
 
     return out
@@ -361,39 +379,81 @@ def main(foto: str, mp3: str, saida: str):
     if N == 0:
         return
 
-    # Postura corporal natural e humana (ZERO giros/rotações)
-    ruido_corpo_x = gerar_ruido_organico(N, seed=105) * 1.2
-
-    # Acenos verticais sutis de pontuação
+    # Acenos verticais sutis de pontuação (postura corporal estável sem oscilações laterais)
     nod_smooth = np.zeros(N, dtype=np.float32)
     cur_nod = 0.0
     for i in range(N):
         target = 3.5 * float(enfase[i]) + 1.0 * float(abre[i])
-        cur_nod = cur_nod + (target - cur_nod) * 0.18
+        cur_nod = cur_nod + (target - cur_nod) * 0.24
         nod_smooth[i] = cur_nod
 
     os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
 
+    import threading
+    stderr_lines: list[str] = []
+
+    try:
+        from robots import hw_accel as _HWA_AV
+        _enc_av = _HWA_AV.args_encoder_rapido(FFMPEG, qualidade=20)
+        _feeder_av_cls = _HWA_AV.AsyncPipeFeeder
+    except Exception:
+        _enc_av = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"]
+        _feeder_av_cls = None
+
+    _usar_yuv_av = bool(_feeder_av_cls is not None and (W % 2 == 0) and (H % 2 == 0))
+    _in_pix_av = "yuv420p" if _usar_yuv_av else "bgr24"
+    _vf_av = [] if (W % 2 == 0 and H % 2 == 0) else ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+
     proc = subprocess.Popen(
         [
-            FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
+            FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", _in_pix_av,
             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", mp3,
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p",
+            *_vf_av,
+            *_enc_av,
             "-c:a", "aac", "-b:a", "128k", "-shortest", saida
         ],
         stdin=subprocess.PIPE,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE
     )
+    feeder_av = _feeder_av_cls(proc.stdin, max_queue=8, convert_yuv420=_usar_yuv_av) if (_feeder_av_cls is not None and proc.stdin is not None) else None
+
+    def _drain_stderr() -> None:
+        if proc.stderr is None:
+            return
+        try:
+            for raw_line in iter(proc.stderr.readline, b""):
+                txt_err = raw_line.decode("utf-8", errors="replace").strip()
+                if txt_err:
+                    stderr_lines.append(txt_err)
+                    if len(stderr_lines) > 20:
+                        stderr_lines.pop(0)
+        except Exception:
+            pass
+
+    t_err = threading.Thread(target=_drain_stderr, daemon=True)
+    t_err.start()
 
     rng = np.random.default_rng(2026)
     prox_piscada = int(rng.integers(40, 80))
+    ultima_piscada = -100
+    fala_consec = 0
     dur_fech = 2
     dur_abre = 4
+    passo_log = max(1, N // 10)
 
     for f in range(N):
         jaw_v = float(abre[f])
         spread_v = float(spread[f])
+        enf_v = float(enfase[f])
+
+        # Detecta transição de fala ativa para pausa de frase para piscada cognitiva natural
+        if jaw_v >= 0.08:
+            fala_consec += 1
+        elif jaw_v < 0.05:
+            if fala_consec >= 12 and (f - ultima_piscada) >= 45 and prox_piscada > f + 4:
+                prox_piscada = f
+            fala_consec = 0
 
         # Ciclo de piscada natural
         k = f - prox_piscada
@@ -404,36 +464,46 @@ def main(foto: str, mp3: str, saida: str):
             else:
                 blink_v = 1.0 - ((k - dur_fech + 1) / float(dur_abre + 1))
             blink_v = float(np.clip(blink_v, 0.0, 1.0))
+            if blink_v > 0.5:
+                ultima_piscada = f
         elif k >= (dur_fech + dur_abre):
             prox_piscada = f + int(rng.integers(75, 150))
 
-        # Síntese anatômica facial
-        frame_face = sintetizar_rosto(cache, jaw_v, spread_v, blink_v)
+        # Síntese anatômica facial com micro-expressão das sobrancelhas na ênfase da fala
+        frame_face = sintetizar_rosto(cache, jaw_v, spread_v, blink_v, enf_v)
 
-        # Cinemática de Corpo Firme (ZERO rotação angular, escala rigorosamente 1.0 para óculos firmes)
-        body_dx = float(ruido_corpo_x[f])
-        resp_ciclo = (f % 120) / 120.0
-        onda_resp = np.sin(resp_ciclo * np.pi) if resp_ciclo < 0.35 else np.cos((resp_ciclo - 0.35) / 0.65 * (np.pi / 2.0))
-        body_dy = float(nod_smooth[f]) * 0.50 + float(onda_resp) * 1.2
-
-        pivot_corpo = (W / 2.0, H * 0.65)
-        M_corpo = cv2.getRotationMatrix2D(pivot_corpo, 0.0, 1.0)
-        M_corpo[0, 2] += body_dx * 0.7
-        M_corpo[1, 2] += body_dy * 0.5
-
-        frame_final = cv2.warpAffine(frame_face, M_corpo, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        # Corpo 100% estático e firme (ZERO tremor/balanço corporal; apenas lábios, piscadas e sobrancelhas animam)
+        frame_final = frame_face
         if proc.poll() is not None:
             break
         try:
-            proc.stdin.write(np.ascontiguousarray(frame_final).tobytes())
+            if feeder_av is not None:
+                feeder_av.write(frame_final)
+            else:
+                proc.stdin.write(np.ascontiguousarray(frame_final).tobytes())
         except (BrokenPipeError, OSError):
             break
+        if (f + 1) % passo_log == 0 or (f + 1) == N:
+            pct = int(((f + 1) * 100) / max(1, N))
+            print(f"> [avatar] Renderizando quadros: {f + 1}/{N} ({pct}%)...", flush=True)
 
+    if feeder_av is not None:
+        feeder_av.close()
+    else:
+        try:
+            proc.stdin.close()
+        except Exception:
+            pass
     try:
-        proc.stdin.close()
-    except Exception:
-        pass
-    proc.wait()
+        proc.wait(timeout=120)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=10)
+        raise RuntimeError("FFmpeg excedeu o tempo limite ao finalizar o avatar.")
+    t_err.join(timeout=2)
+    if proc.returncode not in (0, None):
+        err_msg = " | ".join(stderr_lines[-3:]) if stderr_lines else f"código {proc.returncode}"
+        raise RuntimeError(f"FFmpeg falhou ao gerar avatar: {err_msg}")
 
 
 if __name__ == "__main__":

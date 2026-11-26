@@ -1,0 +1,16 @@
+[package]
+name = "creator_native_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Micro-modulo nativo Rust SIMD (AVX2/AVX-512) com fallback 100% Python para Creator Youtube"
+
+[lib]
+name = "creator_native_rs"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

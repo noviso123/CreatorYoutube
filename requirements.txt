@@ -4,3 +4,4 @@ opencv-python>=4.8,<5
 ddgs
 pillow
 numpy
+playwright

@@ -1,0 +1,96 @@
+{
+  "atualizadoEm": "2026-11-25T18:38:31",
+  "canal": "Jhonatan Satiro",
+  "pais": "BR",
+  "idioma": "pt-BR",
+  "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia",
+  "contagem_fontes": {
+    "youtube": 20,
+    "google_trends": 10,
+    "reddit": 0,
+    "google_news": 20,
+    "x": 22
+  },
+  "temas": [
+    {
+      "tema": "Criar Agente de IA sem Código",
+      "prefixo": "GUIA PRÁTICO BR",
+      "gancho": "Como fazer seu primeiro agente de IA em 25 minutos sem programar?",
+      "angulo": "Tutorial rápido focado em automação de tarefas do dia a dia brasileiro.",
+      "fonte": "YouTube + Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Agentes de IA no E-commerce Brasil",
+      "prefixo": "NEGÓCIOS BR",
+      "gancho": "Seu e-commerce já está vendendo para robôs de IA?",
+      "angulo": "Análise de como agentes de IA estão transformando vendas e logística no mercado nacional.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Limites e Ética dos Agentes de IA",
+      "prefixo": "ALERTA TECNOLÓGICO",
+      "gancho": "Quem define as regras quando a IA começa a agir sozinha?",
+      "angulo": "Discussão sobre governança, identidade e limites corporativos dos agentes de IA no Brasil.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "IA na Rotina Corporativa Brasileira",
+      "prefixo": "TRANSFORMAÇÃO EMPRESARIAL",
+      "gancho": "Quais tarefas repetitivas sua empresa já pode delegar à IA?",
+      "angulo": "Estudo de caso sobre adoção de agentes de IA em PMEs e grandes empresas brasileiras.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Agentes de IA e o Setor Financeiro",
+      "prefixo": "FINTECH BR",
+      "gancho": "Bancos estão criando 'botões de emergência' contra agentes de IA? Entenda!",
+      "angulo": "Cobertura sobre a segurança e regulamentação de agentes de IA no sistema bancário brasileiro.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "O Futuro do Trabalho com IA",
+      "prefixo": "CARREIRA 2027",
+      "gancho": "Quais novas competências você precisa para trabalhar com IA em 2027?",
+      "angulo": "Previsões de mercado sobre a mudança de cultura e habilidades necessárias na força de trabalho brasileira.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Agentes de IA: O que são e como funcionam",
+      "prefixo": "DESCOMPLICANDO IA",
+      "gancho": "O que é um Agente de IA e como ele difere de uma simples automação?",
+      "angulo": "Explicação técnica acessível sobre os componentes e tipos de sistemas de agentes autônomos.",
+      "fonte": "YouTube",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "IA e o Comércio Eletrônico",
+      "prefixo": "VENDAS INTELIGENTES",
+      "gancho": "Como a IA está forçando empresas a venderem para robôs?",
+      "angulo": "Impacto real da IA no e-commerce brasileiro, desde preços até agendamentos (ex: DHL).",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Hardware e Infraestrutura de IA",
+      "prefixo": "HARDWARE AVANÇADO",
+      "gancho": "Quais chips e GPUs estão impulsionando a revolução dos agentes?",
+      "angulo": "Visão geral sobre os lançamentos de Big Techs (Nvidia, Google) e a infraestrutura necessária para IA.",
+      "fonte": "YouTube",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Agentes de IA Locais com Ollama",
+      "prefixo": "PROJETO LOCAL BR",
+      "gancho": "Criei um BMO real com IA local no Raspberry Pi! Veja como.",
+      "angulo": "Demonstração prática de rodar modelos de IA localmente no Brasil, sem depender de APIs externas.",
+      "fonte": "YouTube",
+      "idioma": "pt-BR"
+    }
+  ]
+}

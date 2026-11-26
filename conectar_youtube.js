@@ -23,6 +23,9 @@ const GCP_PROJECT_ID = 'meta-shape-513011-v5'
 const GCP_PROJECT_NUMBER = '662290832760'
 const USER_EMAIL = 'jhonatan.satiro1@gmail.com'
 const CHANNEL_ID = 'UCrtwJqjr28ewq25vgwFKBCA'
+const ACTIVE_CHANNEL = process.env.VIDEO_MAKER_CHANNEL || ''
+const ACTIVE_HANDLE = process.env.VIDEO_MAKER_CHANNEL_HANDLE || '@jhonatan.satiro'
+const ACTIVE_TOKENS = process.env.VIDEO_MAKER_TOKENS || ''
 
 function tryAutoImportFromDownloads() {
   if (!fs.existsSync(credentialsDir)) {
@@ -58,12 +61,12 @@ function tryAutoImportFromDownloads() {
 async function main() {
   console.log('\n====================================================================')
   console.log('   INTEGRAÇÃO GOOGLE CLOUD (meta-shape-513011-v5) + YOUTUBE API v3')
-  console.log('   Canal: @jhonatan.satiro (UCrtwJqjr28ewq25vgwFKBCA)')
+  console.log(`   Canal: ${ACTIVE_HANDLE}${ACTIVE_CHANNEL ? ` (${ACTIVE_CHANNEL})` : ''}`)
   console.log('====================================================================\n')
 
   if (tryAutoImportFromDownloads()) {
     console.log('> Credenciais encontradas em credentials/google-youtube.json! Iniciando autenticação OAuth2...')
-    await youtubeRobot({ authOnly: true })
+    await youtubeRobot({ authOnly: true, channel: ACTIVE_CHANNEL || undefined, tokensPath: ACTIVE_TOKENS || undefined })
     console.log('\n✅ Integração 100% ativa e pronta para publicar vídeos automaticamente!')
     return
   }
@@ -115,7 +118,7 @@ async function main() {
         <head><meta charset="utf-8"><title>Credenciais Salvas</title></head>
         <body style="background:#0B132B;color:#fff;font-family:Segoe UI,sans-serif;text-align:center;padding-top:80px;">
           <h1 style="color:#FFB81C;">✅ Credenciais Salvas! Redirecionando para Autorização Google...</h1>
-          <p>Uma nova janela do Google OAuth será aberta em instantes para você autorizar o canal <b>@jhonatan.satiro</b>.</p>
+          <p>Uma nova janela do Google OAuth será aberta em instantes para você autorizar o canal <b>${ACTIVE_HANDLE}</b>.</p>
         </body>
       </html>
     `)
@@ -123,7 +126,7 @@ async function main() {
     setTimeout(() => {
       serverInstance.close(async () => {
         try {
-          await youtubeRobot({ authOnly: true })
+          await youtubeRobot({ authOnly: true, channel: ACTIVE_CHANNEL || undefined, tokensPath: ACTIVE_TOKENS || undefined })
           console.log('\n🎉 INTEGRAÇÃO CONCLUÍDA COM SUCESSO!')
           process.exit(0)
         } catch (err) {
@@ -150,7 +153,7 @@ async function main() {
     setTimeout(() => {
       serverInstance.close(async () => {
         try {
-          await youtubeRobot({ authOnly: true })
+          await youtubeRobot({ authOnly: true, channel: ACTIVE_CHANNEL || undefined, tokensPath: ACTIVE_TOKENS || undefined })
           console.log('\n🎉 INTEGRAÇÃO CONCLUÍDA COM SUCESSO!')
           process.exit(0)
         } catch (err) {
@@ -168,7 +171,7 @@ async function main() {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Conectar YouTube API - @jhonatan.satiro</title>
+  <title>Conectar YouTube API - ${ACTIVE_HANDLE}</title>
   <style>
     body { background: #0B132B; color: #F8FAFC; font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 30px; }
     .container { max-width: 860px; margin: 0 auto; background: #131F42; border: 2px solid #FFB81C; border-radius: 16px; padding: 32px; box-shadow: 0 12px 35px rgba(0,0,0,0.5); }
@@ -189,7 +192,7 @@ async function main() {
 <body>
   <div class="container">
     <div class="badge">PROJETO GCP: YoutubeCreator (${GCP_PROJECT_ID} • Nº ${GCP_PROJECT_NUMBER})</div>
-    <h1>🔗 Conectar Canal @jhonatan.satiro ao YouTube Data API v3</h1>
+    <h1>🔗 Conectar Canal ${ACTIVE_HANDLE} ao YouTube Data API v3</h1>
     <div class="status-bar" id="watch-status">
       🔄 <b>Monitoramento Automático Ativo:</b> Assim que você baixar o JSON no Passo 3 para sua pasta <code>Downloads</code>, este painel importa e inicia o login automaticamente!
     </div>
@@ -223,7 +226,7 @@ async function main() {
         <input type="text" name="client_id" placeholder="Ex: 662290832760-xxxxxxxxxxxx.apps.googleusercontent.com" required />
         <label>Chave Secreta do Cliente (Client Secret):</label>
         <input type="text" name="client_secret" placeholder="Ex: GOCSPX-xxxxxxxxxxxxxxxxxxxx" required />
-        <button type="submit" class="submit-btn">✅ Salvar Credenciais e Autorizar Canal @jhonatan.satiro</button>
+        <button type="submit" class="submit-btn">✅ Salvar Credenciais e Autorizar Canal ${ACTIVE_HANDLE}</button>
       </form>
     </div>
   </div>

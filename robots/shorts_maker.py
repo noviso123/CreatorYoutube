@@ -3,7 +3,7 @@
 """
 ==============================================================================
 SISTEMA DE CRIAÇÃO E PUBLICAÇÃO AUTOMÁTICA DE YOUTUBE SHORTS (1080x1920)
-COM APRESENTADOR FALANTE (JHONATAN SÁTIRO), LEGENDAS DINÂMICAS E B-ROLL
+COM APRESENTADOR FALANTE (JHONATAN SATIRO), LEGENDAS DINÂMICAS E B-ROLL
 100% GRATUITO, LOCAL E INTEGRADO À API DO YOUTUBE
 ==============================================================================
 """
@@ -11,27 +11,26 @@ COM APRESENTADOR FALANTE (JHONATAN SÁTIRO), LEGENDAS DINÂMICAS E B-ROLL
 from __future__ import annotations
 
 import argparse
-import asyncio
+try:
+    from idioma_textos import T as _IT, localizar_ctas as _loc_cta, localizar_rotulo as _loc_rot
+except ImportError:
+    from robots.idioma_textos import T as _IT, localizar_ctas as _loc_cta, localizar_rotulo as _loc_rot
 import datetime as dt
 import json
-import math
 import os
 import re
 import shutil
 import subprocess
 import sys
+import time
 import unicodedata
-import urllib.parse
-import urllib.request
-from io import BytesIO
 from pathlib import Path
-import sys
 
 # Força UTF-8 na saída do console do Windows (evita erro de charmap em emojis e acentos)
 if sys.platform == "win32":
     try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     except Exception:
         pass
 
@@ -39,25 +38,19 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-import cv2
 import imageio_ffmpeg
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from PIL import ImageDraw, ImageFont
 
-# Importa o motor de avatar (Neural com aceleração GPU Colab e Fallback Local)
-from robots.avatar_neural import main as animar_avatar_falante
-from robots.free_engine import (
-    get_avatar_path,
-    get_font,
-    get_topic_context_anchor,
-    is_homonym_blacklisted,
-    search_free_images,
-    search_wikimedia_category_images,
-    download_and_validate_image,
-)
+from robots.avatar_falante import main as animar_avatar_falante
+from robots.free_engine import get_avatar_path
+
+_ORQ = None
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT_DIR / "content"
+# Pasta da execução atual: campanha_maker define VM_EXEC_DIR. Sem a variável, é content/ (comportamento antigo).
+EXEC_DIR = Path(os.environ["VM_EXEC_DIR"]) if os.environ.get("VM_EXEC_DIR") else CONTENT_DIR
 TEMAS_DIR = CONTENT_DIR / "temas"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
@@ -66,675 +59,6 @@ def slugify(text: str, lang: str = "pt") -> str:
     norm = "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
     clean = re.sub(r"[^a-zA-Z0-9]+", "-", norm.lower()).strip("-")
     return clean[:50] or "video"
-
-
-def buscar_resumo_shorts(termo: str, lang: str = "pt") -> dict:
-    """Busca o resumo factual sobre o tema da Wikipedia ou fontes livres."""
-    import urllib.request
-    import json
-    wiki_lang = "pt" if lang.startswith("pt") else "en"
-    enc = urllib.parse.quote(termo.replace(" ", "_"))
-    url = f"https://{wiki_lang}.wikipedia.org/api/rest_v1/page/summary/{enc}"
-    req = urllib.request.Request(url, headers={"User-Agent": "video-maker-shorts/2.0 (jhonatan.satiro youtube)"})
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            extract = data.get("extract", "").strip()
-            title = data.get("title", termo)
-            if extract:
-                return {"title": title, "extract": extract}
-    except Exception:
-        pass
-    return {"title": termo, "extract": f"{termo} é um tema de grande relevância no cenário atual."}
-
-
-def gerar_roteiro_shorts(
-    termo: str,
-    extract: str,
-    part: int = 0,
-    total_parts: int = 3,
-    min_words: int = 165
-) -> list[dict]:
-    """
-    Gera um roteiro vertical de alta retenção para YouTube Shorts.
-    Garante no mínimo 165-175 palavras para atingir com precisão a duração mínima de 60 segundos.
-    Suporta séries multipartes (Parte 1, Parte 2, Parte 3) com ganchos contínuos.
-    """
-    termo_low = termo.lower()
-
-    # Roteiro Curado de Altíssimo Impacto para a Trilogia Viral de Cristiano Ronaldo
-    if "cristiano" in termo_low or "ronaldo" in termo_low:
-        if part == 1:
-            return [
-                {
-                    "id": 0,
-                    "tipo": "gancho",
-                    "badge": "🚨 PARTE 1: O SEGREDO",
-                    "texto": "Olá, eu sou o Jhonatan Satiro! Você sabe qual é o segredo mais impressionante e bem guardado sobre o início da carreira de Cristiano Ronaldo?",
-                    "destaque": "CRISTIANO RONALDO",
-                },
-                {
-                    "id": 1,
-                    "tipo": "infancia",
-                    "badge": "🏠 INFÂNCIA NA MADEIRA",
-                    "texto": "Antes de conquistar o planeta e se tornar uma lenda viva do futebol, Cristiano cresceu no bairro humilde de Santo António, na Ilha da Madeira, dividindo um único quarto simples com os seus três irmãos.",
-                    "destaque": "MADEIRA",
-                },
-                {
-                    "id": 2,
-                    "tipo": "diagnostico",
-                    "badge": "⚡ O SUSTO AOS 15 ANOS",
-                    "texto": "Mas aos quinze anos de idade, brilhando na base do Sporting Clube de Portugal, veio o diagnóstico que quase destruiu o seu sonho para sempre: os médicos detectaram uma arritmia cardíaca gravíssima, onde seu coração disparava sem parar mesmo em repouso absoluto.",
-                    "destaque": "CORAÇÃO",
-                },
-                {
-                    "id": 3,
-                    "tipo": "cirurgia",
-                    "badge": "❤️ A CIRURGIA SALVADORA",
-                    "texto": "Ele precisou passar por uma cirurgia cardíaca de emergência a laser para cauterizar o foco da arritmia. A mãe dele chegou a ser avisada que o jovem craque talvez nunca mais pudesse voltar a praticar futebol profissional.",
-                    "destaque": "CIRURGIA",
-                },
-                {
-                    "id": 4,
-                    "tipo": "superacao",
-                    "badge": "🔥 A VOLTA POR CIMA",
-                    "texto": "Mas a determinação dele chocou os médicos: poucos dias após a delicada operação, Cristiano já estava de volta aos gramados, treinando em dobro com uma força de vontade que ninguém jamais tinha visto.",
-                    "destaque": "DETERMINAÇÃO",
-                },
-                {
-                    "id": 5,
-                    "tipo": "cliffhanger",
-                    "badge": "👉 CONTINUA NA PARTE 2",
-                    "texto": "E o que ele fez logo após assinar com o Manchester United deixou até o lendário Alex Ferguson sem palavras! Assista agora mesmo a Parte 2 aqui no canal para ver a virada histórica, deixe o seu like e inscreva-se no canal @jhonatan.satiro!",
-                    "destaque": "PARTE 2",
-                },
-            ]
-        elif part == 2:
-            return [
-                {
-                    "id": 0,
-                    "tipo": "gancho",
-                    "badge": "🚨 PARTE 2: A OBSESSÃO",
-                    "texto": "Olá, eu sou o Jhonatan Satiro! Esta é a Parte 2 da saga épica de Cristiano Ronaldo! Se você assistiu à Parte 1, viu que ele superou uma cirurgia de coração aos 15 anos para continuar jogando.",
-                    "destaque": "PARTE 2",
-                },
-                {
-                    "id": 1,
-                    "tipo": "manchester",
-                    "badge": "🏴󠁧󠁢󠁥󠁮󠁧󠁿 O IMPACTO NA INGLATERRA",
-                    "texto": "Quando desembarcou na Inglaterra contratado pelo Manchester United com apenas dezoito anos, ele estabeleceu uma rotina quase inacreditável no centro de treinamento.",
-                    "destaque": "MANCHESTER UNITED",
-                },
-                {
-                    "id": 2,
-                    "tipo": "treino",
-                    "badge": "🏋️ PESOS NOS TORNOZELOS",
-                    "texto": "Companheiros de equipe revelaram que Cristiano amarrava pesos nos próprios tornozelos durante os treinos diários com bola, para que, quando entrasse nas partidas oficiais sem eles, seus dribles fossem muito mais velozes e impossíveis de parar.",
-                    "destaque": "OBSESSÃO",
-                },
-                {
-                    "id": 3,
-                    "tipo": "real_madrid",
-                    "badge": "👑 A ERA REAL MADRID",
-                    "texto": "Anos depois, quando foi contratado pelo Real Madrid, Cristiano atingiu o ápice absoluto do futebol mundial, marcando a média inacreditável de quatrocentos e cinquenta gols em apenas quatrocentas e trinta e oito partidas oficiais.",
-                    "destaque": "450 GOLS",
-                },
-                {
-                    "id": 4,
-                    "tipo": "champions",
-                    "badge": "🏆 O MAIOR DA HISTÓRIA",
-                    "texto": "Ele conquistou quatro títulos da Liga dos Campeões pelo clube espanhol e provou ao planeta que o seu talento era impulsionado por uma ética de trabalho que ninguém conseguia igualar.",
-                    "destaque": "CAMPEÃO",
-                },
-                {
-                    "id": 5,
-                    "tipo": "cliffhanger",
-                    "badge": "👉 CONTINUA NA PARTE 3",
-                    "texto": "Mas você sabe quais são os segredos biológicos que fazem Cristiano Ronaldo jogar em alto nível aos 40 anos de idade? Corra agora para a Parte 3 final já disponível no canal, deixe o seu like e inscreva-se no canal @jhonatan.satiro!",
-                    "destaque": "PARTE 3",
-                },
-            ]
-        elif part == 3:
-            return [
-                {
-                    "id": 0,
-                    "tipo": "gancho",
-                    "badge": "🚨 PARTE 3: O RECORDE",
-                    "texto": "Olá, eu sou o Jhonatan Satiro! Chegamos à Parte 3 final da saga de Cristiano Ronaldo! Como um ser humano consegue continuar jogando em altíssimo nível e quebrando recordes mundiais aos 40 anos de idade?",
-                    "destaque": "PARTE 3",
-                },
-                {
-                    "id": 1,
-                    "tipo": "ciencia",
-                    "badge": "❄️ CRIOTERAPIA EXTREMA",
-                    "texto": "O grande diferencial de CR7 é uma rotina científica extrema: ele instalou em sua própria residência uma câmara de crioterapia a cento e sessenta graus negativos para acelerar a regeneração muscular após cada partida.",
-                    "destaque": "CRIOTERAPIA",
-                },
-                {
-                    "id": 2,
-                    "tipo": "sono",
-                    "badge": "😴 O SONO POLIFÁSICO",
-                    "texto": "Além disso, Cristiano não dorme oito horas seguidas: ele adota com especialistas o método do sono polifásico, fazendo pequenos ciclos de descanso de noventa minutos até cinco vezes ao longo do dia com temperatura corporal controlada.",
-                    "destaque": "SONO POLIFÁSICO",
-                },
-                {
-                    "id": 3,
-                    "tipo": "gols",
-                    "badge": "⚽ MAIS DE 900 GOLS",
-                    "texto": "Com essa disciplina quase sobre-humana, ele superou a marca histórica de mais de novecentos gols oficiais, tornando-se o maior artilheiro de toda a história do futebol em jogos oficiais da FIFA.",
-                    "destaque": "900 GOLS",
-                },
-                {
-                    "id": 4,
-                    "tipo": "legado",
-                    "badge": "🔥 O LEGADO ETERNO",
-                    "texto": "Ele transformou o esporte ao provar para o planeta inteiro que a disciplina, a dedicação e o foco mental absoluto são capazes de superar qualquer limite do corpo humano.",
-                    "destaque": "LENDA",
-                },
-                {
-                    "id": 5,
-                    "tipo": "cta",
-                    "badge": "👇 O QUE VOCÊ ACHA?",
-                    "texto": "E para você: Cristiano Ronaldo é o atleta mais dedicado de todos os tempos? Deixe sua opinião sincera nos comentários, compartilhe com seus amigos que amam futebol, deixe o seu like e inscreva-se no canal @jhonatan.satiro!",
-                    "destaque": "INSCREVA-SE",
-                },
-            ]
-
-    # Roteiro Curado de Altíssimo Impacto para Rafael Câmara (F1 / Ferrari Academy)
-    if "camara" in termo_low or "câmara" in termo_low:
-        return [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "🚨 BRASIL NA F1?",
-                "texto": "Olá, eu sou o Jhonatan Satiro! Você sabia que o Brasil tem uma nova grande joia a um passo de entrar na Fórmula 1 correndo pela Ferrari?",
-                "destaque": "FÓRMULA 1",
-            },
-            {
-                "id": 1,
-                "tipo": "origem",
-                "badge": "🏁 DA BASE AO TOPO",
-                "texto": "Nascido no Recife, Rafael Câmara começou a competir no kart ainda criança e rapidamente chamou a atenção dos olheiros europeus por sua velocidade absurda, pilotagem agressiva na chuva e precisão em ultrapassagens arriscadas.",
-                "destaque": "KART",
-            },
-            {
-                "id": 2,
-                "tipo": "ferrari",
-                "badge": "🏎️ ACADEMIA FERRARI",
-                "texto": "Em uma seletiva mundial contra dezenas dos pilotos mais promissores do planeta, ele foi escolhido a dedo para a seleta Ferrari Driver Academy, a mesma academia de elite em Maranello que formou o campeão Charles Leclerc.",
-                "destaque": "FERRARI",
-            },
-            {
-                "id": 3,
-                "tipo": "conquista",
-                "badge": "🏆 CAMPEÃO EUROPEU",
-                "texto": "Correndo pela prestigiada equipe Prema Racing, Câmara dominou a Fórmula Regional Europeia, a FRECA, conquistando o título de campeão com vitórias dominantes contra os melhores talentos jovens do automobilismo internacional.",
-                "destaque": "CAMPEÃO FRECA",
-            },
-            {
-                "id": 4,
-                "tipo": "futuro",
-                "badge": "⚡ O SALTO PARA A F3",
-                "texto": "Agora ele sobe de categoria para acelerar na Fórmula 3 com a equipe Trident, ficando cada vez mais próximo do sonho de quebrar o jejum brasileiro e colocar a bandeira verde e amarela de volta ao degrau mais alto do pódio.",
-                "destaque": "FÓRMULA 3",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "👇 O QUE VOCÊ ACHA?",
-                "texto": "E para você: Rafael Câmara será o próximo grande campeão brasileiro na Fórmula 1? Deixe a sua torcida nos comentários, compartilhe com quem ama corrida, deixe o seu like e inscreva-se no canal @jhonatan.satiro para acompanhar toda essa trajetória!",
-                "destaque": "INSCREVA-SE",
-            },
-        ]
-
-    # Roteiro Curado de Altíssimo Impacto para Ayrton Senna
-    if "senna" in termo_low:
-        return [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "🏁 A MAIOR VOLTA DA HISTÓRIA",
-                "texto": "Olá, eu sou o Jhonatan Satiro! Você sabe qual é considerada por especialistas do mundo inteiro a volta mais genial e inacreditável de toda a história da Fórmula 1?",
-                "destaque": "AYRTON SENNA",
-            },
-            {
-                "id": 1,
-                "tipo": "cenario",
-                "badge": "🌧️ CHUVA EM DONINGTON",
-                "texto": "Em 1993, no circuito de Donington Park, sob uma tempestade assustadora, Senna largava em quarto lugar com uma McLaren visivelmente inferior aos motores Williams rivais e chegou a cair para quinto logo na primeira curva.",
-                "destaque": "DONINGTON 1993",
-            },
-            {
-                "id": 2,
-                "tipo": "ultrapassagens",
-                "badge": "⚡ 4 CARROS EM 1 VOLTA",
-                "texto": "O que aconteceu nos segundos seguintes parecia mágica: encontrando tração por fora onde nenhum outro piloto tinha coragem de colocar o carro, Senna ultrapassou Michael Schumacher, Karl Wendlinger, Damon Hill e o rival Alain Prost em apenas dez curvas.",
-                "destaque": "GENIALIDADE",
-            },
-            {
-                "id": 3,
-                "tipo": "lideranca",
-                "badge": "👑 AULA NA CHUVA",
-                "texto": "Ele fechou a primeira volta já na liderança isolada da corrida e terminou aquele Grande Prêmio dando volta em quase todos os competidores do grid, numa das maiores demonstrações de talento que o esporte a motor já presenciou.",
-                "destaque": "LIDERANÇA",
-            },
-            {
-                "id": 4,
-                "tipo": "legado",
-                "badge": "🏆 O MITO ETERNO",
-                "texto": "Tricampeão mundial, Senna inspirou gerações ao provar que a fé, a disciplina inegociável e a coragem superam qualquer máquina e qualquer adversidade que a vida colocar na sua frente.",
-                "destaque": "TRICAMPEÃO",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "👇 E VOCÊ?",
-                "texto": "E para você: Ayrton Senna é o maior e mais genial piloto de todos os tempos? Deixe sua homenagem aqui nos comentários, compartilhe com seus amigos, deixe seu like e inscreva-se no canal @jhonatan.satiro para não perder os próximos vídeos!",
-                "destaque": "INSCREVA-SE",
-            },
-        ]
-
-    # Roteiro Curado de Altíssimo Impacto para Santos Dumont
-    if "santos dumont" in termo_low:
-        return [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "✈️ O PAI DA AVIAÇÃO",
-                "texto": "Olá, eu sou o Jhonatan Satiro! Você sabia que Alberto Santos Dumont é o verdadeiro inventor do avião moderno e que seu feito foi homologado diante de milhares de testemunhas?",
-                "destaque": "SANTOS DUMONT",
-            },
-            {
-                "id": 1,
-                "tipo": "voo",
-                "badge": "🌍 PARIS, 1906",
-                "texto": "No campo de Bagatelle em Paris, no dia 23 de outubro de 1906, Santos Dumont decolou com o 14-Bis por meios próprios, sem a ajuda de trilhos, catapultas ou ventos favoráveis, voando aos olhos da comissão oficial do Aeroclube da França.",
-                "destaque": "14-BIS",
-            },
-            {
-                "id": 2,
-                "tipo": "patentes",
-                "badge": "💡 GENEROSIDADE HISTÓRICA",
-                "texto": "Ao contrário de outros inventores que queriam lucrar e patentear tudo, Santos Dumont publicou todos os projetos do Demoiselle, seu avião mais leve e eficiente, em revistas abertas para que qualquer pessoa pudesse construí-lo de graça.",
-                "destaque": "INVENTOR",
-            },
-            {
-                "id": 3,
-                "tipo": "relogio",
-                "badge": "⌚ O RELÓGIO DE PULSO",
-                "texto": "E tem mais: precisando cronometrar o tempo de voo sem tirar as mãos dos comandos, ele encomendou ao joalheiro Louis Cartier o primeiro relógio de pulso masculino prático do mundo, o icônico Cartier Santos.",
-                "destaque": "CARTIER",
-            },
-            {
-                "id": 4,
-                "tipo": "genio",
-                "badge": "🌟 ORGULHO BRASILEIRO",
-                "texto": "Ele transformou para sempre a história dos transportes e da tecnologia, levando o nome do Brasil ao patamar mais alto da inovação científica mundial de todos os tempos.",
-                "destaque": "BRASIL",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "👇 E AÍ?",
-                "texto": "E você, concorda que Santos Dumont foi o maior gênio brasileiro da história? Deixe a sua opinião aqui nos comentários, compartilhe com seus amigos, deixe o seu like e inscreva-se no canal @jhonatan.satiro para não perder os próximos vídeos!",
-                "destaque": "INSCREVA-SE",
-            },
-        ]
-
-    # Roteiro Curado de Altíssimo Impacto para Buraco Negro (Astronomia / Física)
-    if "buraco negro" in termo_low:
-        return [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "🌌 O MISTÉRIO DO UNIVERSO",
-                "texto": "Olá, eu sou o Jhonatan Satiro! Você sabia o que realmente aconteceria com o seu corpo se você caísse dentro de um buraco negro supermassivo no espaço?",
-                "destaque": "BURACO NEGRO",
-            },
-            {
-                "id": 1,
-                "tipo": "gravidade",
-                "badge": "⚡ ESPAGUETIFICAÇÃO",
-                "texto": "Ao se aproximar do horizonte de eventos, a atração gravitacional nos seus pés seria trilhões de vezes mais intensa do que na sua cabeça, esticando todo o seu corpo em um fio ultrafino de partículas, num efeito físico real chamado espaguetificação.",
-                "destaque": "GRAVIDADE",
-            },
-            {
-                "id": 2,
-                "tipo": "tempo",
-                "badge": "⏳ O TEMPO CONGELADO",
-                "texto": "Mas para quem estivesse te assistindo de longe, da Terra, você nunca pareceria cair: a luz congelaria a sua imagem na borda do abismo para sempre, devido à extrema dilatação gravitacional do tempo descrita por Albert Einstein.",
-                "destaque": "TEMPO",
-            },
-            {
-                "id": 3,
-                "tipo": "singularidade",
-                "badge": "🕳️ DENSIDADE INFINITA",
-                "texto": "No centro absoluto, toda a massa de milhões de estrelas está esmagada em um ponto microscópico chamado singularidade, onde o espaço-tempo se curva infinitamente e as próprias leis conhecidas da física simplesmente deixam de existir.",
-                "destaque": "SINGULARIDADE",
-            },
-            {
-                "id": 4,
-                "tipo": "ciencia",
-                "badge": "🔭 FRONTEIRA DA CIÊNCIA",
-                "texto": "Os buracos negros são os maiores devoradores de matéria do cosmos e continuam sendo o enigma cósmico mais fascinante de toda a astrofísica moderna.",
-                "destaque": "UNIVERSO",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "👇 E AÍ?",
-                "texto": "E você, teria coragem de fazer uma viagem só de ida para desvendar os segredos de um buraco negro? Deixe sua teoria nos comentários, compartilhe com seus amigos que amam ciência, deixe seu like e inscreva-se no canal @jhonatan.satiro!",
-                "destaque": "INSCREVA-SE",
-            },
-        ]
-
-    # Roteiro Curado de Altíssimo Impacto para Vinicius Junior (O Tema Mais Quente e Viral)
-    if any(k in termo_low for k in ["vini", "vinicius", "vinícius", "real madrid"]):
-        return [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "⚡ A MAIOR VIRADA DO FUTEBOL",
-                "texto": "Olá, eu sou o Jhonatan Satiro! Você sabe qual foi a maior e mais impressionante virada por cima de toda a história recente do futebol mundial?",
-                "destaque": "VINI JR",
-            },
-            {
-                "id": 1,
-                "tipo": "origem",
-                "badge": "🇧🇷 DE SÃO GONÇALO AO MUNDO",
-                "texto": "Nascido em São Gonçalo, no Rio de Janeiro, em uma comunidade humilde, Vinícius Júnior superou todas as barreiras sociais com a bola nos pés até ser contratado pelo Real Madrid com apenas dezesseis anos de idade.",
-                "destaque": "SÃO GONÇALO",
-            },
-            {
-                "id": 2,
-                "tipo": "criticas",
-                "badge": "🔥 A FORÇA DA RESILIÊNCIA",
-                "texto": "Nos primeiros anos na Europa, ele enfrentou uma enxurrada de críticas, memes cruéis e desconfiança de comentaristas por causa de suas finalizações. Mas em vez de abaixar a cabeça, Vini ficava horas treinando chutes sozinho após o fim dos treinos normais.",
-                "destaque": "RESILIÊNCIA",
-            },
-            {
-                "id": 3,
-                "tipo": "champions",
-                "badge": "👑 DECISIVO EM DUAS FINAIS",
-                "texto": "O resultado foi histórico: ele marcou o gol do título do Real Madrid na final da Liga dos Campeões contra o Liverpool e voltou a marcar na final de 2024 contra o Borussia Dortmund, consagrando-se como um dos atletas mais decisivos do planeta.",
-                "destaque": "CHAMPIONS",
-            },
-            {
-                "id": 4,
-                "tipo": "legado",
-                "badge": "✊ LUTA E PROTAGONISMO",
-                "texto": "Dentro e fora de campo, ele se transformou em uma voz corajosa contra o racismo e um líder mundial, provando que o talento e a autenticidade vencem qualquer barreira e qualquer tentativa de silenciamento.",
-                "destaque": "CORAGEM",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "👇 E PARA VOCÊ?",
-                "texto": "E para você: Vini Jr. foi o verdadeiro melhor jogador do mundo? Deixe sua opinião aqui nos comentários, compartilhe com seus amigos que amam futebol, deixe seu like e inscreva-se no canal @jhonatan.satiro para acompanhar mais histórias inspiradoras!",
-                "destaque": "INSCREVA-SE",
-            },
-        ]
-
-    # Roteiro Factual Estruturado em Trilogia Sequencial (Mínimo 60 Segundos por Parte)
-    raw_sentences = [s.strip() for s in re.split(r"\. |\.\n", extract) if len(s.strip()) > 20]
-
-    if part == 1:
-        # PARTE 1: A ORIGEM, O ENIGMA E O PRIMEIRO GANCHO
-        fatos_p = raw_sentences[:4] if len(raw_sentences) >= 4 else raw_sentences
-        f1 = fatos_p[0] if fatos_p else f"A história de {termo} começou de forma totalmente inesperada e cercada de grandes desafios."
-        f2 = fatos_p[1] if len(fatos_p) > 1 else "Nos primeiros passos, pouca gente imaginava a dimensão gigantesca que tudo isso ganharia."
-        f3 = fatos_p[2] if len(fatos_p) > 2 else "As barreiras iniciais eram enormes, exigindo uma persistência fora do comum."
-        f4 = fatos_p[3] if len(fatos_p) > 3 else "Mesmo assim, os primeiros sinais de algo genial e revolucionário já começavam a despontar."
-
-        blocos = [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "🚨 PARTE 1: A ORIGEM",
-                "texto": f"Olá, eu sou o Jhonatan Satiro! Esta é a Parte 1 da história fascinante de {termo}! Você sabia como começou um dos episódios mais impressionantes e cheios de mistérios de todos os tempos? Preste muita atenção nos detalhes deste começo.",
-                "destaque": termo.upper(),
-            },
-            {
-                "id": 1,
-                "tipo": "origem",
-                "badge": "⚡ O CONTEXTO",
-                "texto": f"Para compreender de verdade onde tudo começou: {f1}",
-                "destaque": "ORIGEM",
-            },
-            {
-                "id": 2,
-                "tipo": "desenvolvimento",
-                "badge": "🔍 OS FATOS",
-                "texto": f"E o detalhe surpreendente que pouca gente conhecia é que {f2}",
-                "destaque": "HISTÓRIA",
-            },
-            {
-                "id": 3,
-                "tipo": "curiosidade",
-                "badge": "🔥 O PRIMEIRO MARCO",
-                "texto": f"Nesse momento crucial, um acontecimento decisivo chamou a atenção de todos: {f3}",
-                "destaque": "MARCO",
-            },
-            {
-                "id": 4,
-                "tipo": "reflexao",
-                "badge": "🌟 A RELEVÂNCIA",
-                "texto": f"Esses primeiros passos mostraram a força de uma ideia que ninguém conseguia conter: {f4}",
-                "destaque": "TRANSFORMAÇÃO",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "👉 VEM PRA PARTE 2",
-                "texto": f"Mas no momento em que tudo parecia caminhar bem, uma reviravolta inacreditável aconteceu e colocou o sonho em risco! Continua na Parte 2! Inscreva-se no canal @jhonatan.satiro para acompanhar os próximos episódios!",
-                "destaque": "PARTE 2",
-            },
-        ]
-        return blocos
-
-    elif part == 2:
-        # PARTE 2: A CRISE, A BATALHA E A GRANDE REVIRAVOLTA
-        fatos_p = raw_sentences[2:7] if len(raw_sentences) >= 6 else (raw_sentences[1:] if len(raw_sentences) > 1 else raw_sentences)
-        f1 = fatos_p[0] if fatos_p else f"Quando tudo parecia desmoronar, um obstáculo monumental colocou tudo à prova."
-        f2 = fatos_p[1] if len(fatos_p) > 1 else "Nos bastidores, uma intensa batalha acontecia para tentar contornar a pressão e os erros do passado."
-        f3 = fatos_p[2] if len(fatos_p) > 2 else "Poucos sabiam, mas foi nesse instante de tensão máxima que a resposta genial finalmente nasceu."
-        f4 = fatos_p[3] if len(fatos_p) > 3 else "Essa atitude corajosa pegou o mundo inteiro de surpresa e mudou as regras do jogo para sempre."
-
-        blocos = [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "🚨 PARTE 2: A VIRADA",
-                "texto": f"Olá, eu sou o Jhonatan Satiro! Esta é a Parte 2 sobre {termo}! Se você assistiu à Parte 1, viu como tudo começou... Mas foi exatamente aqui que aconteceu o momento mais crítico e imprevisível de toda a trajetória.",
-                "destaque": "PARTE 2",
-            },
-            {
-                "id": 1,
-                "tipo": "conflito",
-                "badge": "⚡ O GRANDE DESAFIO",
-                "texto": f"A tensão aumentou quando o cenário mudou completamente: {f1}",
-                "destaque": "DESAFIO",
-            },
-            {
-                "id": 2,
-                "tipo": "desenvolvimento",
-                "badge": "🔍 A RESPOSTA",
-                "texto": f"E a reação diante dessa enorme dificuldade surpreendeu especialistas: {f2}",
-                "destaque": "SUPERAÇÃO",
-            },
-            {
-                "id": 3,
-                "tipo": "reviravolta",
-                "badge": "🔥 A GRANDE JOGADA",
-                "texto": f"E foi justamente nesse instante decisivo que veio a jogada de mestre: {f3}",
-                "destaque": "REVIRAVOLTA",
-            },
-            {
-                "id": 4,
-                "tipo": "reflexao",
-                "badge": "🌟 O IMPACTO",
-                "texto": f"Esse movimento redefiniu completamente os rumos da história: {f4}",
-                "destaque": "IMPACTO",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "👉 VEM PRA PARTE 3",
-                "texto": f"Mas a maior revelação, os recordes astronômicos e o desfecho inacreditável você descobre agora na Parte 3 final já disponível no canal! Assista agora mesmo para ver como essa saga termina, deixe o seu like e inscreva-se no canal @jhonatan.satiro!",
-                "destaque": "PARTE 3",
-            },
-        ]
-        return blocos
-
-    elif part == 3:
-        # PARTE 3: O CLÍMAX, O LEGADO E O DIRECIONAMENTO AO VÍDEO LONGO (12+ MIN)
-        fatos_p = raw_sentences[5:] if len(raw_sentences) >= 8 else (raw_sentences[2:] if len(raw_sentences) > 2 else raw_sentences)
-        f1 = fatos_p[0] if fatos_p else f"O desfecho consolidou um legado histórico inesquecível no cenário mundial."
-        f2 = fatos_p[1] if len(fatos_p) > 1 else "Os recordes e números alcançados superaram todas as expectativas de analistas e historiadores."
-        f3 = fatos_p[2] if len(fatos_p) > 2 else "O impacto de tudo isso continua ecoando e servindo de referência absoluta até os dias atuais."
-        f4 = fatos_p[3] if len(fatos_p) > 3 else "Uma verdadeira lição magistral de estratégia, genialidade e superação comprovada na prática."
-
-        blocos = [
-            {
-                "id": 0,
-                "tipo": "gancho",
-                "badge": "🚨 PARTE 3: O DESFECHO",
-                "texto": f"Olá, eu sou o Jhonatan Satiro! Chegamos à Parte 3, o final da história de {termo}. Veja como tudo termina.",
-                "destaque": "PARTE 3",
-            },
-            {
-                "id": 1,
-                "tipo": "climax",
-                "badge": "👑 O ÁPICE",
-                "texto": f"O momento da consagração máxima foi histórico: {f1}",
-                "destaque": "CONQUISTA",
-            },
-            {
-                "id": 2,
-                "tipo": "recordes",
-                "badge": "🏆 RECORDES MUNDIAIS",
-                "texto": f"E as marcas conquistadas impressionam até os dias de hoje: {f2}",
-                "destaque": "RECORDES",
-            },
-            {
-                "id": 3,
-                "tipo": "legado",
-                "badge": "🔥 O LEGADO ETERNO",
-                "texto": f"A relevância desse feito transformou para sempre o setor: {f3}",
-                "destaque": "LEGADO",
-            },
-            {
-                "id": 4,
-                "tipo": "reflexao",
-                "badge": "🌟 A LIÇÃO",
-                "texto": f"Uma trajetória que provou que a visão clara e o foco superam qualquer obstáculo: {f4}",
-                "destaque": "GENIALIDADE",
-            },
-            {
-                "id": 5,
-                "tipo": "cta",
-                "badge": "🎬 DOCUMENTÁRIO 12+ MIN",
-                "texto": f"E se você quer conhecer todos os detalhes, documentos raros, bastidores e segredos dessa história por completo, assista agora mesmo ao nosso Documentário Especial de mais de 12 minutos que acabou de sair aqui no canal! O link oficial está fixado no primeiro comentário e na descrição. Deixe o like e inscreva-se no canal @jhonatan.satiro para não perder nada!",
-                "destaque": "DOCUMENTÁRIO",
-            },
-        ]
-        return blocos
-
-    # STANDALONE (quando part == 0)
-    f1 = raw_sentences[0] if raw_sentences else f"O impacto de {termo} está chamando a atenção de todos no cenário global."
-    f2 = raw_sentences[1] if len(raw_sentences) > 1 else (raw_sentences[0] if raw_sentences else "")
-    f3 = raw_sentences[2] if len(raw_sentences) > 2 else "Os dados revelam conquistas e transformações que marcaram época."
-    f4 = raw_sentences[3] if len(raw_sentences) > 3 else "Especialistas apontam que os efeitos continuam ecoando até os dias de hoje."
-
-    blocos = [
-        {
-            "id": 0,
-            "tipo": "gancho",
-            "badge": "🚨 VOCÊ SABIA?",
-            "texto": f"Olá, eu sou o Jhonatan Satiro! Você sabia desse fato verdadeiramente impressionante sobre {termo}? Preste muita atenção em cada detalhe dessa história que pouca gente conhece.",
-            "destaque": termo.upper(),
-        },
-        {
-            "id": 1,
-            "tipo": "origem",
-            "badge": "⚡ O CONTEXTO",
-            "texto": f"Para entender toda a dimensão desse acontecimento: {f1}",
-            "destaque": "HISTÓRIA",
-        },
-        {
-            "id": 2,
-            "tipo": "desenvolvimento",
-            "badge": "🔍 OS FATOS",
-            "texto": f"E o que quase ninguém conhecia em detalhes é que {f2}",
-            "destaque": "SEGREDO",
-        },
-        {
-            "id": 3,
-            "tipo": "curiosidade",
-            "badge": "🔥 O IMPACTO",
-            "texto": f"Além de tudo isso, vale destacar um marco decisivo: {f3}",
-            "destaque": "RECORDE",
-        },
-        {
-            "id": 4,
-            "tipo": "reflexao",
-            "badge": "🌟 A RELEVÂNCIA",
-            "texto": f"Esse conjunto de acontecimentos transformou completamente a forma como enxergamos a história: {f4}",
-            "destaque": "TRANSFORMAÇÃO",
-        },
-        {
-            "id": 5,
-            "tipo": "cta",
-            "badge": "👇 E AÍ?",
-            "texto": f"E aí, você já conhecia toda essa trajetória surpreendente sobre {termo}? Deixe a sua opinião aqui nos comentários, compartilhe com seus amigos, deixe seu like e inscreva-se no canal @jhonatan.satiro!",
-            "destaque": "INSCREVA-SE",
-        },
-    ]
-    return blocos
-
-
-async def gerar_voz_shorts(
-    texto_completo: str,
-    saida_mp3: Path,
-    voz: str = "pt-BR-AntonioNeural",
-    rate: str = "+15%",
-    min_duracao: float = 60.0
-) -> float:
-    """
-    Gera narração neural acelerada de alta retenção com Edge-TTS (padrão +15%).
-    Garante que a duração do áudio seja ESTRITAMENTE IGUAL OU SUPERIOR a min_duracao (padrão 60.0s).
-    Expande o conteúdo narrativo e a densidade de informações para manter a voz sempre rápida e dinâmica.
-    """
-    import edge_tts
-    current_rate = rate
-    current_text = texto_completo
-
-    for tentativa in range(4):
-        communicate = edge_tts.Communicate(current_text, voz, rate=current_rate, pitch="+0Hz")
-        await communicate.save(str(saida_mp3))
-
-        # Mede a duração exata do áudio
-        dur_proc = subprocess.run([
-            FFMPEG, "-i", str(saida_mp3), "-f", "null", "-"
-        ], capture_output=True, text=True)
-        match = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", dur_proc.stderr)
-        duracao = 40.0
-        if match:
-            h, m, s = match.groups()
-            duracao = int(h) * 3600 + int(m) * 60 + float(s)
-
-        if duracao >= min_duracao:
-            return duracao
-
-        print(f"> [shorts-maker] Duração obtida ({duracao:.1f}s) abaixo da meta ({min_duracao:.1f}s). Expandindo conteúdo com narração rápida ({current_rate})...")
-        if tentativa == 0:
-            current_text = current_text + " E tem mais: cada detalhe dessa história revela fatos impressionantes que poucos conhecem e que mudaram completamente tudo o que sabemos."
-        elif tentativa == 1:
-            current_text = current_text + " Deixe o seu like, compartilhe com os amigos e inscreva-se no canal @jhonatan.satiro para não perder as próximas novidades e curiosidades!"
-        elif tentativa == 2:
-            current_text = current_text + " E você, o que achou de tudo isso? Deixe seu comentário aqui embaixo, queremos muito saber a sua opinião!"
-
-    return duracao
 
 
 def wrap_text_pil(text: str, font: ImageFont.ImageFont, max_w: int, draw: ImageDraw.ImageDraw) -> list[str]:
@@ -757,329 +81,79 @@ def wrap_text_pil(text: str, font: ImageFont.ImageFont, max_w: int, draw: ImageD
 
 
 def get_material_info(p: Path | str | None) -> tuple[str, str]:
-    """Retorna o ícone e categoria documental do material de demonstração."""
+    """Retorna o ícone e categoria documental do material no idioma do canal ativo."""
+    lang_r = (os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").strip().split("-")[0].lower()
+    tab = {
+        "pt": {
+            "foto": ("📸 REGISTRO FOTOGRÁFICO", "ACERVO VISUAL"),
+            "manchete": ("📰 MANCHETE & DOCUMENTO", "IMPRENSA OFICIAL"),
+            "estatistica": ("📊 ESTATÍSTICA & MARCO", "DADOS COMPROVADOS"),
+            "cronologia": ("🏛️ CRONOLOGIA HISTÓRICA", "LINHA DO TEMPO"),
+            "conquista": ("🏆 CONQUISTA & IMPACTO", "IMPACTO GLOBAL"),
+            "dossie": ("🔍 DOSSIÊ & INVESTIGAÇÃO", "EVIDÊNCIA FACTUAL"),
+            "close": ("🔍 DETALHE EM CLOSE", "ÂNGULO EXCLUSIVO"),
+        },
+        "en": {
+            "foto": ("📸 PHOTO ARCHIVE", "VISUAL RECORD"),
+            "manchete": ("📰 HEADLINE & REPORT", "OFFICIAL PRESS"),
+            "estatistica": ("📊 DATA & MILESTONE", "VERIFIED METRICS"),
+            "cronologia": ("🏛️ HISTORICAL TIMELINE", "TIMELINE"),
+            "conquista": ("🏆 IMPACT & MILESTONE", "GLOBAL IMPACT"),
+            "dossie": ("🔍 DOSSIER & CASE", "FACTUAL EVIDENCE"),
+            "close": ("🔍 CLOSE-UP DETAIL", "EXCLUSIVE ANGLE"),
+        },
+        "de": {
+            "foto": ("📸 FOTOARCHIV", "BILDDOKUMENT"),
+            "manchete": ("📰 SCHLAGZEILE & BERICHT", "PRESSEBERICHT"),
+            "estatistica": ("📊 DATEN & MEILENSTEIN", "BELEGTE FAKTEN"),
+            "cronologia": ("🏛️ ZEITLINIE", "CHRONOLOGIE"),
+            "conquista": ("🏆 ERFOLG & WIRKUNG", "GLOBALE WIRKUNG"),
+            "dossie": ("🔍 DOSSIER & ANALYSE", "FAKTENLAGE"),
+            "close": ("🔍 DETAILANSICHT", "EXKLUSIVER BLICK"),
+        },
+        "es": {
+            "foto": ("📸 REGISTRO FOTOGRÁFICO", "ARCHIVO VISUAL"),
+            "manchete": ("📰 TITULAR & DOCUMENTO", "PRENSA OFICIAL"),
+            "estatistica": ("📊 DATOS & HITO", "DATOS VERIFICADOS"),
+            "cronologia": ("🏛️ CRONOLOGÍA HISTÓRICA", "LÍNEA DE TIEMPO"),
+            "conquista": ("🏆 IMPACTO & LOGRO", "IMPACTO GLOBAL"),
+            "dossie": ("🔍 DOSIER & ANÁLISIS", "EVIDENCIA FACTUAL"),
+            "close": ("🔍 DETALLE EN CLOSE-UP", "ÁNGULO EXCLUSIVO"),
+        },
+        "fr": {
+            "foto": ("📸 ARCHIVE PHOTO", "DOCUMENT VISUEL"),
+            "manchete": ("📰 TITRE & DOCUMENT", "PRESSE OFFICIELLE"),
+            "estatistica": ("📊 DONNÉES & REPÈRE", "CHIFFRES CLÉS"),
+            "cronologia": ("🏛️ CHRONOLOGIE", "LIGNE DU TEMPS"),
+            "conquista": ("🏆 IMPACT & SUCCÈS", "IMPACT MONDIAL"),
+            "dossie": ("🔍 DOSSIER & ENQUÊTE", "PREUVE FACTUELLE"),
+            "close": ("🔍 DÉTAIL GROS PLAN", "ANGLE EXCLUSIF"),
+        },
+    }
+    t = tab.get(lang_r, tab["en"])
     if not p:
-        return "📸 REGISTRO FOTOGRÁFICO", "ACERVO HISTÓRICO"
+        return t["foto"]
     name = Path(p).name.lower()
     if "manchete" in name:
-        return "📰 MANCHETE & DOCUMENTO", "IMPRENSA OFICIAL"
+        return t["manchete"]
     elif "estatistica" in name:
-        return "📊 ESTATÍSTICA & MARCO", "DADOS COMPROVADOS"
+        return t["estatistica"]
     elif "cronologia" in name:
-        return "🏛️ CRONOLOGIA HISTÓRICA", "LINHA DO TEMPO"
+        return t["cronologia"]
     elif "conquista" in name:
-        return "🏆 CONQUISTA & IMPACTO", "CONSAGRAÇÃO MUNDIAL"
+        return t["conquista"]
     elif "dossie" in name:
-        return "🔍 DOSSIÊ & INVESTIGAÇÃO", "EVIDÊNCIA FACTUAL"
+        return t["dossie"]
     elif "crop" in name or "close" in name:
-        return "🔍 DETALHE EM CLOSE", "ÂNGULO EXCLUSIVO"
-    else:
-        return "📸 REGISTRO FOTOGRÁFICO", "ACERVO HISTÓRICO"
-
-
-def gerar_cards_documentais_shorts(
-    termo: str,
-    blocos: list[dict],
-    topic_dir: Path,
-    extract: str = "",
-) -> list[Path]:
-    """
-    Gera até 5 cards documentais procedurais de alta fidelidade (1080x1080)
-    no estilo Edu-Dark / Investigativo da Produtora:
-    1. 📰 Manchete & Documento de Imprensa
-    2. 📊 Estatística, Telemetria & Recorde Neon
-    3. 🏛️ Linha do Tempo & Marco Cronológico
-    4. 🏆 Conquista, Hall da Fama & Consagração
-    5. 🔍 Dossiê Investigativo & Raio-X dos Fatos
-    """
-    cards: list[Path] = []
-    f_title = get_font(46, bold=True)
-    f_badge = get_font(26, bold=True)
-
-    # 1. Card Manchete de Imprensa
-    p_man = topic_dir / "shorts_mat_manchete.png"
-    im_man = Image.new("RGB", (1080, 1080), (20, 23, 30))
-    d_man = ImageDraw.Draw(im_man)
-    d_man.rectangle([(30, 30), (1050, 1050)], outline=(190, 165, 120), width=4)
-    d_man.rectangle([(42, 42), (1038, 1038)], outline=(100, 90, 70), width=1)
-    d_man.text((80, 70), "★ ARQUIVO HISTÓRICO // EDIÇÃO ESPECIAL ★", font=f_badge, fill=(220, 185, 120))
-    d_man.line([(80, 115), (1000, 115)], fill=(150, 130, 90), width=2)
-    hl_lines = wrap_text_pil(f"{termo.upper()}: O FENÔMENO QUE TRANSFORMOU O CENÁRIO MUNDIAL", f_title, 900, d_man)
-    y = 150
-    for l in hl_lines[:3]:
-        d_man.text((80, y), l, font=f_title, fill=(255, 255, 255))
-        y += 62
-    d_man.line([(80, y + 10), (1000, y + 10)], fill=(80, 85, 95), width=2)
-    y += 35
-    exc_text = extract if extract else (blocos[1]["texto"] if len(blocos) > 1 else f"Registros comprovam a relevância absoluta sobre {termo}.")
-    exc_lines = wrap_text_pil(exc_text, get_font(28, False), 900, d_man)
-    for l in exc_lines[:6]:
-        d_man.text((80, y), l, font=get_font(28, False), fill=(210, 215, 225))
-        y += 42
-    # Stamp vermelho vintage
-    d_man.ellipse([(760, 800), (980, 1020)], outline=(220, 60, 60), width=5)
-    d_man.text((790, 885), "COMPROVADO", font=get_font(28, True), fill=(220, 60, 60))
-    d_man.text((808, 925), "ARQUIVO OFICIAL", font=get_font(18, True), fill=(220, 60, 60))
-    im_man.save(p_man, "PNG")
-    cards.append(p_man)
-
-    # 2. Card Estatística & Recorde Neon
-    p_est = topic_dir / "shorts_mat_estatistica.png"
-    im_est = Image.new("RGB", (1080, 1080), (12, 16, 26))
-    d_est = ImageDraw.Draw(im_est)
-    d_est.rounded_rectangle([(30, 30), (1050, 1050)], radius=28, outline=(0, 220, 255), width=3)
-    d_est.text((70, 70), "📊 TELEMETRIA & ESTATÍSTICA OFICIAL", font=get_font(28, True), fill=(0, 255, 240))
-    d_est.text((70, 120), "DADOS REAIS HOMOLOGADOS • RECORDE HISTÓRICO", font=get_font(22, False), fill=(160, 180, 210))
-    d_est.rounded_rectangle([(70, 180), (1010, 480)], radius=24, fill=(18, 24, 40), outline=(0, 255, 240), width=2)
-    d_est.text((120, 210), "#1 NO MUNDO", font=get_font(84, True), fill=(0, 255, 240))
-    d_est.text((120, 330), "DOMÍNIO ABSOLUTO REGISTRADO NA HISTÓRIA", font=get_font(30, True), fill=(255, 255, 255))
-    d_est.text((120, 385), f"Uma das sequências mais impressionantes já documentadas sobre {termo}.", font=get_font(24, False), fill=(180, 200, 225))
-    bars = [
-        ("TAXA DE APROVEITAMENTO & SUCESSO", 0.96, (0, 255, 240)),
-        ("IMPACTO & REPERCUSSÃO GLOBAL", 0.98, (255, 200, 50)),
-        ("EFICIÊNCIA & CONSISTÊNCIA", 0.99, (50, 255, 170)),
-    ]
-    y_bar = 540
-    for label, pct, col in bars:
-        d_est.text((70, y_bar), label, font=get_font(22, True), fill=(255, 255, 255))
-        pct_txt = f"{int(pct * 100)}%"
-        pbb = d_est.textbbox((0, 0), pct_txt, font=get_font(22, True))
-        d_est.text((1010 - (pbb[2] - pbb[0]), y_bar), pct_txt, font=get_font(22, True), fill=col)
-        y_bar += 36
-        d_est.rounded_rectangle([(70, y_bar), (1010, y_bar + 24)], radius=12, fill=(25, 32, 50))
-        d_est.rounded_rectangle([(70, y_bar), (int(70 + 940 * pct), y_bar + 24)], radius=12, fill=col)
-        y_bar += 60
-    im_est.save(p_est, "PNG")
-    cards.append(p_est)
-
-    # 3. Card Cronologia & Linha do Tempo
-    p_cro = topic_dir / "shorts_mat_cronologia.png"
-    im_cro = Image.new("RGB", (1080, 1080), (14, 18, 28))
-    d_cro = ImageDraw.Draw(im_cro)
-    d_cro.rounded_rectangle([(30, 30), (1050, 1050)], radius=28, outline=(255, 200, 50), width=3)
-    d_cro.text((70, 70), "🏛️ CRONOLOGIA // MARCOS DECISIVOS", font=get_font(28, True), fill=(255, 215, 0))
-    d_cro.text((70, 120), "A LINHA DO TEMPO QUE MUDOU O CENÁRIO MUNDIAL", font=get_font(22, False), fill=(180, 190, 210))
-    d_cro.line([(120, 220), (120, 920)], fill=(70, 85, 120), width=6)
-    milestones = [
-        ("FASE 1: A ORIGEM & OS PRIMEIROS PASSOS", "Início da trajetória com determinação, superando adversidades iniciais.", (140, 160, 190)),
-        ("FASE 2: O PONTO DE INFLEXÃO HISTÓRICO", "A grande virada de chave onde o talento e os resultados chamaram a atenção do mundo.", (0, 255, 240)),
-        ("FASE 3: A CONSAGRAÇÃO DEFINITIVA", "Quebra de recordes e reconhecimento incontestável no mais alto nível.", (255, 215, 0)),
-    ]
-    y_m = 220
-    for idx, (t_m, d_m, col_m) in enumerate(milestones):
-        d_cro.ellipse([(100, y_m), (140, y_m + 40)], fill=col_m, outline=(255, 255, 255), width=3)
-        d_cro.rounded_rectangle([(170, y_m - 15), (1010, y_m + 160)], radius=18, fill=(20, 26, 42), outline=col_m, width=2)
-        d_cro.text((200, y_m + 10), t_m, font=get_font(26, True), fill=col_m)
-        lines_dm = wrap_text_pil(d_m, get_font(22, False), 770, d_cro)
-        y_dm = y_m + 55
-        for l in lines_dm:
-            d_cro.text((200, y_dm), l, font=get_font(22, False), fill=(220, 230, 245))
-            y_dm += 32
-        y_m += 230
-    im_cro.save(p_cro, "PNG")
-    cards.append(p_cro)
-
-    # 4. Card Conquista & Hall da Fama
-    p_con = topic_dir / "shorts_mat_conquista.png"
-    im_con = Image.new("RGB", (1080, 1080), (16, 18, 32))
-    d_con = ImageDraw.Draw(im_con)
-    d_con.rounded_rectangle([(30, 30), (1050, 1050)], radius=28, outline=(255, 215, 0), width=4)
-    d_con.text((70, 70), "🏆 HALL DA FAMA // CONSAGRAÇÃO MUNDIAL", font=get_font(28, True), fill=(255, 215, 0))
-    d_con.text((70, 120), "RECONHECIMENTO HISTÓRICO PERMANENTE", font=get_font(22, False), fill=(200, 190, 160))
-    d_con.rounded_rectangle([(70, 200), (1010, 880)], radius=32, fill=(22, 26, 46), outline=(255, 215, 0), width=3)
-    d_con.text((120, 260), "★★★★★  LEGADO GLOBAL  ★★★★★", font=get_font(32, True), fill=(255, 215, 0))
-    con_hl = wrap_text_pil(f"{termo.upper()}: A CONSAGRAÇÃO SUPREMA", get_font(48, True), 800, d_con)
-    y_c = 340
-    for l in con_hl:
-        d_con.text((120, y_c), l, font=get_font(48, True), fill=(255, 255, 255))
-        y_c += 62
-    y_c += 20
-    desc_c = wrap_text_pil(f"Um feito extraordinário que redefiniu os parâmetros de excelência sobre {termo} e inspirou multidões ao redor do globo.", get_font(26, False), 780, d_con)
-    for l in desc_c:
-        d_con.text((120, y_c), l, font=get_font(26, False), fill=(220, 230, 245))
-        y_c += 40
-    d_con.rounded_rectangle([(120, y_c + 40), (890, y_c + 120)], radius=16, fill=(35, 30, 20), outline=(255, 215, 0), width=2)
-    d_con.text((150, y_c + 60), "CERTIFICADO DE EXCELÊNCIA HISTÓRICA", font=get_font(24, True), fill=(255, 215, 0))
-    im_con.save(p_con, "PNG")
-    cards.append(p_con)
-
-    # 5. Card Dossiê Investigativo
-    p_dos = topic_dir / "shorts_mat_dossie.png"
-    im_dos = Image.new("RGB", (1080, 1080), (16, 20, 26))
-    d_dos = ImageDraw.Draw(im_dos)
-    d_dos.rounded_rectangle([(30, 30), (1050, 1050)], radius=28, outline=(50, 255, 180), width=3)
-    d_dos.text((70, 70), "🔍 DOSSIÊ EXCLUSIVO • RAIO-X DOS FATOS", font=get_font(28, True), fill=(50, 255, 180))
-    d_dos.text((70, 120), "DOCUMENTAÇÃO INVESTIGATIVA COMPLETA", font=get_font(22, False), fill=(160, 190, 180))
-    checks = [
-        ("EVIDÊNCIA 01: Fatos verificados em fontes documentais", f"Registros oficiais comprovam cada acontecimento chave sobre {termo}."),
-        ("EVIDÊNCIA 02: Ponto crucial da virada", "O momento exato que desequilibrou os concorrentes e definiu o resultado histórico."),
-        ("EVIDÊNCIA 03: Bastidores e impacto de longo prazo", "Como os desdobramentos continuam ecoando e influenciando até os dias de hoje."),
-    ]
-    y_chk = 200
-    for t_chk, d_chk in checks:
-        d_dos.rounded_rectangle([(70, y_chk), (1010, y_chk + 170)], radius=20, fill=(22, 28, 36), outline=(60, 80, 95), width=2)
-        d_dos.text((110, y_chk + 20), f"✔ {t_chk}", font=get_font(26, True), fill=(50, 255, 180))
-        d_lines = wrap_text_pil(d_chk, get_font(22, False), 820, d_dos)
-        y_dl = y_chk + 70
-        for l in d_lines:
-            d_dos.text((110, y_dl), l, font=get_font(22, False), fill=(210, 225, 230))
-            y_dl += 32
-        y_chk += 205
-    d_dos.rounded_rectangle([(70, 860), (1010, 950)], radius=18, fill=(15, 35, 25), outline=(50, 255, 180), width=2)
-    d_dos.text((120, 885), "ARQUIVO INVESTIGATIVO • @JHONATAN.SATIRO", font=get_font(26, True), fill=(50, 255, 180))
-    im_dos.save(p_dos, "PNG")
-    cards.append(p_dos)
-
-    return cards
-
-
-def baixar_imagens_shorts(
-    termo: str,
-    topic_dir: Path,
-    total: int = 26,
-    extract: str = "",
-    blocos: list[dict] | None = None
-) -> list[Path]:
-    """
-    Coleta e orquestra de 24 a 30 materiais de demonstração autênticos para o vídeo Shorts:
-    - Acervo de fotografias reais (Wikimedia Commons + buscas multi-ângulo)
-    - 5 Cards documentais de alto padrão visual (Manchetes, Estatísticas, Cronologias, Conquistas, Dossiê)
-    - Ângulos dinâmicos e enquadramentos aproximados (close-up B-Roll)
-    Distribui os materiais de forma ritmada para troca rápida a cada 2.3 - 2.8 segundos.
-    """
-    web_photos: list[Path] = []
-    seen_urls: set[str] = set()
-    anchor = get_topic_context_anchor(extract) if extract else ""
-
-    # 1. Busca prioritária nas categorias oficiais da Wikimedia Commons
-    cat_items = search_wikimedia_category_images(termo, max_results=40)
-    for idx, item in enumerate(cat_items):
-        u = item.get("url")
-        if not u or u in seen_urls or is_homonym_blacklisted(u, topic_term=termo):
-            continue
-        seen_urls.add(u)
-        dest = topic_dir / f"shorts_mat_foto_{len(web_photos):02d}.png"
-        try:
-            download_and_validate_image(u, str(dest), topic_term=termo)
-            web_photos.append(dest)
-            if len(web_photos) >= 20:
-                break
-        except Exception:
-            pass
-
-    # 2. Busca suplementar no DDGS com âncora contextual dinâmica e múltiplos ângulos
-    if len(web_photos) < 20:
-        queries = []
-        if anchor:
-            queries.extend([
-                f'"{termo}" {anchor} acao',
-                f'"{termo}" {anchor} conquista vitoria',
-                f'"{termo}" {anchor} momentos historicos',
-                f'"{termo}" {anchor} trofeu premiacao',
-                f'"{termo}" {anchor} carreira inicio',
-                f'"{termo}" {anchor} bastidores treino',
-                f'"{termo}" {anchor} foto oficial',
-                f'"{termo}" {anchor}',
-            ])
-        if len(termo.split()) > 1 or not anchor:
-            queries.extend([
-                f'"{termo}" acao',
-                f'"{termo}" vitoria',
-                f'"{termo}" momentos marcantes',
-                f'"{termo}" carreira',
-                f'"{termo}" foto oficial',
-                f'"{termo}" portrait',
-                f'"{termo}"',
-            ])
-        for q in queries:
-            if len(web_photos) >= 20:
-                break
-            links = search_free_images(q, max_results=8, topic_term=termo)
-            for lk in links:
-                if not lk or lk in seen_urls or is_homonym_blacklisted(lk, topic_term=termo):
-                    continue
-                seen_urls.add(lk)
-                dest = topic_dir / f"shorts_mat_foto_{len(web_photos):02d}.png"
-                try:
-                    download_and_validate_image(lk, str(dest), topic_term=termo)
-                    web_photos.append(dest)
-                    if len(web_photos) >= 20:
-                        break
-                except Exception:
-                    pass
-
-    # 3. Gera os 5 cards documentais procedurais de impacto
-    doc_cards = gerar_cards_documentais_shorts(
-        termo=termo,
-        blocos=blocos or [],
-        topic_dir=topic_dir,
-        extract=extract,
-    )
-
-    # 4. Gera closes e enquadramentos focais de demonstração caso precise de mais materiais
-    crops: list[Path] = []
-    if len(web_photos) >= 2:
-        for idx_orig, orig_p in enumerate(web_photos):
-            if len(web_photos) + len(doc_cards) + len(crops) >= total:
-                break
-            try:
-                with Image.open(orig_p) as raw_im:
-                    im = raw_im.convert("RGB")
-                w, h = im.size
-                if w >= 400 and h >= 400:
-                    cw, ch = int(w * 0.70), int(h * 0.70)
-                    x1, y1 = (w - cw) // 2, (h - ch) // 2
-                    cropped = im.crop((x1, y1, x1 + cw, y1 + ch))
-                    dest = topic_dir / f"shorts_mat_crop_{len(crops):02d}.png"
-                    cropped.save(dest, "PNG")
-                    crops.append(dest)
-            except Exception:
-                pass
-
-    # 5. Entrelaçamento rítmico dos materiais para retenção máxima
-    # Alterna fotos autênticas com cards documentais e closes de ação
-    final_materiais: list[Path] = []
-    card_idx = 0
-    crop_idx = 0
-    photo_idx = 0
-
-    while len(final_materiais) < total and (photo_idx < len(web_photos) or card_idx < len(doc_cards) or crop_idx < len(crops)):
-        # Insere uma foto real
-        if photo_idx < len(web_photos):
-            final_materiais.append(web_photos[photo_idx])
-            photo_idx += 1
-
-        # Insere um card documental de tempos em tempos
-        if card_idx < len(doc_cards) and len(final_materiais) < total:
-            final_materiais.append(doc_cards[card_idx])
-            card_idx += 1
-
-        # Insere uma segunda foto ou crop
-        if photo_idx < len(web_photos) and len(final_materiais) < total:
-            final_materiais.append(web_photos[photo_idx])
-            photo_idx += 1
-        elif crop_idx < len(crops) and len(final_materiais) < total:
-            final_materiais.append(crops[crop_idx])
-            crop_idx += 1
-
-    # Se ainda faltar algum card não inserido, anexa
-    while card_idx < len(doc_cards) and len(final_materiais) < total:
-        final_materiais.append(doc_cards[card_idx])
-        card_idx += 1
-
-    # Garante que temos pelo menos uma imagem
-    if not final_materiais:
-        final_materiais = doc_cards
-
-    print(f"> [shorts-maker] Mix documental composto: {len(final_materiais)} materiais no total ({len(web_photos)} fotos, {len(doc_cards)} cards, {len(crops)} closes).")
-    return final_materiais
+        return t["close"]
+    return t["foto"]
 
 
 def extrair_envelope_audio(ffmpeg_bin: str, mp3_path: Path, n_frames: int) -> np.ndarray:
     """Extrai envelope RMS suavizado de energia da voz para animação áudio-reativa."""
     try:
         raw = subprocess.run([ffmpeg_bin, "-loglevel", "error", "-i", str(mp3_path), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
-                             capture_output=True).stdout
+                             capture_output=True, timeout=45).stdout
         if not raw:
             return np.zeros(n_frames, dtype=np.float32)
         a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
@@ -1090,335 +164,6 @@ def extrair_envelope_audio(ffmpeg_bin: str, mp3_path: Path, n_frames: int) -> np
         return np.clip(np.convolve(env, np.ones(4) / 4.0, mode="same"), 0.0, 1.0)
     except Exception:
         return np.zeros(n_frames, dtype=np.float32)
-
-
-def renderizar_video_shorts(
-    topic_dir: Path,
-    termo: str,
-    blocos: list[dict],
-    avatar_video_path: Path,
-    imagens: list[Path],
-    audio_path: Path,
-    duracao_total: float,
-    saida_final_mp4: Path,
-):
-    """
-    Renderiza o vídeo final Vertical 1080x1920 (9:16) a 30 FPS:
-    - Fundo: Blur dinâmico do tema
-    - Topo (y: 60..1100): Foto nítida do tema com Ken Burns zoom
-    - Centro (y: 1120..1360): Legenda dinâmica em amarelo/branco
-    - Base (y: 1380..1880): Avatar falante circular do Jhonatan com anel de luz
-    """
-    W, H = 1080, 1920
-    FPS = 30
-    total_frames = int(duracao_total * FPS)
-    audio_env = extrair_envelope_audio(FFMPEG, audio_path, total_frames)
-
-    # Carrega frames do avatar falante
-    cap_avatar = cv2.VideoCapture(str(avatar_video_path))
-    avatar_frames = []
-    while True:
-        ret, frm = cap_avatar.read()
-        if not ret:
-            break
-        avatar_frames.append(frm)
-    cap_avatar.release()
-    if not avatar_frames:
-        raise RuntimeError("Não foi possível carregar os frames do avatar falante.")
-
-    # Carrega e prepara as imagens do tema
-    theme_pil_imgs = []
-    for p in imagens:
-        try:
-            with Image.open(p) as raw_im:
-                theme_pil_imgs.append(raw_im.convert("RGB"))
-        except Exception:
-            pass
-    if not theme_pil_imgs:
-        # Imagem procedural de fallback
-        theme_pil_imgs.append(Image.new("RGB", (1080, 1080), (20, 25, 45)))
-
-    # Prepara máscara circular para o avatar (460x460) com Antialiasing Subpixel (LANCZOS 2x)
-    avatar_size = 460
-    mask_2x = Image.new("L", (avatar_size * 2, avatar_size * 2), 0)
-    ImageDraw.Draw(mask_2x).ellipse((4, 4, avatar_size * 2 - 4, avatar_size * 2 - 4), fill=255)
-    mask_circle = mask_2x.resize((avatar_size, avatar_size), Image.Resampling.LANCZOS)
-
-    # Aneis reativos ao áudio da fala (6 níveis de intensidade e brilho dinâmico)
-    reactive_rings = []
-    ring_pad = 20
-    ring_dim = avatar_size + ring_pad * 2
-    for nivel in range(6):
-        r_img = Image.new("RGBA", (ring_dim, ring_dim), (0, 0, 0, 0))
-        d_ring = ImageDraw.Draw(r_img)
-        glow_steps = 10 + nivel * 2
-        max_alpha = int(70 + nivel * 35)
-        for r in range(glow_steps):
-            alfa = int(max_alpha * (1.0 - r / glow_steps))
-            d_ring.ellipse((r, r, ring_dim - r, ring_dim - r), outline=(255, 215, 0, alfa), width=2)
-        # Linha central de neon ouro
-        d_ring.ellipse((ring_pad - 2, ring_pad - 2, avatar_size + ring_pad + 2, avatar_size + ring_pad + 2), outline=(255, 215, 0, 255), width=4)
-        reactive_rings.append(r_img)
-
-    # Inicializa FFmpeg para gravação do fluxo bruto
-    temp_raw_video = topic_dir / "temp_shorts_raw.mp4"
-    proc = subprocess.Popen([
-        FFMPEG, "-y", "-loglevel", "error",
-        "-f", "rawvideo", "-pix_fmt", "bgr24",
-        "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
-        str(temp_raw_video)
-    ], stdin=subprocess.PIPE)
-
-    font_badge = get_font(34, bold=True)
-    font_caption = get_font(52, bold=True)
-    font_name = get_font(30, bold=True)
-    font_handle = get_font(24, bold=False)
-
-    dur_bloco = duracao_total / max(1, len(blocos))
-    dur_img = duracao_total / max(1, len(theme_pil_imgs))
-
-    print(f"> [shorts-maker] Renderizando {total_frames} frames no formato 1080x1920 (9:16)...")
-
-    for f in range(total_frames):
-        t = f / FPS
-        # Bloco atual de texto
-        bloco_idx = min(len(blocos) - 1, int(t / dur_bloco))
-        bloco = blocos[bloco_idx]
-
-        # Imagem atual do tema
-        img_idx = min(len(theme_pil_imgs) - 1, int(t / dur_img))
-        tema_pil = theme_pil_imgs[img_idx]
-
-        # Frame do avatar (loop se necessário)
-        av_frame_bgr = avatar_frames[f % len(avatar_frames)]
-        av_pil = Image.fromarray(cv2.cvtColor(av_frame_bgr, cv2.COLOR_BGR2RGB)).resize((avatar_size, avatar_size), Image.Resampling.LANCZOS)
-
-        # 1. Canvas Vertical Principal
-        canvas = Image.new("RGB", (W, H), (10, 12, 18))
-
-        is_fullscreen_broll = (img_idx % 4 == 2)
-        t_local = (t % dur_img) / max(0.1, dur_img)
-        orig_w, orig_h = tema_pil.size
-
-        # Varia o movimento de câmera a cada corte de forma suave e cinematográfica
-        mov_type = img_idx % 5
-        ease_l = t_local * t_local * (3.0 - 2.0 * t_local)
-        if mov_type == 0:
-            scale = 1.0 + 0.045 * ease_l
-            cw, ch = int(orig_w / scale), int(orig_h / scale)
-            cx, cy = orig_w // 2, orig_h // 2
-        elif mov_type == 1:
-            scale = 1.04
-            cw, ch = int(orig_w / scale), int(orig_h / scale)
-            cx = int((orig_w * 0.47) + (orig_w * 0.06) * ease_l)
-            cy = orig_h // 2
-        elif mov_type == 2:
-            scale = 1.045 - 0.045 * ease_l
-            cw, ch = int(orig_w / scale), int(orig_h / scale)
-            cx, cy = orig_w // 2, orig_h // 2
-        elif mov_type == 3:
-            scale = 1.04
-            cw, ch = int(orig_w / scale), int(orig_h / scale)
-            cx = int((orig_w * 0.53) - (orig_w * 0.06) * ease_l)
-            cy = orig_h // 2
-        else:
-            scale = 1.02 + 0.035 * ease_l
-            cw, ch = int(orig_w / scale), int(orig_h / scale)
-            cx = orig_w // 2
-            cy = int(orig_h * 0.48)
-
-        x1 = max(0, min(orig_w - cw, cx - cw // 2))
-        y1 = max(0, min(orig_h - ch, cy - ch // 2))
-
-        cur_mat_p = imagens[img_idx] if img_idx < len(imagens) else None
-        badge_cat, badge_sub = get_material_info(cur_mat_p)
-        badge_icon = badge_cat.split()[0] if badge_cat else "📸"
-
-        if is_fullscreen_broll:
-            # --- MODO B-ROLL FULLSCREEN CINEMATOGRÁFICO (Tela Cheia 1080x1920) ---
-            # Foto principal ocupa 100% da tela vertical com Ken Burns suave e orgânico
-            cropped_fs = tema_pil.crop((x1, y1, x1 + cw, y1 + ch)).resize((W, H), Image.Resampling.LANCZOS)
-            canvas.paste(cropped_fs, (0, 0))
-
-            # Gradientes escuros sutis no topo e na base para legibilidade perfeita
-            draw = ImageDraw.Draw(canvas)
-            draw.rectangle([(0, 0), (W, 200)], fill=(0, 0, 0, 140))
-            draw.rectangle([(0, H - 450), (W, H)], fill=(0, 0, 0, 160))
-
-            # Tag Fullscreen no topo
-            fs_tag = f"{badge_cat}  •  {termo.upper()}  •  {badge_sub}"
-            font_fs = get_font(24, bold=True)
-            fs_bb = draw.textbbox((0, 0), fs_tag, font=font_fs)
-            fs_w = (fs_bb[2] - fs_bb[0]) + 32
-            draw.rounded_rectangle(((W - fs_w) // 2, 60, (W + fs_w) // 2, 106), radius=14, fill=(15, 20, 30, 225), outline=(0, 255, 240), width=2)
-            draw.text(((W - fs_w) // 2 + 16, 70), fs_tag, font=font_fs, fill=(0, 255, 240))
-        else:
-            # --- MODO ESTÚDIO EDU-DARK VERTICAL ---
-            bg_blur = tema_pil.resize((W, H), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=25))
-            bg_blur = ImageEnhance.Brightness(bg_blur).enhance(0.40)
-            canvas.paste(bg_blur, (0, 0))
-
-            img_w, img_h = 980, 920
-            cropped = tema_pil.crop((x1, y1, x1 + cw, y1 + ch)).resize((img_w, img_h), Image.Resampling.LANCZOS)
-
-            mask_box = Image.new("L", (img_w, img_h), 0)
-            ImageDraw.Draw(mask_box).rounded_rectangle((0, 0, img_w, img_h), radius=32, fill=255)
-            canvas.paste(cropped, ((W - img_w) // 2, 90), mask_box)
-
-            draw = ImageDraw.Draw(canvas)
-            draw.rounded_rectangle(((W - img_w) // 2 - 2, 90 - 2, (W - img_w) // 2 + img_w + 2, 90 + img_h + 2), radius=34, outline=(255, 215, 0, 180), width=3)
-
-            # Badge Temático no topo da foto com categoria documental
-            badge_text = f"{bloco.get('badge', f'🔥 {termo.upper()}')}  •  {badge_cat}"
-            bb = draw.textbbox((0, 0), badge_text, font=font_badge)
-            bw = (bb[2] - bb[0]) + 40
-            bh = (bb[3] - bb[1]) + 20
-            bx = (W - bw) // 2
-            draw.rounded_rectangle((bx, 50, bx + bw, 50 + bh), radius=16, fill=(20, 20, 25, 230), outline=(255, 215, 0), width=2)
-            draw.text((bx + 20, 50 + 10), badge_text, font=font_badge, fill=(255, 255, 255))
-
-        # Pill de Foto de Demonstração no canto superior direito
-        demo_text = f"{badge_icon} {img_idx + 1:02d}/{len(theme_pil_imgs):02d}"
-        font_demo = get_font(22, bold=True)
-        dbb = draw.textbbox((0, 0), demo_text, font=font_demo)
-        dbw = (dbb[2] - dbb[0]) + 22
-        dbh = (dbb[3] - dbb[1]) + 12
-        dx = W - dbw - 60
-        dy = 110 if not is_fullscreen_broll else 60
-        draw.rounded_rectangle((dx, dy, dx + dbw, dy + dbh), radius=10, fill=(10, 15, 25, 230), outline=(0, 220, 255, 220), width=2)
-        draw.text((dx + 11, dy + 5), demo_text, font=font_demo, fill=(0, 240, 255))
-
-        # 4. Legendas Dinâmicas de Shorts no Estilo Karaoke com Destaque Palavra a Palavra!
-        palavras = bloco["texto"].split()
-        total_p = len(palavras)
-        p_por_linha = 4
-        prog_bloco = (t % dur_bloco) / max(0.1, dur_bloco)
-        idx_palavra_ativa = min(total_p - 1, int(prog_bloco * total_p))
-        inicio_w = (idx_palavra_ativa // p_por_linha) * p_por_linha
-        palavras_chunk = [p.upper() for p in palavras[inicio_w : inicio_w + p_por_linha]]
-        palavra_ativa_no_chunk = idx_palavra_ativa - inicio_w
-
-        if palavras_chunk:
-            ty = 1130 if not is_fullscreen_broll else 1220
-            # Calcula larguras individuais para renderização precisa palavra por palavra
-            font_active = get_font(54, bold=True)
-            font_normal = get_font(50, bold=True)
-            word_boxes = []
-            espaco_w = draw.textbbox((0, 0), " ", font=font_normal)[2]
-            total_line_w = 0
-            for w_i, w_txt in enumerate(palavras_chunk):
-                f_use = font_active if w_i == palavra_ativa_no_chunk else font_normal
-                w_bb = draw.textbbox((0, 0), w_txt, font=f_use)
-                w_w = w_bb[2] - w_bb[0]
-                w_h = w_bb[3] - w_bb[1]
-                word_boxes.append((w_txt, w_w, w_h, f_use))
-                total_line_w += w_w
-            total_line_w += espaco_w * (len(palavras_chunk) - 1)
-
-            # Placa de vidro escuro de alta legibilidade para a legenda
-            tx = (W - total_line_w) // 2
-            draw.rounded_rectangle((tx - 26, ty - 14, tx + total_line_w + 26, ty + 68), radius=20, fill=(10, 12, 18, 225), outline=(40, 50, 70, 180), width=1)
-
-            # Renderiza cada palavra com iluminação ativa sincronizada
-            curr_x = tx
-            for w_i, (w_txt, w_w, w_h, f_use) in enumerate(word_boxes):
-                is_active = (w_i == palavra_ativa_no_chunk)
-                cor_texto = (0, 255, 240) if is_active else (255, 255, 255)
-                # Contorno preto em volta de cada palavra
-                for ox in [-2, 0, 2]:
-                    for oy in [-2, 0, 2]:
-                        draw.text((curr_x + ox, ty + oy), w_txt, font=f_use, fill=(0, 0, 0))
-                draw.text((curr_x, ty), w_txt, font=f_use, fill=cor_texto)
-                curr_x += w_w + espaco_w
-
-        # 5. Apresentador Falando (Avatar)
-        if is_fullscreen_broll:
-            # No modo Fullscreen, avatar fica em Picture-In-Picture circular compacto no canto inferior direito
-            pip_size = 220
-            av_pip = av_pil.resize((pip_size, pip_size), Image.Resampling.LANCZOS)
-            mask_pip = mask_circle.resize((pip_size, pip_size), Image.Resampling.LANCZOS)
-            pip_x, pip_y = W - pip_size - 40, H - pip_size - 50
-            # Anel neon ciano no PIP
-            draw.ellipse((pip_x - 6, pip_y - 6, pip_x + pip_size + 6, pip_y + pip_size + 6), outline=(0, 255, 240, 240), width=4)
-            canvas.paste(av_pip, (pip_x, pip_y), mask_pip)
-            # Selo @jhonatan.satiro no PIP
-            draw.rounded_rectangle((pip_x - 10, pip_y + pip_size - 18, pip_x + pip_size + 10, pip_y + pip_size + 18), radius=10, fill=(15, 18, 25, 240), outline=(0, 255, 240), width=2)
-            draw.text((pip_x + 16, pip_y + pip_size - 14), "@jhonatan.satiro", font=get_font(20, bold=True), fill=(0, 255, 240))
-        else:
-            # Modo Estúdio Normal: Avatar centralizado com postura firme e autoridade
-            av_x = (W - avatar_size) // 2
-            av_y = 1380
-            # Anel dourado neon áudio-reativo (pulsa em tempo real com a intensidade da fala)
-            idx_ring = int(min(5, max(0, audio_env[min(f, len(audio_env) - 1)] * 5.9))) if len(audio_env) > 0 else 2
-            ring_reativo = reactive_rings[idx_ring]
-            canvas.paste(ring_reativo, (av_x - ring_pad, av_y - ring_pad), ring_reativo)
-            canvas.paste(av_pil, (av_x, av_y), mask_circle)
-
-            # Crachá elegante do Apresentador
-            name_text = "JHONATAN SÁTIRO"
-            handle_text = "@jhonatan.satiro"
-            nb = draw.textbbox((0, 0), name_text, font=font_name)
-            nw = nb[2] - nb[0]
-            card_w = max(380, nw + 60)
-            card_h = 68
-            cx = (W - card_w) // 2
-            cy = av_y + avatar_size - 32
-            draw.rounded_rectangle((cx, cy, cx + card_w, cy + card_h), radius=20, fill=(15, 18, 25, 240), outline=(255, 215, 0), width=2)
-            draw.text((cx + (card_w - nw) // 2, cy + 6), name_text, font=font_name, fill=(255, 255, 255))
-            hb = draw.textbbox((0, 0), handle_text, font=font_handle)
-            hw = hb[2] - hb[0]
-            draw.text((cx + (card_w - hw) // 2, cy + 38), handle_text, font=font_handle, fill=(255, 215, 0))
-
-        # 6. Barra Neon de Retenção Visual no topo extremo (y = 0..6)
-        prog_total = min(1.0, max(0.0, t / max(1.0, duracao_total)))
-        bar_w = int(W * prog_total)
-        if bar_w > 0:
-            draw.rectangle([(0, 0), (bar_w, 6)], fill=(255, 215, 0))
-            draw.rectangle([(max(0, bar_w - 28), 0), (bar_w, 6)], fill=(0, 255, 255))
-
-        # Converte para BGR e envia ao FFmpeg
-        frame_bgr = cv2.cvtColor(np.array(canvas), cv2.COLOR_RGB2BGR)
-        proc.stdin.write(frame_bgr.tobytes())
-
-        if f % 150 == 0 or f == total_frames - 1:
-            pct = int((f / total_frames) * 100)
-            print(f"> [shorts-maker] Progresso da renderização vertical: {pct}% ({f}/{total_frames} frames)")
-
-    proc.stdin.close()
-    proc.wait()
-
-    # Muxing final do vídeo com o áudio acelerado da narração
-    print("> [shorts-maker] Muxando vídeo vertical 1080x1920 com a narração neural...")
-    cmd_mux = [
-        FFMPEG, "-y", "-loglevel", "error",
-        "-i", str(temp_raw_video),
-        "-i", str(audio_path),
-        "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "192k",
-        "-shortest",
-        str(saida_final_mp4)
-    ]
-    subprocess.run(cmd_mux, check=True)
-
-    # Limpeza do arquivo bruto intermediário
-    try:
-        temp_raw_video.unlink(missing_ok=True)
-    except Exception:
-        pass
-    print(f"> [shorts-maker] ✅ VÍDEO VERTICAL SHORTS PRONTO COM SUCESSO: {saida_final_mp4}")
-
-    # Extrai frame como thumbnail do Short para exibição no app
-    try:
-        thumb_out = saida_final_mp4.parent / "youtube-thumbnail.jpg"
-        subprocess.run([
-            FFMPEG, "-y", "-ss", "00:00:01", "-i", str(saida_final_mp4),
-            "-vframes", "1", "-q:v", "2", str(thumb_out)
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if thumb_out.exists():
-            shutil.copyfile(thumb_out, CONTENT_DIR / "youtube-thumbnail.jpg")
-    except Exception:
-        pass
 
 
 def publicar_shorts_no_youtube(
@@ -1433,50 +178,48 @@ def publicar_shorts_no_youtube(
     total_parts: int = 3,
 ) -> dict:
     """Publica o Short vertical diretamente no canal do YouTube com metadados e tags #Shorts."""
+    canal_h = (os.environ.get("VIDEO_MAKER_CHANNEL_HANDLE", "@jhonatan.satiro") or "@jhonatan.satiro").strip()
+    canal_id = (os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatan-satiro") or "jhonatan-satiro").strip()
+    canal_tag = re.sub(r"[^0-9A-Za-zÀ-ÿ]", "", canal_h.lstrip("@").title()) or "Canal"
     print("\n" + "=" * 70)
-    print("   PUBLICANDO YOUTUBE SHORTS AUTOMATICAMENTE NO CANAL @JHONATAN.SATIRO")
+    print(f"   PUBLICANDO YOUTUBE SHORTS AUTOMATICAMENTE NO CANAL {canal_h.upper()}")
     print("=" * 70)
 
-    low = termo.lower()
-    if any(k in low for k in ["f1", "corrida", "piloto", "camara", "verstappen", "senna", "hamilton", "automobilismo"]):
-        emoji = "🏎️"
-    elif any(k in low for k in ["futebol", "gol", "real madrid", "barcelona", "flamengo", "palmeiras", "ronaldo", "messi", "neymar"]):
-        emoji = "⚽"
-    elif any(k in low for k in ["ia", "ai", "inteligencia", "tech", "computador", "robo", "futuro"]):
-        emoji = "🤖"
-    elif any(k in low for k in ["ciencia", "espaco", "nasa", "universo", "planeta"]):
-        emoji = "🚀"
-    else:
-        emoji = "🔥"
-
+    from robots import shorts_regras as R
+    lang_pub = (os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").strip() or "pt-BR"
+    tag_tema_pub, tag_nicho_pub, _ = R.curar_hashtags_tema(termo, idioma=lang_pub)
+    _lr_pub = lang_pub.split("-")[0].lower()
     if titulo:
-        title = titulo[:100]
-    else:   # fallback raro (o main novo sempre manda o título pronto de robots/shorts_regras.py)
-        from robots import shorts_regras as R
-        tag_tema, tag_nicho, _ = R.curar_hashtags_tema(termo)
-        title = R.formatar_titulo_com_hashtags(f"Por que todo mundo está falando de {termo}?", tag_tema, tag_nicho, emoji=emoji, formato="shorts")
+        title = str(titulo).strip()[:95]
+    else:
+        _tit_fb = {
+            "pt": f"Por que todo mundo está falando de {termo}?",
+            "en": f"Why everyone is talking about {termo}",
+            "de": f"Warum gerade alle über {termo} sprechen",
+            "es": f"Por qué todos hablan de {termo}",
+            "fr": f"Pourquoi tout le monde parle de {termo}",
+        }
+        title = _tit_fb.get(_lr_pub, _tit_fb["en"])[:95]
 
     if descricao:
         desc = descricao[:4900]
-    elif part > 0:
-        desc = (
-            f"Parte {part} de {total_parts} da incrível trajetória de {termo}! 👇 Deixe sua opinião nos comentários!\n\n"
-            f"Assista a todas as partes em ordem e inscreva-se no canal @jhonatan.satiro para não perder as próximas novidades!\n\n"
-            f"#Shorts #Curiosidades #{re.sub(r'[^0-9A-Za-zÀ-ÿ]', '', termo.title())} #JhonatanSatiro"
-        )
     else:
-        desc = (
-            f"Você sabia desse detalhe sobre {termo}? 👇 Deixe sua opinião nos comentários!\n\n"
-            f"Inscreva-se no canal @jhonatan.satiro para não perder as próximas curiosidades em alta!\n\n"
-            f"#Shorts #Curiosidades #{re.sub(r'[^0-9A-Za-zÀ-ÿ]', '', termo.title())} #JhonatanSatiro"
-        )
+        _tag_t = re.sub(r"[^0-9A-Za-zÀ-ÿ]", "", termo.title())
+        _desc_fb = {
+            "pt": f"{termo} — deixe sua opinião nos comentários!\n\nInscreva-se em {canal_h}!\n\n#Shorts #{_tag_t} #{canal_tag}",
+            "en": f"{termo} — drop your thoughts in the comments!\n\nSubscribe to {canal_h}!\n\n#Shorts #{_tag_t} #{canal_tag}",
+            "de": f"{termo} — schreib deine Meinung in die Kommentare!\n\nAbonniere {canal_h}!\n\n#Shorts #{_tag_t} #{canal_tag}",
+            "es": f"{termo} — ¡deja tu opinión en los comentarios!\n\nSuscríbete a {canal_h}!\n\n#Shorts #{_tag_t} #{canal_tag}",
+            "fr": f"{termo} — donnez votre avis en commentaire !\n\nAbonnez-vous à {canal_h} !\n\n#Shorts #{_tag_t} #{canal_tag}",
+        }
+        desc = _desc_fb.get(_lr_pub, _desc_fb["en"])
 
     if tags_custom:
         tags = tags_custom
     else:
-        tags = ["#shorts", "shorts", "curiosidades", "fatos", "viral", termo, "@jhonatan.satiro"]
+        tags = [termo, "shorts", canal_h]
         if part > 0:
-            tags.extend([f"parte {part}", f"parte{part}"])
+            tags.append(f"part {part}")
 
     # Remove qualquer thumbnail antiga 16:9 de vídeo longo para não misturar no Short
     old_thumb = CONTENT_DIR / "youtube-thumbnail.jpg"
@@ -1493,19 +236,32 @@ def publicar_shorts_no_youtube(
         try:
             hdata = json.loads(hist_json.read_text(encoding="utf-8"))
             for v in hdata:
-                if v.get("tipo") == "longo" and v.get("tema", "").lower() == termo.lower() and v.get("url"):
+                if (
+                    v.get("tipo") == "longo"
+                    and v.get("tema", "").lower() == termo.lower()
+                    and v.get("url")
+                    and (v.get("canal_id") or "jhonatan-satiro") == canal_id
+                ):
                     long_video_url = v["url"]
                     break
         except Exception:
             pass
 
     if long_video_url:
-        funnel_cta = f"🎬 ASSISTA AO DOCUMENTÁRIO COMPLETO (12+ MIN): {long_video_url}\n\n"
+        _fnl_map = {
+            "pt": f"🎬 ASSISTA AO DOCUMENTÁRIO COMPLETO: {long_video_url}\n\n",
+            "en": f"🎬 WATCH THE FULL DOCUMENTARY: {long_video_url}\n\n",
+            "de": f"🎬 GANZE DOKUMENTATION ANSEHEN: {long_video_url}\n\n",
+            "es": f"🎬 MIRA EL DOCUMENTAL COMPLETO: {long_video_url}\n\n",
+            "fr": f"🎬 REGARDEZ LE DOCUMENTAIRE COMPLET : {long_video_url}\n\n",
+        }
+        funnel_cta = _fnl_map.get(_lr_pub, _fnl_map["en"])
         if funnel_cta not in desc:
             desc = funnel_cta + desc
 
     # Registra o diretório ativo do tema e metadados base para rastreamento e limpeza
     (CONTENT_DIR / "current-topic-dir.txt").write_text(str(topic_dir), encoding="utf-8")
+    (EXEC_DIR / "current-topic-dir.txt").write_text(str(topic_dir), encoding="utf-8")
     content_meta = {
         "searchTerm": termo,
         "prefix": "Quem é",
@@ -1528,7 +284,7 @@ def publicar_shorts_no_youtube(
         searchTerm: {json.dumps(termo)},
         prefix: 'Quem é',
         privacyStatus: {json.dumps(privacy)},
-        lang: 'pt'
+        lang: {json.dumps(lang_pub)}
       }}
       const contentDir = path.resolve('{CONTENT_DIR.as_posix()}')
 
@@ -1540,9 +296,13 @@ def publicar_shorts_no_youtube(
         tags: {json.dumps(tags)}
       }}, null, 2), 'utf-8')
 
-      console.log('> [youtube-robot] Enviando Short vertical de 1080x1920 para o canal...')
+      const publishAtVal = {json.dumps((os.environ.get("YOUTUBE_PUBLISH_AT") or "").strip())}
+      const resShortTxt = process.env.VIDEO_MAKER_4K_MASTER !== '0' ? '4K 2160x3840' : '1080x1920'
+      console.log(`> [youtube-robot] Enviando Short vertical (${{resShortTxt}}) para o canal...`)
       await youtubeRobot({{
+        channel: {json.dumps(os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro")},
         privacyStatus: {json.dumps(privacy)},
+        ...(publishAtVal ? {{ publishAt: publishAtVal }} : {{}}),
         dir: {json.dumps(topic_dir.as_posix())},
         videoFile: {json.dumps(saida_final_mp4.as_posix())},
         title: {json.dumps(title)},
@@ -1559,9 +319,9 @@ def publicar_shorts_no_youtube(
     pub_script.write_text(pub_code, encoding="utf-8")
 
     try:
-        subprocess.run(["node", str(pub_script)], check=True)
+        subprocess.run(["node", str(pub_script)], check=True, timeout=300)
         # Recupera o recibo do upload
-        recibo_path = CONTENT_DIR / "ultimo-upload.json"
+        recibo_path = EXEC_DIR / "ultimo-upload.json"
         if recibo_path.exists():
             recibo = json.loads(recibo_path.read_text(encoding="utf-8"))
             if topic_dir.exists():
@@ -1576,8 +336,30 @@ def publicar_shorts_no_youtube(
                                                    origem=os.environ.get("SHORTS_ORIGEM", "manual"), titulo=title)
             except Exception as hist_err:
                 print(f"> [shorts-maker] Aviso ao gravar histórico: {hist_err}")
-            # Pasta e materiais preservados para organização permanente
-            print(f"> [shorts-maker] 📁 Materiais do Short preservados em: {topic_dir}")
+            # Exclusão automática somente após publicação confirmada (nunca por temporizador)
+            if (recibo.get("url") or recibo.get("videoId")) and os.environ.get("VIDEO_MAKER_SEM_LIMPEZA") != "1":
+                try:
+                    from robots import pasta_video as _PV
+                    _t_res = topic_dir.resolve()
+                    _em_temas_ou_videos = (
+                        (CONTENT_DIR / "temas").resolve() in _t_res.parents
+                        or (ROOT_DIR / "videos").resolve() in _t_res.parents
+                    )
+                    if _em_temas_ou_videos and _t_res.exists() and _PV._apagar_forcado(_t_res):
+                        print(f"> [shorts-maker] 🗑️ Pasta do Short apagada após publicação confirmada: {_t_res}")
+                        _videos_raiz = (ROOT_DIR / "videos").resolve()
+                        _pai = _t_res.parent
+                        while _pai != _videos_raiz and _videos_raiz in _pai.parents:
+                            try:
+                                if _pai.exists() and not any(_pai.iterdir()):
+                                    _pai.rmdir()
+                                else:
+                                    break
+                            except Exception:
+                                break
+                            _pai = _pai.parent
+                except Exception as del_err:
+                    print(f"> [shorts-maker] Aviso ao limpar pasta publicada do Short: {del_err}")
             return recibo
     except Exception as e:
         print(f"> [shorts-maker] Aviso na publicação: {e}")
@@ -1589,128 +371,6 @@ def publicar_shorts_no_youtube(
     return {}
 
 
-def main_antigo():
-    """Fluxo anterior (60-80 s, séries em partes). Só roda com --modo-antigo."""
-    parser = argparse.ArgumentParser(description="Criador e Publicador Automático de YouTube Shorts com Apresentador Falante")
-    parser.add_argument("--term", type=str, default="", help="Tema do Short (ex: Cristiano Ronaldo)")
-    parser.add_argument("--part", type=int, default=0, help="Número da parte na série de Shorts (ex: 1, 2, 3)")
-    parser.add_argument("--total-parts", type=int, default=3, help="Total de partes da série (padrão: 3)")
-    parser.add_argument("--min-duration", type=float, default=60.0, help="Duração mínima do Short em segundos (padrão: 60.0)")
-    parser.add_argument("--rate", type=str, default="+15%", help="Taxa de velocidade da voz (padrão: +15%)")
-    parser.add_argument("--title", type=str, default="", help="Título customizado para o YouTube")
-    parser.add_argument("--desc", type=str, default="", help="Descrição customizada para o YouTube")
-    parser.add_argument("--tags", type=str, default="", help="Tags customizadas separadas por vírgula")
-    parser.add_argument("--privacy", type=str, default="public", choices=["public", "unlisted", "private"], help="Visibilidade")
-    parser.add_argument("--no-publish", action="store_true", help="Apenas gera o vídeo vertical sem publicar")
-    args, _ = parser.parse_known_args()
-
-    termo = args.term.strip()
-    if not termo:
-        # Tenta pegar o tema em alta do radar ou histórico
-        radar_path = CONTENT_DIR / "radar-temas.json"
-        if radar_path.exists():
-            try:
-                rdata = json.loads(radar_path.read_text(encoding="utf-8"))
-                sugestoes = rdata.get("sugestoes", [])
-                if sugestoes:
-                    termo = sugestoes[0].get("tema") or sugestoes[0].get("termo") or ""
-            except Exception:
-                pass
-    if not termo:
-        termo = "Cristiano Ronaldo"
-
-    part_label = f" (Parte {args.part} de {args.total_parts})" if args.part > 0 else ""
-    print("\n" + "=" * 70)
-    print("   CRIADOR AUTOMÁTICO DE YOUTUBE SHORTS (1080x1920)")
-    print(f"   Tema: '{termo}'{part_label} | Apresentador: Jhonatan Sátiro Falante")
-    print(f"   Exigência de Duração Mínima: {args.min_duration:.1f}s")
-    print("=" * 70)
-
-    parte_nome = f"parte_{args.part}" if args.part > 0 else "parte_1"
-    topic_dir = ROOT_DIR / "videos" / slugify(termo) / "shorts" / parte_nome
-    topic_dir.mkdir(parents=True, exist_ok=True)
-    (topic_dir / "materiais").mkdir(parents=True, exist_ok=True)
-    try:
-        (CONTENT_DIR / "current-topic-dir.txt").write_text(str(topic_dir), encoding="utf-8")
-    except Exception:
-        pass
-
-    # 1. Roteiro Factual Otimizado para Shorts (Mínimo 60s)
-    resumo = buscar_resumo_shorts(termo)
-    blocos = gerar_roteiro_shorts(
-        termo=termo,
-        extract=resumo.get("extract", ""),
-        part=args.part,
-        total_parts=args.total_parts,
-        min_words=165,
-    )
-    texto_completo = " ".join([b["texto"] for b in blocos])
-    print(f"\n> [shorts-maker] Roteiro em {len(blocos)} Atos (Palavras: {len(texto_completo.split())}):")
-    for b in blocos:
-        print(f"  [{b['badge']}] {b['texto']}")
-
-    # 2. Narração Neural Garantindo Duração Mínima de 60 Segundos
-    audio_path = topic_dir / "shorts-voice.mp3"
-    print(f"\n> [shorts-maker] Gerando narração neural (rate={args.rate}, meta={args.min_duration:.1f}s)...")
-    duracao = asyncio.run(gerar_voz_shorts(
-        texto_completo=texto_completo,
-        saida_mp3=audio_path,
-        rate=args.rate,
-        min_duracao=args.min_duration,
-    ))
-    print(f"> [shorts-maker] Duração total do áudio: {duracao:.2f} segundos (Garantido >= {args.min_duration:.1f}s)")
-
-    # 3. Avatar Falante do Apresentador
-    avatar_src = get_avatar_path()
-    avatar_video = topic_dir / "avatar_falando.mp4"
-    print(f"\n> [shorts-maker] Animando avatar falante do apresentador ({avatar_src.name})...")
-    animar_avatar_falante(str(avatar_src), str(audio_path), str(avatar_video))
-    print(f"> [shorts-maker] Vídeo do apresentador falante gerado: {avatar_video}")
-
-    # 4. Imagens do Tema com Filtro Anti-Homônimos e Âncora Contextual (24 a 30 materiais de demonstração)
-    print("\n> [shorts-maker] Baixando acervo amplo de fotos e materiais de demonstração do tema (meta: 26 materiais)...")
-    imagens = baixar_imagens_shorts(termo, topic_dir, total=26, extract=resumo.get("extract", ""), blocos=blocos)
-    print(f"> [shorts-maker] {len(imagens)} fotos e materiais de demonstração prontos para o vídeo.")
-
-    # 5. Renderização do Vídeo Vertical 1080x1920
-    saida_final = topic_dir / "shorts.mp4"
-    renderizar_video_shorts(
-        topic_dir=topic_dir,
-        termo=termo,
-        blocos=blocos,
-        avatar_video_path=avatar_video,
-        imagens=imagens,
-        audio_path=audio_path,
-        duracao_total=duracao,
-        saida_final_mp4=saida_final,
-    )
-
-    # 6. Publicação no YouTube
-    tags_list = [t.strip() for t in args.tags.split(",") if t.strip()] if args.tags else None
-    if not args.no_publish:
-        publicar_shorts_no_youtube(
-            saida_final_mp4=saida_final,
-            termo=termo,
-            topic_dir=topic_dir,
-            privacy=args.privacy,
-            titulo=args.title,
-            descricao=args.desc,
-            tags_custom=tags_list,
-            part=args.part,
-            total_parts=args.total_parts,
-        )
-
-    print("\n" + "=" * 70)
-    print("   ✅ PROCESSO DE CRIAÇÃO DO YOUTUBE SHORTS FINALIZADO COM SUCESSO!")
-    print(f"   Duração: {duracao:.2f}s | Arquivo gerado: {saida_final}")
-    print("=" * 70 + "\n")
-
-
-# ==============================================================================
-# FLUXO NOVO (padrão): 25–45 s, tema nunca repetido, título específico, cena a cada 2–3 s,
-# foto em tela cheia, legenda de 2–3 palavras sincronizada, avatar visível, imagens seguras.
-# Regras em robots/shorts_regras.py
-# ==============================================================================
 MATERIAIS_DO_SHORT = (
     "mat_*.png", "short_img_*.png", "clipe_*.mp4", "clipe_bruto_*", "bandeira.*", "mapa.*", "short_bruto.mp4",
     "efeitos.wav", "trilha.wav", "avatar_falando.mp4", "shorts-voice*.mp3", "*.sapi.wav", "temp_*.mp4", "*.tmp",
@@ -1721,7 +381,7 @@ def preparar_pasta_do_short(t_dir: Path) -> None:
     """Antes de gerar: tira o resultado e os recibos de uma geração anterior desta mesma pasta
     (um shorts.mp4 velho nunca mais passa por 'gerado agora' se a geração nova falhar)."""
     for nome in ("shorts.mp4", "short_bruto.mp4", "youtube-publicado.json", "controle.json", "youtube-override.json",
-                 "youtube-metadata.json", "youtube-thumbnail.jpg", "shorts-capa.jpg"):
+                 "youtube-metadata.json", "youtube-thumbnail.jpg", "shorts-capa.jpg", "shorts-thumb-frame0.png"):
         try:
             (t_dir / nome).unlink(missing_ok=True)
         except Exception:
@@ -1731,7 +391,8 @@ def preparar_pasta_do_short(t_dir: Path) -> None:
             velho.unlink()
         except Exception:
             pass
-    shutil.rmtree(t_dir / "materiais", ignore_errors=True)
+    for sub_limpar in ("materiais", "extra_midia", "web_prints", "clipes_extra", "dub_clipes", "clipes", "fotos"):
+        shutil.rmtree(t_dir / sub_limpar, ignore_errors=True)
     (t_dir / "materiais").mkdir(parents=True, exist_ok=True)
 
 
@@ -1763,31 +424,79 @@ def _tema_reserva(R) -> str:
 
 
 def main():
-    if "--modo-antigo" in sys.argv:
-        sys.argv.remove("--modo-antigo")
-        return main_antigo()
     from robots import shorts_regras as R
     import robots.free_engine as fe
 
-    ap = argparse.ArgumentParser(description="YouTube Shorts vertical 60+ s com apresentador falante")
+    ap = argparse.ArgumentParser(description="YouTube Shorts vertical de 75 a 120 s com apresentador falante")
     ap.add_argument("--term", default="", help="Tema (vazio = TOP 1 do radar ainda não usado)")
     ap.add_argument("--privacy", default="public", choices=["public", "unlisted", "private"])
     ap.add_argument("--no-publish", action="store_true", help="Só gera (para revisar/aprovar no app)")
     ap.add_argument("--publish-at", default="", help="Agendar: ISO 8601, ex. 2026-11-09T12:00:00-03:00")
     ap.add_argument("--forcar", action="store_true", help="Gera mesmo se o tema já foi publicado nos últimos 60 dias")
-    ap.add_argument("--max-duration", type=float, default=75.0)
-    ap.add_argument("--min-duration", type=float, default=60.0)
-    ap.add_argument("--rate", default="+15%", help="Velocidade da voz acelerada de alta retenção (padrão +15%)")
-    ap.add_argument("--voz", default="pt-BR-AntonioNeural")
+    ap.add_argument("--max-duration", type=float, default=60.0)
+    ap.add_argument("--min-duration", type=float, default=50.0)
+    ap.add_argument("--rate", default="", help="Velocidade da voz natural de narração (padrão do canal ou +2%%)")
+    ap.add_argument("--voz", default="", help="Voz neural Edge-TTS (padrão do canal ou pt-BR-AntonioNeural)")
+    ap.add_argument("--channel", default="", help="ID/slug do canal cadastrado em content/canais.json")
+    ap.add_argument("--lang", default="", help="Idioma do Short (pt-BR, pt-AO, en-US, es-ES, fr-FR, de-AT, de-DE)")
     ap.add_argument("--title", default="")
     ap.add_argument("--desc", default="")
     ap.add_argument("--tags", default="")
-    ap.add_argument("--part", type=int, default=0, help="Número da parte na série de Shorts (1, 2 ou 3)")
-    ap.add_argument("--total-parts", type=int, default=3, help="Total de partes na trilogia (padrão 3)")
-    ap.add_argument("--trilogia", action="store_true", help="Gera automaticamente a trilogia completa (Parte 1, 2 e 3 de 60+ s)")
+    ap.add_argument("--part", type=int, default=0, help="Número da parte na série de Shorts (1 a 5)")
+    ap.add_argument("--total-parts", type=int, default=5,
+                    help="Máximo de partes da série (padrão 5). A série é dinâmica: encolhe se faltar material em alta")
+    ap.add_argument("--trilogia", "--serie", dest="trilogia", action="store_true",
+                    help="Gera a série completa de Shorts (até 5 partes de 85+ s cada, conforme o material em alta)")
+    ap.add_argument("--min-duration-serie", type=float, default=50.0, help="Duração mínima de cada parte da série (padrão 50 s)")
+    ap.add_argument("--max-duration-serie", type=float, default=60.0, help="Duração máxima de cada parte da série (padrão 60 s)")
+    ap.add_argument("--sem-radar", action="store_true",
+                    help="Roteiro antigo, só com a história da Wikipédia (sem buscar o que está em alta)")
+    ap.add_argument("--contar-partes", action="store_true",
+                    help="Só informa quantas partes a série terá com o material em alta de agora e sai")
     ap.add_argument("--url-longo", default="", help="Link do vídeo longo para incluir no CTA da Parte 3")
     ap.add_argument("--output-dir", default="", help="Pasta de saída isolada para este vídeo")
+    ap.add_argument("--usar-avatar", action="store_true", help="Força renderização com avatar falante")
+    ap.add_argument("--sem-avatar", action="store_true", help="Gera em modo faceless/dark sem avatar")
+    ap.add_argument("--text-file", default="", help="Arquivo .txt com roteiro personalizado para seguir fielmente")
+    ap.add_argument("--descricao", default="", help="Descrição personalizada do tema para orientar/narrar o Short")
     args = ap.parse_args()
+    if getattr(args, "publish_at", ""):
+        os.environ["YOUTUBE_PUBLISH_AT"] = str(args.publish_at).strip()
+
+    CANAIS = None
+    try:
+        from robots import canais as CANAIS
+        if args.channel or args.lang:
+            CANAIS.aplicar_env_canal(args.channel or None, idioma_override=(args.lang or None))
+        elif not os.environ.get("VIDEO_MAKER_CHANNEL"):
+            CANAIS.aplicar_env_canal(None, idioma_override=(args.lang or None))
+    except Exception:
+        pass
+    lang_ativo = (args.lang or os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").strip() or "pt-BR"
+    os.environ["VIDEO_MAKER_LANG"] = lang_ativo
+    args.voz = (args.voz or os.environ.get("VIDEO_MAKER_VOICE") or "pt-BR-AntonioNeural").strip()
+    if CANAIS is not None and hasattr(CANAIS, "voz_para_idioma"):
+        args.voz = CANAIS.voz_para_idioma(lang_ativo, args.voz)
+    args.rate = (args.rate or os.environ.get("VIDEO_MAKER_RATE") or "+5%").strip()
+    videos_base = Path(os.environ["VIDEO_MAKER_VIDEOS_DIR"]) if os.environ.get("VIDEO_MAKER_VIDEOS_DIR") else (ROOT_DIR / "videos")
+    canal_ativo_id = os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatan-satiro")
+    if args.sem_avatar:
+        usar_avatar = False
+    elif args.usar_avatar:
+        usar_avatar = True
+    elif os.environ.get("VIDEO_MAKER_USAR_AVATAR") in ("0", "1"):
+        usar_avatar = (os.environ.get("VIDEO_MAKER_USAR_AVATAR") == "1")
+    else:
+        try:
+            from robots import canais as CANAIS
+            usar_avatar = CANAIS.usar_avatar_ativo(canal_ativo_id)
+        except Exception:
+            usar_avatar = True
+    os.environ["VIDEO_MAKER_USAR_AVATAR"] = "1" if usar_avatar else "0"
+    canal_handle_ativo = os.environ.get("VIDEO_MAKER_CHANNEL_HANDLE", "@jhonatan.satiro").strip() or "@jhonatan.satiro"
+    canal_id_yt_ativo = os.environ.get("VIDEO_MAKER_CHANNEL_ID_YT", "").strip() or (
+        "UCrtwJqjr28ewq25vgwFKBCA" if canal_ativo_id == "jhonatan-satiro" else ""
+    )
 
     hist = R.carregar_historico()
     pergunta = os.environ.get("VIRAL_PERGUNTA", "").strip()
@@ -1811,167 +520,658 @@ def main():
         print("> [shorts-maker]    Escolha outro tema ou rode com --forcar.")
         sys.exit(3)
 
-    resumo = buscar_resumo_shorts(termo)
-    fatos = R.buscar_fatos(termo, resumo.get("extract", ""))
-    if not fatos.get("frases"):
-        # Fallback rico para temas populares/nichados que não possuem artigo literal na Wikipedia (ex: "Vozinha")
-        manchete_ctx = manchete or f"{termo} está conquistando grande repercussão no Brasil"
-        perg_ctx = pergunta or f"Qual é o verdadeiro segredo por trás do sucesso de {termo}?"
-        ext_fallback = f"{termo} tornou-se um dos assuntos mais comentados e procurados recentemente. {manchete_ctx}. {perg_ctx}. Sua trajetória chama a atenção pela originalidade e pelo enorme impacto nas redes sociais e na cultura popular."
-        fatos = R.buscar_fatos(termo, ext_fallback)
-        if not fatos.get("frases"):
-            fatos = {
-                "tema": termo,
-                "texto": ext_fallback,
-                "frases": [
-                    f"{termo} é hoje um dos temas mais comentados do momento.",
-                    f"{manchete_ctx}.",
-                    f"{perg_ctx}.",
-                    f"A repercussão em torno de {termo} continua crescendo a cada dia."
-                ]
-            }
+    if _ORQ is not None:
+        try:
+            _plano_s = _ORQ.preparar_plano_producao(
+                tema=termo,
+                canal_id=canal_ativo_id,
+                idioma=lang_ativo,
+                modo="shorts",
+                arquivo_roteiro=getattr(args, "text_file", "") or "",
+                descricao=getattr(args, "descricao", "") or "",
+                usar_avatar=usar_avatar,
+            )
+            _e3_s = _plano_s.get("etapas", {}).get("agente_3_roteiro_continuidade", {})
+            _e5_s = _plano_s.get("etapas", {}).get("agente_5_audio_edicao", {})
+            print(
+                f"> [orquestrador] 🤖 8 Agentes alinhados para Shorts ({canal_handle_ativo} | {lang_ativo}): "
+                f"roteiro={_e3_s.get('modo_roteiro', 'padrao')} | voz={_e5_s.get('voz_principal', args.voz)} | "
+                f"avatar={'Sim' if usar_avatar else 'Dark'}",
+                flush=True,
+            )
+        except Exception as _err_orq_s:
+            print(f"> [orquestrador] Aviso no planejamento de Shorts: {_err_orq_s}", flush=True)
 
-    def gerar_um_short(p_num: int, total_p: int = 3):
-        tag_parte = f" (Parte {p_num} de {total_p})" if p_num > 0 else ""
+    # Tema vindo do radar pode ser um ÂNGULO ("GTA 6 lançamento"): as notícias seguem o ângulo; a Wikipédia e as
+    # fotos seguem o tema-mãe ("GTA 6" / "Grand Theft Auto VI"); a fala usa o tema-mãe.
+    info_radar = R.info_tema_radar(termo)
+    tema_base = (info_radar.get("tema_base") or "").strip()
+    pergunta = pergunta or info_radar.get("pergunta", "")
+    manchete = manchete or info_radar.get("manchete", "")
+    fatos = {"titulo": termo, "texto": "", "frases": []}
+    termo_fala = tema_base or termo
+    termo_midia = termo
+    texto_custom = ""
+    if getattr(args, "text_file", "") and Path(args.text_file).exists():
+        _tf_txt = Path(args.text_file).read_text(encoding="utf-8", errors="ignore").strip()
+        if _tf_txt:
+            texto_custom = _tf_txt
+    elif getattr(args, "descricao", "").strip():
+        manchete = manchete or args.descricao.strip()
+
+    RV, contexto_alta = None, {}
+    fatos_rv = {**fatos, "frases": []}
+    modo_historia_local = False
+
+    def partes_da_serie(maximo: int) -> int:
+        return min(3, max(1, maximo))
+
+    if args.contar_partes:
+        n_partes = partes_da_serie(args.total_parts)
+        (EXEC_DIR / "serie-partes.json").write_text(json.dumps({"tema": termo, "partes": n_partes}, ensure_ascii=False),
+                                                     encoding="utf-8")
+        print(f"> [shorts-maker] Série: {n_partes} parte(s) para '{termo}'")
+        print(f"SERIE_PARTES={n_partes}")
+        return
+
+    def _traduzir_blocos_short(lista_blocos: list[dict]) -> list[dict]:
+        """Traduz blocos de fala, badge e destaque em paralelo com retentativas para o idioma do canal."""
+        if not lang_ativo:
+            return lista_blocos
+        if lang_ativo.lower().startswith("pt"):
+            if not CANAIS:
+                return lista_blocos
+            for _b in lista_blocos:
+                for _campo in ("texto", "destaque"):
+                    _val = str(_b.get(_campo) or "").strip()
+                    if _val:
+                        try:
+                            _trad = CANAIS.traduzir_texto_livre(_val, "pt-BR", "auto")
+                            if _trad and _trad.strip():
+                                _b[_campo] = _trad.strip()
+                                if _campo == "texto" and "text" in _b:
+                                    _b["text"] = _trad.strip()
+                        except Exception:
+                            pass
+            return lista_blocos
+        if not CANAIS:
+            # Sem tradutor: ao menos nenhum CTA/rótulo pode ficar em português.
+            for _b in lista_blocos:
+                _b["texto"] = _loc_cta(str(_b.get("texto") or ""), lang_ativo)
+                for _c in ("badge", "destaque"):
+                    if _b.get(_c):
+                        _b[_c] = _loc_rot(str(_b[_c]), lang_ativo)
+            return lista_blocos
+
+        _lang_root = lang_ativo.split("-")[0].lower()
+        _badge_map = {
+            "en": {
+                "EM ALTA MULTI-FONTE": "TRENDING MULTI-SOURCE",
+                "EM ALTA AGORA": "TRENDING NOW",
+                "E VOCÊ?": "AND YOU?",
+                "NO YOUTUBE HOJE": "ON YOUTUBE TODAY",
+                "O IMPACTO REAL": "THE REAL IMPACT",
+                "POR TRÁS DO DEBATE": "BEHIND THE DEBATE",
+                "O QUE OBSERVAR": "WHAT TO OBSERVE",
+                "VISÃO GERAL": "OVERVIEW",
+                "VIRADA DE CHAVE": "KEY TURN",
+                "FATO OCULTO": "HIDDEN FACT",
+                "RETA FINAL": "FINAL STRETCH",
+                "ATUALIZAÇÃO": "UPDATE",
+                "MAIS PROCURADO": "MOST SEARCHED",
+                "INTERESSE EM ALTA": "RISING INTEREST",
+                "REPERCUSSÃO ONLINE": "ONLINE BUZZ",
+                "DEBATE NA COMUNIDADE": "COMMUNITY DEBATE",
+                "O CONTEXTO": "THE CONTEXT",
+            },
+            "es": {
+                "EM ALTA MULTI-FONTE": "TENDENCIA MULTI-FUENTE",
+                "EM ALTA AGORA": "TENDENCIA AHORA",
+                "E VOCÊ?": "¿Y TÚ?",
+                "NO YOUTUBE HOJE": "EN YOUTUBE HOY",
+                "VIRADA DE CHAVE": "GIRO CLAVE",
+                "FATO OCULTO": "DATO OCULTO",
+                "RETA FINAL": "RECTA FINAL",
+                "ATUALIZAÇÃO": "ACTUALIZACIÓN",
+                "MAIS PROCURADO": "MÁS BUSCADO",
+            },
+            "fr": {
+                "EM ALTA MULTI-FONTE": "TENDANCE MULTI-SOURCE",
+                "EM ALTA AGORA": "TENDANCE ACTUELLE",
+                "E VOCÊ?": "ET VOUS ?",
+                "NO YOUTUBE HOJE": "SUR YOUTUBE AUJOURD'HUI",
+                "VIRADA DE CHAVE": "TOURNANT CLÉ",
+                "FATO OCULTO": "FAIT CACHÉ",
+                "RETA FINAL": "DERNIÈRE LIGNE DROITE",
+                "ATUALIZAÇÃO": "MISE À JOUR",
+                "MAIS PROCURADO": "PLUS RECHERCHÉ",
+            },
+            "de": {
+                "EM ALTA MULTI-FONTE": "TREND MULTI-QUELLE",
+                "EM ALTA AGORA": "JETZT IM TREND",
+                "E VOCÊ?": "UND DU?",
+                "NO YOUTUBE HOJE": "HEUTE AUF YOUTUBE",
+                "O IMPACTO REAL": "DIE ECHTE WIRKUNG",
+                "POR TRÁS DO DEBATE": "HINTER DER DEBATTE",
+                "O QUE OBSERVAR": "WORAUF ACHTEN",
+                "VISÃO GERAL": "ÜBERBLICK",
+                "VIRADA DE CHAVE": "WENDEPUNKT",
+                "FATO OCULTO": "VERSTECKTER FAKT",
+                "RETA FINAL": "ENDSPURT",
+                "ATUALIZAÇÃO": "UPDATE",
+                "MAIS PROCURADO": "MEISTGESUCHT",
+            },
+            "it": {
+                "EM ALTA MULTI-FONTE": "TENDENZA MULTI-FONTE",
+                "EM ALTA AGORA": "DI TENDENZA ORA",
+                "E VOCÊ?": "E TU?",
+                "NO YOUTUBE HOJE": "SU YOUTUBE OGGI",
+                "VIRADA DE CHAVE": "SVOLTA CHIAVE",
+                "FATO OCULTO": "FATTO NASCOSTO",
+                "RETA FINAL": "RUSH FINALE",
+                "ATUALIZAÇÃO": "AGGIORNAMENTO",
+                "MAIS PROCURADO": "PIÙ CERCATO",
+            },
+        }.get(_lang_root, {})
+
+        def _trad_com_retry(txt_in: str) -> tuple[str, bool]:
+            t_in = str(txt_in or "").strip()
+            if not t_in:
+                return t_in, True
+            for _tent in range(3):
+                try:
+                    res = CANAIS.traduzir_texto_livre(t_in, lang_ativo, "pt")
+                    if res and res.strip():
+                        return res.strip(), (res.strip().lower() != t_in.lower())
+                except Exception:
+                    pass
+                time.sleep(0.25 * (_tent + 1))
+            return t_in, False
+
+        _pt_markers_sh_re = re.compile(
+            r"[ãõçáéíóúâêôà]|(?:\b(?:não|você|para|sobre|como|mais|também|entre|história|verdade|"
+            r"neste|nesse|momento|assunto|aparece|alta|plataformas|mesmo|tempo|agora|ainda|isso|isto|"
+            r"esse|essa|esta|este|aquele|aquela|com|sem|por|dos|das|nos|nas|aos|pelo|pela|uma|uns|umas|"
+            r"que|onde|quando|porque|muito|pouco|antes|depois|sempre|nunca|pode|fazer|tudo|cada|"
+            r"últimas|novidades)\b)",
+            re.I,
+        )
+
+        def _precisa_trad_sh(b_it: dict) -> bool:
+            if b_it.get("_traduzido_para") != lang_ativo:
+                return True
+            return bool(_pt_markers_sh_re.search(str(b_it.get("texto") or "")))
+
+        def _trad_item(b_it: dict) -> None:
+            if not _precisa_trad_sh(b_it):
+                return
+            ok_all = True
+            for campo in ("texto", "badge", "destaque"):
+                val_orig = str(b_it.get(campo) or "").strip()
+                if not val_orig:
+                    continue
+                if campo == "badge" and val_orig.upper() in _badge_map:
+                    b_it[campo] = _badge_map[val_orig.upper()]
+                    continue
+                traduzido, mudou = _trad_com_retry(val_orig)
+                if campo == "texto" and (not mudou and _pt_markers_sh_re.search(val_orig)):
+                    ok_all = False
+                b_it[campo] = traduzido.upper() if campo == "destaque" else traduzido
+                if campo == "texto" and "text" in b_it:
+                    b_it["text"] = b_it[campo]
+            # Rede de segurança: CTA/rótulo em PT que sobrou vira o equivalente no idioma do canal
+            b_it["texto"] = _loc_cta(str(b_it.get("texto") or ""), lang_ativo)
+            for _c in ("badge", "destaque"):
+                if b_it.get(_c):
+                    b_it[_c] = _loc_rot(str(b_it[_c]), lang_ativo)
+            if b_it.get("texto"):
+                try:
+                    b_it["destaques"] = R.destaque_de(b_it["texto"], termo_fala)
+                except Exception:
+                    pass
+            if ok_all:
+                b_it["_traduzido_para"] = lang_ativo
+
+        pendentes = [b for b in lista_blocos if _precisa_trad_sh(b)]
+        if len(pendentes) > 1:
+            try:
+                from concurrent.futures import ThreadPoolExecutor as _ShTrPool
+                with _ShTrPool(max_workers=6) as _stp:
+                    list(_stp.map(_trad_item, pendentes))
+            except Exception:
+                for b_it in pendentes:
+                    _trad_item(b_it)
+        else:
+            for b_it in pendentes:
+                _trad_item(b_it)
+        return lista_blocos
+
+    def gerar_um_short(p_num: int, total_p: int = 5, info_viral_pronto: dict | None = None):
+        info_viral = info_viral_pronto
+        min_dur = max(args.min_duration, args.min_duration_serie) if p_num > 0 else args.min_duration
+        max_dur = max(args.max_duration, args.max_duration_serie) if p_num > 0 else args.max_duration
+        tag_parte = f" (Parte {p_num} de {total_p})" if p_num > 0 and total_p > 1 else ""
+        res_hdr_sh = "4K 2160x3840" if os.environ.get("VIDEO_MAKER_4K_MASTER", "1") != "0" else "1080x1920"
         print("\n" + "=" * 70)
-        print(f"   YOUTUBE SHORT 1080x1920 | Tema: {termo}{tag_parte} | alvo {args.min_duration:.0f}-{args.max_duration:.0f}s")
+        print(f"   YOUTUBE SHORT {res_hdr_sh} | Tema: {termo}{tag_parte} | Free Claude Direto")
         print("=" * 70)
         parte_nome = f"parte_{p_num}" if p_num > 0 else "parte_1"
         if getattr(args, "output_dir", None):
             t_dir = Path(args.output_dir)
         else:
-            t_dir = ROOT_DIR / "videos" / slugify(termo) / "shorts" / parte_nome
+            slug_tema_lang = slugify(termo) if lang_ativo == "pt-BR" else f"{slugify(termo)}_{slugify(lang_ativo)}"
+            t_dir = videos_base / slug_tema_lang / "shorts" / parte_nome
         t_dir.mkdir(parents=True, exist_ok=True)
         preparar_pasta_do_short(t_dir)
         try:
             (CONTENT_DIR / "current-topic-dir.txt").write_text(str(t_dir), encoding="utf-8")
+            (EXEC_DIR / "current-topic-dir.txt").write_text(str(t_dir), encoding="utf-8")
         except Exception:
             pass
 
-        try:
-            fe.definir_contexto_tema(f"{termo} {fatos.get('texto', '')}")
-        except Exception:
-            pass
         a_path = t_dir / "shorts-voice.mp3"
-        max_palavras, nivel, dur, tempos, blocos = 165, 0, 0.0, [], []
 
-        if p_num > 0:
-            blocos = gerar_roteiro_shorts(termo, fatos.get("texto", ""), part=p_num, total_parts=total_p, min_words=185)
-            texto = " ".join(b["texto"] for b in blocos)
-            print(f"> [shorts-maker] Roteiro Trilogia Parte {p_num} em {len(blocos)} blocos ({len(texto.split())} palavras)")
-            print("> [shorts-maker] Gerando narração neural rápida (+15%)...")
-            dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate)
-            print(f"> [shorts-maker] Narração: {dur:.1f}s")
-        else:
-            for tentativa in range(6):
-                blocos = R.roteiro_short(termo, fatos, pergunta, manchete, max_palavras=max_palavras, nivel_corte=nivel)
+        # CAMINHO ÚNICO E DIRETO: Free Claude gera o roteiro (ou usa --text-file fielmente)
+        try:
+            from robots import roteiro as _ROT_DIRECT
+        except ImportError:
+            import roteiro as _ROT_DIRECT  # type: ignore
+
+        print("PROGRESSO: 8 | Gerando roteiro Short (Free Claude)", flush=True)
+        pacote_rot = _ROT_DIRECT.gerar_roteiro_short(
+            termo=termo_fala or termo,
+            lang=lang_ativo or "pt-BR",
+            parte=p_num,
+            total_partes=total_p,
+            text_file=getattr(args, "text_file", "") or "",
+            descricao_extra=getattr(args, "descricao", "") or "",
+        )
+        blocos = []
+        consultas_visuais_rot = []
+        raw_blocos = pacote_rot.get("blocos") or []
+        _l_fb_b = (lang_ativo or "pt-BR").split("-")[0].lower()
+        _fb_dest, _fb_fato = {
+            "en": ("HIGHLIGHT", "FACT"),
+            "de": ("HIGHLIGHT", "FAKT"),
+            "es": ("DESTACADO", "DATO"),
+            "fr": ("POINT CLÉ", "FAIT"),
+        }.get(_l_fb_b, ("DESTAQUE", "FATO"))
+        for idx_b, b in enumerate(raw_blocos):
+            tipo_b = "gancho" if idx_b == 0 else ("cta" if idx_b == len(raw_blocos) - 1 else "fato")
+            badge_b = (b.get("titulo_card") or "").strip().upper() or (_fb_dest if idx_b == 0 else _fb_fato)
+            txt_b = str(b.get("texto") or "").strip()
+            vq_b = str(b.get("busca_visual") or termo).strip()
+            if vq_b and vq_b not in consultas_visuais_rot:
+                consultas_visuais_rot.append(vq_b)
+            blocos.append({
+                "id": idx_b,
+                "tipo": tipo_b,
+                "badge": badge_b,
+                "texto": txt_b,
+                "text": txt_b,
+                "destaque": badge_b,
+                "busca_visual": vq_b,
+            })
+        info_viral = {
+            "titulo_viral": pacote_rot.get("titulo") or termo,
+            "descricao": pacote_rot.get("descricao") or "",
+            "tags": pacote_rot.get("tags") or [],
+            "headline_thumb": pacote_rot.get("headline_thumb") or termo.upper(),
+            "comentario_fixado": pacote_rot.get("comentario_fixado") or "",
+            "capitulo": f"Parte {p_num}/{total_p}" if p_num > 0 and total_p > 1 else "Short Direto",
+            "blocos": blocos,
+            "total": total_p,
+            "parte": p_num,
+        }
+        texto = " ".join(b["texto"] for b in blocos)
+        print(f"> [shorts-maker] Roteiro Free Claude em {len(blocos)} blocos ({len(texto.split())} palavras)")
+
+        # Paralelismo I/O: inicia a coleta de fotos/clipes em background ENQUANTO o TTS neural gera o áudio!
+        from concurrent.futures import ThreadPoolExecutor as _PrepShPool
+        from robots import materiais as MAT
+        _dur_est_pre = min(float(max_dur), max(55.0 if max_dur <= 60.5 else 82.0, len(texto.split()) / 2.75))
+        cenas_est_pre = max(len(blocos), int(_dur_est_pre / 2.6) + 1)
+        mix_sh = MAT.planejar_mix_proporcional(cenas_est_pre, termo=termo)
+        meta_fotos = mix_sh["fotos"]
+        _textos_mat_pre = [b["texto"] for b in blocos]
+        _mat_pool = _PrepShPool(max_workers=1)
+        _fut_mat = _mat_pool.submit(
+            MAT.coletar,
+            termo_midia,
+            t_dir,
+            fe,
+            FFMPEG,
+            _textos_mat_pre,
+            total_fotos=meta_fotos,
+            n_clipes=mix_sh["clipes"],
+            vertical=True,
+            consultas_visuais=consultas_visuais_rot,
+        )
+
+        print("PROGRESSO: 20 | Gerando narração neural (TTS) + coletando mídia em paralelo", flush=True)
+        print("> [shorts-maker] Gerando narração neural (enquanto coleta fotos/clipes em paralelo)...")
+        try:
+            dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate, blocos=blocos)
+        except Exception:
+            _mat_pool.shutdown(wait=False, cancel_futures=True)
+            raise
+        if max_dur <= 60.5 and dur > 62.0 and not getattr(args, "text_file", ""):
+            for _tent_corte in range(2):
+                if dur <= 61.0 or len(blocos) < 6:
+                    break
+                blocos.pop(len(blocos) - 3)
+                for _i_r, _b_r in enumerate(blocos):
+                    _b_r["id"] = _i_r
                 texto = " ".join(b["texto"] for b in blocos)
-                print(f"> [shorts-maker] Roteiro em {len(blocos)} blocos ({len(texto.split())} palavras)")
-                print("> [shorts-maker] Gerando narração neural rápida (+15%)...")
-                dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate)
-                print(f"> [shorts-maker] Narração: {dur:.1f}s")
-                if dur > args.max_duration and nivel < 3:
-                    nivel += 1
-                    max_palavras -= 15
-                    continue
-                if dur < args.min_duration:
-                    if max_palavras < 260 and nivel == 0:
-                        max_palavras += 30
-                        continue
-                    else:
-                        break
-                break
-
-        # Garantia estrita de no mínimo 60 segundos
-        if dur < args.min_duration:
-            cta_extra = {
-                "id": len(blocos),
-                "tipo": "cta",
-                "badge": "E VOCÊ?",
-                "texto": f"E aí, você já sabia de tudo isso sobre {termo}? Deixe a sua opinião aqui nos comentários, compartilhe este Short com seus amigos e siga o canal para não perder as próximas histórias e curiosidades incríveis!",
-                "destaque": termo.upper()
-            }
-            blocos.append(cta_extra)
-            texto = " ".join(b["texto"] for b in blocos)
-            dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate)
-            print(f"> [shorts-maker] Narração estendida para meta >=60s: {dur:.1f}s ({len(texto.split())} palavras)")
-
-        if dur < 60.0 and a_path.exists():
-            padded_mp3 = t_dir / "shorts-voice-padded.mp3"
-            subprocess.run([FFMPEG, "-y", "-i", str(a_path), "-af", "apad=whole_dur=60.5", "-c:a", "libmp3lame", str(padded_mp3)],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if padded_mp3.exists() and padded_mp3.stat().st_size > 1000:
-                padded_mp3.replace(a_path)
-                dur = R.duracao_audio(FFMPEG, a_path)
-                print(f"> [shorts-maker] Duração final garantida via áudio: {dur:.1f}s")
+                print(f"> [shorts-maker] Áudio em {dur:.1f}s (>62s); ajustando para {len(blocos)} blocos sem acelerar fala...", flush=True)
+                dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate, blocos=blocos)
+        if max_dur <= 60.5 and dur > 59.2:
+            _fator_60 = min(1.06, dur / 58.2)
+            _tmp_60 = a_path.with_suffix(".60s.mp3")
+            try:
+                _res_at = subprocess.run(
+                    [FFMPEG, "-y", "-i", str(a_path), "-filter:a", f"atempo={_fator_60:.4f}", "-c:a", "libmp3lame", "-q:a", "2", str(_tmp_60)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=30,
+                )
+                if _res_at.returncode == 0 and _tmp_60.exists() and _tmp_60.stat().st_size > 4096:
+                    _tmp_60.replace(a_path)
+                    dur = dur / _fator_60
+                    for _wt_60 in (tempos or []):
+                        if "start" in _wt_60:
+                            _wt_60["start"] = float(_wt_60["start"]) / _fator_60
+                        if "end" in _wt_60:
+                            _wt_60["end"] = float(_wt_60["end"]) / _fator_60
+                    for _b_60 in (blocos or []):
+                        if "_inicio_audio" in _b_60:
+                            _b_60["_inicio_audio"] = round(float(_b_60["_inicio_audio"]) / _fator_60, 4)
+            except Exception:
+                pass
+        if not a_path.exists() or a_path.stat().st_size < 1000:
+            print(f"> [shorts-maker] ⚠️ Áudio {a_path.name} ausente ou corrompido pós-TTS ({a_path}). Regenerando com voz limpa...", flush=True)
+            dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate, blocos=blocos)
+        print(f"> [shorts-maker] Narração concluída: {dur:.1f}s (arquivo verificado: {a_path.exists()}, {a_path.stat().st_size if a_path.exists() else 0} bytes)")
 
         for b in blocos:
             print(f"  [{b['badge']}] {b['texto']}")
         legendas = R.montar_legendas(tempos, blocos)
         inicios = R.tempos_dos_blocos(tempos, blocos)
-
-        # 2. avatar falante
-        os.environ.setdefault("AVATAR_ABERTURA", "34")
-        avatar_src = get_avatar_path()
-        avatar_video = t_dir / "avatar_falando.mp4"
-        print(f"\n> [shorts-maker] Animando avatar falante do apresentador ({avatar_src.name})...")
         try:
-            animar_avatar_falante(str(avatar_src), str(a_path), str(avatar_video))
-        except Exception as e_av:
-            print(f"⚠️ [shorts-maker] Aviso no avatar ({e_av}). Gerando apresentação estática suave...")
-            cmd_fb = [
-                FFMPEG, "-y", "-loop", "1", "-i", str(avatar_src), "-i", str(a_path),
-                "-c:v", "libx264", "-tune", "stillimage", "-preset", "ultrafast", "-crf", "20",
-                "-c:a", "aac", "-b:a", "128k", "-pix_fmt", "yuv420p", "-shortest", str(avatar_video)
-            ]
-            subprocess.run(cmd_fb, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-        # 3. imagens e materiais
-        n_cenas = int(dur / 3.5) + 1
-        print(f"\n> [shorts-maker] Baixando fotos seguras ({n_cenas} cenas)...")
-        anchor = ""
-        try:
-            anchor = get_topic_context_anchor(fatos.get("texto", ""))
+            R.exportar_legendas_srt(legendas, t_dir / "legendas.srt")
+            R.exportar_legendas_srt(legendas, t_dir / f"captions_{lang_ativo}.srt")
+            R.exportar_legendas_srt(legendas, t_dir / "materiais" / f"captions_{lang_ativo}.srt")
         except Exception:
             pass
-        meta_fotos = min(24, max(14, n_cenas))
+
+        # 2. avatar falante (opcional: apenas quando o canal ou vídeo usa personagem)
+        avatar_src = None
+        avatar_video = None
+        if usar_avatar:
+            os.environ.setdefault("AVATAR_ABERTURA", "34")
+            avatar_src = get_avatar_path()
+            _av3d_ok_sh = False
+            try:
+                from robots import avatar_3d as _AV3D_SM
+                _av3d_ok_sh = bool(_AV3D_SM.avatar_3d_disponivel())
+            except Exception:
+                _av3d_ok_sh = False
+            if _av3d_ok_sh:
+                avatar_video = None
+                print(
+                    "\n> [shorts-maker] ✨ Avatar 3D MetaHuman ativo (11 poses + perspectiva 3D) "
+                    "— pulando pré-render 2D legado.",
+                    flush=True,
+                )
+            else:
+                avatar_video = t_dir / "avatar_falando.mp4"
+                print(f"\n> [shorts-maker] Animando avatar falante do apresentador ({avatar_src.name})...")
+                try:
+                    animar_avatar_falante(str(avatar_src), str(a_path), str(avatar_video))
+                except Exception as e_av:
+                    print(f"⚠️ [shorts-maker] Aviso no avatar ({e_av}). Gerando apresentação estática suave...")
+                    try:
+                        from robots import hw_accel as _HWA_SH_AV
+                        _enc_sh_av = _HWA_SH_AV.args_encoder_rapido(FFMPEG, qualidade=20)
+                    except Exception:
+                        _enc_sh_av = ["-c:v", "libx264", "-tune", "stillimage", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"]
+                    cmd_fb = [
+                        FFMPEG, "-y", "-loop", "1", "-i", str(avatar_src), "-i", str(a_path),
+                        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                        *_enc_sh_av,
+                        "-c:a", "aac", "-b:a", "128k", "-shortest", str(avatar_video)
+                    ]
+                    subprocess.run(cmd_fb, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            print("\n> [shorts-maker] Modo faceless/dark ativo — pulando animação de avatar.")
+
+        # 3. imagens e materiais (já em execução paralela desde o início do TTS!)
+        cenas_est_sh = max(len(blocos), int(dur / 2.6) + 1)
+        anchor = ""
+        print(f"PROGRESSO: 34 | Finalizando coleta paralela ({mix_sh['fotos']} fotos, {mix_sh['clipes']} clipes, {mix_sh['sociais_por_rede']}x2 social)", flush=True)
+        print(f"\n> [shorts-maker] Mix proporcional ({cenas_est_sh} cenas): ~75% fotos ({meta_fotos}), ~20% clipes ({mix_sh['clipes']}), ~5% cards ({mix_sh['cards']})...")
         pacote = {"fotos": [], "clipes": [], "cartoes": [], "creditos": []}
         try:
-            from robots import materiais as MAT
-            textos_mat = [b["texto"] for b in blocos] + fatos.get("frases", [])[:15]
-            pacote = MAT.coletar(termo, t_dir, fe, FFMPEG, textos_mat, fatos.get("titulo", termo),
-                                 fatos.get("texto", ""), n_fotos=meta_fotos, n_clipes=4, vertical=True)
+            pacote = _fut_mat.result()
         except Exception as err:
-            print(f"> [shorts-maker] (materiais extras indisponíveis: {err})")
+            print(f"> [shorts-maker] Aviso na coleta de imagens: {err}")
+        finally:
+            _mat_pool.shutdown(wait=False)
 
-        imagens, creditos = [], []
-        faltam = meta_fotos - len(pacote["fotos"])
-        if faltam > 0:
-            imagens, creditos = R.baixar_imagens_seguras(termo, t_dir, faltam + 3, fe, anchor)
+        imagens = []
+        creditos = pacote.get("creditos", [])
+        print(f"> [shorts-maker] Imagens coletadas: {len(pacote.get('fotos', []))} fotos + {len(pacote.get('cartoes', []))} cartões.")
+
+        pacote["parte"] = p_num if total_p > 1 else 0
+        pacote["total_partes"] = total_p if p_num > 0 and total_p > 1 else 0
+        _hook_b0 = str((blocos[0].get("texto") if blocos else "") or "").strip()
+        _hook_curto = str(info_viral.get("headline_thumb") or "").strip()
+        if _hook_b0:
+            _stop_th = {"qual", "quais", "por", "que", "todo", "mundo", "está", "falando", "sobre", "agora", "neste", "episódio", "como", "para", "com", "uma", "uns", "das", "dos", "nos", "nas"}
+            _pals_h = [p.strip(",;:!?") for p in _hook_b0.split() if p.strip(",;:!?")]
+            _fortes = [p for p in _pals_h if p.lower() not in _stop_th and len(p) >= 2]
+            _escolhidas = (_fortes[:5] if len(_fortes) >= 2 else _pals_h[:5])
+            _hook_curto = " ".join(_escolhidas).rstrip(".,;:")
+            if _hook_b0.rstrip().endswith("?") and not _hook_curto.endswith("?"):
+                _hook_curto += "?"
+        _gancho_raw = _hook_curto or (info_viral or {}).get("capa") or (manchete if 0 < len(manchete.split()) <= 9 else termo)
+        try:
+            from robots.idioma_textos import rotulo as _rot_capa
+            _gancho_ok = _rot_capa(str(_gancho_raw), lang_ativo)
+        except Exception:
+            _gancho_ok = _gancho_raw
+        pacote["gancho_capa"] = str(_gancho_ok).upper()
+        pacote["avatar"] = str(avatar_src) if (usar_avatar and avatar_src) else ""
+        pacote["usar_avatar"] = usar_avatar
+        pacote["layout"] = contexto_alta.get("layout_viral") or {}
+        try:
+            from robots import midia_segura as MS
+            antes = len(pacote["fotos"]) + len(imagens)
+            pacote["fotos"] = MS.filtrar_fotos_seguras(pacote["fotos"])
+            imagens = [im_p for im_p in imagens if MS.verificar_imagem_segura(im_p)[0]]
+            depois = len(pacote["fotos"]) + len(imagens)
+            if depois < antes:
+                print(f"> [shorts-maker] 🛡️ Filtro de segurança visual: {antes - depois} foto(s) bloqueada(s); {depois} seguras seguem no vídeo")
+            _cl_antes = len(pacote.get("clipes") or [])
+            if _cl_antes and hasattr(MS, "filtrar_clipes_seguros"):
+                pacote["clipes"] = MS.filtrar_clipes_seguros(pacote.get("clipes") or [])
+                _cl_depois = len(pacote.get("clipes") or [])
+                if _cl_depois < _cl_antes:
+                    print(f"> [shorts-maker] 🛡️ Filtro de segurança vídeo: {_cl_antes - _cl_depois} clipe(s) bloqueado(s); {_cl_depois} seguros seguem no vídeo")
+            if contexto_alta is not None:
+                base_tema = videos_base / slugify(termo)
+                _qs_sociais = []
+                try:
+                    from robots.materiais import _consultas_por_roteiro
+                    _qs_sociais = [q for q, _ in _consultas_por_roteiro(termo, [b.get("texto", "") for b in blocos], max_queries=3)]
+                except Exception:
+                    pass
+                provas = MS.coletar_provas_sociais(
+                    termo, base_tema, contexto_alta,
+                    consultas_extras=_qs_sociais, ffmpeg_exe=FFMPEG,
+                )
+                giro = max(0, p_num - 1)                      # cada parte da série abre com um print diferente
+                for chave_p in ("prints_x", "prints_reddit"):
+                    lista_p = provas.get(chave_p) or []
+                    pacote[chave_p] = lista_p[giro % len(lista_p):] + lista_p[:giro % len(lista_p)] if lista_p else []
+                for vx in (provas.get("videos_x") or []):
+                    if Path(str(vx.get("arquivo") or "")).exists():
+                        pacote.setdefault("clipes", []).insert(0, {
+                            "arquivo": Path(vx["arquivo"]),
+                            "legenda": vx.get("legenda", termo),
+                            "title": vx.get("legenda", termo),
+                            "source": vx.get("source", ""),
+                            "author": vx.get("author", "X"),
+                            "license": vx.get("license", "X Video B-Roll"),
+                        })
+                for det in provas.get("detalhes", []):
+                    if det.get("url"):
+                        creditos.append({"source": det["url"], "author": det.get("handle") or det.get("subreddit") or "",
+                                         "license": "Post público citado (comentário/crítica)"})
+            if len(pacote.get("clipes", [])) < 3 and re.search(r"\b(game|jogo|gta|gameplay|playstation|xbox|nintendo)\b", termo, re.I):
+                extras_clip = MS.coletar_clipes_gameplay_seguros(termo, t_dir / "clipes_extra", FFMPEG,
+                                                                  n_clipes=4 - len(pacote.get("clipes", [])))
+                pacote["clipes"] = list(pacote.get("clipes", [])) + extras_clip
+        except Exception as err_ms:
+            print(f"> [shorts-maker] (mídia segura indisponível: {err_ms})")
+
+        # 3c. Mix proporcional rigoroso (fotos reais + clipes + X/Reddit predominantes; cards limitados a ~15% das cenas)
+        try:
+            _cenas_nec = max(len(blocos), int(dur / 4.0) + 1)
+            _mix_sh = MAT.planejar_mix_proporcional(max(8, len(blocos)), termo=termo) if hasattr(MAT, "planejar_mix_proporcional") else {"cards": 2}
+            _max_cards_orcamento = max(1, min(1, int(_mix_sh.get("cards", 1))))
+            _lac_dir_clean = t_dir / "extra_midia"
+            if _lac_dir_clean.exists():
+                for _pat_old in ("card_cena_*.png", "grafico_lacuna_*.png", "ilustracao_lacuna_*.png"):
+                    for _old_c in _lac_dir_clean.glob(_pat_old):
+                        try:
+                            _old_c.unlink()
+                        except Exception:
+                            pass
+                imagens = [
+                    p_im for p_im in imagens
+                    if not re.search(r"(?:^|[\\/])(card_cena_|grafico_lacuna_|ilustracao_lacuna_)", str(p_im), re.I)
+                ]
+            _n_fotos_seg = len(pacote.get("fotos", []) or []) + len(imagens)
+            # Só gera no máximo `_max_cards_orcamento` cards (~15%, ex.: 1 a 2 cards num Short de 12 blocos),
+            # priorizando blocos com dados/números reais — NUNCA inunda o vídeo de cards!
+            if hasattr(fe, "gerar_imagem_lacuna_ou_grafico"):
+                _lac_dir = t_dir / "extra_midia"
+                _lac_dir.mkdir(parents=True, exist_ok=True)
+                _teto_cards = _max_cards_orcamento if _n_fotos_seg >= 4 else max(_max_cards_orcamento, 2)
+                _candidatos_card = [
+                    (idx_b, bl_b) for idx_b, bl_b in enumerate(blocos)
+                    if idx_b > 0
+                    and (bl_b.get("tipo") or "").lower() not in ("cta", "engajamento")
+                    and re.search(r"\b\d+(?:[.,]\d+)?\s*(?:%|milh[õo]es|bilh[õo]es|trilh[õo]es|million|billion|mil\b|x\b|vezes\b)", str(bl_b.get("texto") or ""), re.I)
+                ]
+                # Se não houver fotos suficientes (< 4), completa com no máximo 1 card contextual; caso contrário, só gera card quando há dado numérico real!
+                if not _candidatos_card and _n_fotos_seg < 4:
+                    for idx_b, bl_b in enumerate(blocos):
+                        if idx_b > 0 and (bl_b.get("tipo") or "").lower() not in ("cta", "engajamento"):
+                            _candidatos_card.append((idx_b, bl_b))
+                            break
+                _g_idx = 0
+                for _bi_c, _bl_ref in _candidatos_card[:_teto_cards]:
+                    _g_idx += 1
+                    _txt_c = str(_bl_ref.get("texto") or termo)
+                    _tem_num = bool(re.search(r"\b\d+(?:[.,]\d+)?\s*(?:%|milh|bilh|trilh|mil|x|vezes|anos|years)\b", _txt_c, re.I))
+                    _fn_sh = fe.gerar_imagem_lacuna_ou_grafico if _tem_num else getattr(fe, "gerar_card_editorial_viral", fe.gerar_imagem_lacuna_ou_grafico)
+                    _g_img = _fn_sh(
+                        texto_cena=_txt_c,
+                        tema=termo,
+                        keywords=fatos.get("keywords") or [termo],
+                        idioma=lang_ativo,
+                        canal_id=os.environ.get("VIDEO_MAKER_CHANNEL") or "",
+                        shot_num=_g_idx,
+                        w=920,
+                        h=520,
+                    )
+                    _g_path = _lac_dir / f"grafico_lacuna_{_g_idx:02d}.png"
+                    _g_img.save(_g_path)
+                    imagens.append(str(_g_path))
+                    pacote.setdefault("fotos_extras_legendas", {})[str(_g_path)] = _txt_c
+                print(f"> [shorts-maker] 🧩 Mix aplicado: fotos_reais={_n_fotos_seg} | clipes={len(pacote.get('clipes', []))} | sociais={len(pacote.get('cartoes', []))} | cards={_g_idx} (teto {_teto_cards})")
+            # Se precisar completar cenas restantes, reaproveita FOTOS REAIS (nunca cards sintéticos extras)
+            _pool_fotos_reais = [
+                str(f.get("path") if isinstance(f, dict) else f) for f in (pacote.get("fotos") or [])
+            ] + [
+                p for p in imagens if not re.search(r"(?:^|[\\/])(card_cena_|grafico_lacuna_|ilustracao_lacuna_)", str(p), re.I)
+            ]
+            _pool_fotos_reais = [p for p in _pool_fotos_reais if p and Path(p).exists()]
+            _disp = len(pacote.get("fotos", []) or []) + len(imagens) + len(pacote.get("clipes", []) or []) + len(pacote.get("cartoes", []) or [])
+            _r_idx = 0
+            while _disp < _cenas_nec and _pool_fotos_reais:
+                imagens.append(_pool_fotos_reais[_r_idx % len(_pool_fotos_reais)])
+                _disp += 1
+                _r_idx += 1
+            print(f"> [shorts-maker] Material do Short garantido pré-render: {_disp} mídia(s) para {_cenas_nec} cena(s) (~2,7s/cena)"
+                  + (f" ({_r_idx} reaproveitada(s))" if _r_idx else ""))
             try:
-                from PIL import Image as _Im
-                hs = {fe.compute_dhash_64(_Im.open(m["arquivo"])) for m in pacote["fotos"]}
-                unicas = []
-                for im_p, cr in zip(imagens, creditos):
-                    h = fe.compute_dhash_64(_Im.open(im_p))
-                    if not fe.is_duplicate_hash(h, hs, max_hamming=10):
-                        hs.add(h)
-                        unicas.append((im_p, cr))
-                imagens, creditos = [u[0] for u in unicas][:faltam], [u[1] for u in unicas][:faltam]
+                (t_dir / "materiais").mkdir(parents=True, exist_ok=True)
+                (t_dir / "materiais" / "suficiencia.json").write_text(json.dumps({
+                    "duracao_s": round(float(dur), 1), "palavras": sum(len(b["texto"].split()) for b in blocos),
+                    "blocos": len(blocos), "cenas_necessarias": _cenas_nec, "midias_disponiveis": _disp,
+                    "folga_midias": _disp - _cenas_nec, "faltou_material": _disp < _cenas_nec,
+                    "narracao_completa": bool(locals().get("_narr_ok", True)),
+                    "faixa_short_s": [35, 60], "faixa_ok": 30.0 <= float(dur) <= 60.5}, ensure_ascii=False, indent=1), encoding="utf-8")
             except Exception:
-                imagens, creditos = imagens[:faltam], creditos[:faltam]
-        creditos = pacote.get("creditos", []) + creditos
+                pass
+        except Exception as err_suf:
+            print(f"> [shorts-maker] (checagem de material pulada: {err_suf})")
 
-        # 4. trilha
+        # 4. trilha contínua garantida do início ao fim com curadoria adaptativa
         trilha = None
         try:
             mood = fe.select_soundtrack_mood({"searchTerm": termo, "sentences": [{"text": fatos.get("texto", "")}]})
-            trilha = fe.generate_adaptive_soundtrack(dur + 1.0, mood, t_dir / "trilha.wav")
+            _sc_s = [{"text": b.get("texto", ""), "badge": b.get("badge", "")} for b in (blocos or [])]
+            if inicios and len(inicios) == len(_sc_s):
+                _d_s = [
+                    max(2.0, (float(inicios[i + 1]) if i + 1 < len(inicios) else float(dur)) - float(inicios[i]))
+                    for i in range(len(_sc_s))
+                ]
+            else:
+                _d_s = [max(2.0, float(dur) / max(1, len(_sc_s))) for _ in _sc_s]
+            _tl_s = fe.detectar_mood_por_cenas(_sc_s, _d_s, 0.0, mood, min_seg_s=5.0, max_seg_s=13.0) if (_sc_s and hasattr(fe, "detectar_mood_por_cenas")) else None
+            trilha = fe.generate_adaptive_soundtrack(dur + 1.5, mood, t_dir / "trilha.wav", timeline_moods=_tl_s)
         except Exception as err:
-            print(f"> [shorts-maker] (trilha desativada: {err})")
+            print(f"> [shorts-maker] (fallback trilha de fundo garantida: {err})")
+            try:
+                _fb_mp3 = ROOT_DIR / "templates" / "1" / "newsroom.mp3"
+                trilha = _fb_mp3 if _fb_mp3.exists() else fe.generate_adaptive_soundtrack(dur + 1.5, "investigative", t_dir / "trilha.wav")
+            except Exception:
+                trilha = None
+
+        # 4b. Gera e valida a thumbnail ANTES da renderização para já entrar no 1º frame do vídeo
+        try:
+            from robots import midia_segura as _MS_TH
+            _fotos_th = [Path(m["arquivo"]) for m in (pacote.get("fotos") or []) if m.get("arquivo") and Path(m["arquivo"]).exists()]
+            if not _fotos_th:
+                _fotos_th = [Path(p) for p in imagens if p and Path(p).exists()]
+            _prints_th = [Path(p) for p in list(pacote.get("prints_x") or []) + list(pacote.get("prints_reddit") or []) if p and Path(p).exists()]
+            _th_idx = (max(1, int(p_num or 1)) - 1) % len(_fotos_th) if _fotos_th else 0
+            _th_p = _MS_TH.gerar_thumbnail_viral(
+                termo=termo,
+                parte=int(pacote.get("parte") or 0),
+                total_partes=int(pacote.get("total_partes") or 0),
+                headline=str(pacote.get("gancho_capa") or termo),
+                pasta=t_dir,
+                fe=fe,
+                avatar_path=Path(avatar_src) if (usar_avatar and avatar_src and Path(avatar_src).exists()) else None,
+                fundo_path=_fotos_th[_th_idx] if _fotos_th else None,
+                print_social_path=_prints_th[_th_idx % len(_prints_th)] if _prints_th else None,
+            )
+            if _th_p and Path(_th_p).exists():
+                pacote["thumbnail_frame0"] = str(_th_p)
+                print(f"> [shorts-maker] Thumbnail gerada antes da renderização ({Path(_th_p).name}) -> será embutida no 1º frame.")
+        except Exception as _err_th:
+            print(f"> [shorts-maker] (pré-geração de thumbnail: {_err_th})")
 
         # 5. render
         saida = t_dir / "shorts.mp4"
+        if not a_path.exists() or a_path.stat().st_size < 1000:
+            print(f"> [shorts-maker] ⚠️ Áudio {a_path.name} ausente antes do render! Regenerando...", flush=True)
+            R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate, blocos=blocos)
         print(f"\n> [shorts-maker] Renderizando vídeo vertical{tag_parte}...")
         R.renderizar_short(fe, FFMPEG, t_dir, termo, blocos, legendas, inicios, imagens, avatar_video,
                            a_path, dur, saida, trilha, midias=pacote)
@@ -1982,9 +1182,67 @@ def main():
         # 6. metadados
         url_longo = args.url_longo or next((h.get("url", "") for h in reversed(hist) if h.get("tipo") == "longo"
                                             and R.chave(h.get("tema", "")) == R.chave(termo)), "")
-        tag_tema, tag_nicho, _ = R.curar_hashtags_tema(termo, fatos.get("texto", ""))
-        ht_shorts = f"#Shorts #ShortsBrasil {tag_tema} {tag_nicho} #VocêSabia #Curiosidades #FatosCuriosos #JhonatanSatiro"
-        if p_num == 1:
+        tag_tema, tag_nicho, _ = R.curar_hashtags_tema(termo, fatos.get("texto", ""), idioma=lang_ativo)
+        _l_root_meta = (lang_ativo or "pt-BR").split("-")[0].lower()
+        ht_shorts = " ".join(dict.fromkeys(t for t in [tag_tema, tag_nicho, "#Shorts"] if t)).strip()
+        if _l_root_meta == "en":
+            aviso_ia = (
+                "Synthetic narration (AI-generated voice) and virtual presenter (avatar)."
+                if usar_avatar else
+                "Synthetic narration (AI-generated voice)."
+            )
+        elif _l_root_meta == "es":
+            aviso_ia = (
+                "Narración sintética (voz generada por IA) y presentador virtual (avatar)."
+                if usar_avatar else
+                "Narración sintética (voz generata da IA)."
+            )
+        elif _l_root_meta == "fr":
+            aviso_ia = (
+                "Narration synthétique (voix générée par IA) et présentateur virtuel (avatar)."
+                if usar_avatar else
+                "Narration synthétique (voix générée par IA)."
+            )
+        elif _l_root_meta == "de":
+            aviso_ia = (
+                "Synthetische Erzählung (KI-generierte Stimme) und virtueller Moderator (Avatar)."
+                if usar_avatar else
+                "Synthetische Erzählung (KI-generierte Stimme)."
+            )
+        elif _l_root_meta == "it":
+            aviso_ia = (
+                "Narrazione sintetica (voce generata da IA) e presentatore virtuale (avatar)."
+                if usar_avatar else
+                "Narrazione sintetica (voce generata da IA)."
+            )
+        else:
+            aviso_ia = (
+                "Narração sintética (voz gerada por IA) e apresentador virtual (avatar)."
+                if usar_avatar else
+                "Narração sintética (voz gerada por IA)."
+            )
+        if info_viral is not None:
+            tot_v = int(info_viral.get("total") or 1)
+            em_serie = p_num > 0 and tot_v > 1
+            base_tit = str(info_viral.get("titulo_viral") or termo).strip()
+            titulo = args.title or base_tit[:95]
+            if em_serie and p_num < tot_v:
+                continua = f"\n\n👉 Continua na Parte {p_num + 1} de {tot_v}."
+            elif em_serie:
+                link_doc = url_longo or f"nos vídeos recentes do canal {canal_handle_ativo}"
+                continua = f"\n\n🎬 Parte final da série. VÍDEO COMPLETO: {link_doc}"
+            else:
+                continua = ""
+            desc_fc = str(info_viral.get("descricao") or termo).strip()
+            desc = args.desc or (
+                f"{desc_fc}{continua}\n\n"
+                f"{aviso_ia}\n\n"
+                f"{_IT('short_subscribe', lang_ativo, handle=canal_handle_ativo)}"
+            )[:4900]
+            tags_fc = [str(t).strip() for t in (info_viral.get("tags") or []) if str(t).strip()]
+            base_tags = [t.strip() for t in args.tags.split(",") if t.strip()] or tags_fc or [termo, "shorts"]
+            tags = list(dict.fromkeys([*base_tags, "shorts"]))
+        elif p_num == 1:
             base_tit = f"{termo} (Parte 1): a origem"
             titulo = args.title or R.formatar_titulo_com_hashtags(base_tit, tag_tema, tag_nicho, formato="shorts")
             desc = args.desc or (
@@ -1992,8 +1250,8 @@ def main():
                 f"Esta é a Parte 1 da impressionante trajetória de {termo}!\n\n"
                 f"Neste primeiro episódio, veja a origem e os primeiros passos.\n\n"
                 f"👉 Continua na Parte 2.\n\n"
-                f"Narração sintética (voz gerada por IA) e apresentador virtual (avatar).\n\n"
-                f"Inscreva-se no canal @jhonatan.satiro para acompanhar os próximos episódios.\n\n"
+                f"{aviso_ia}\n\n"
+                f"{_IT('short_subscribe', lang_ativo, handle=canal_handle_ativo)}\n\n"
                 f"{ht_shorts}"
             )
             base_tags = [t.strip() for t in args.tags.split(",") if t.strip()] or R.tags_short(termo, fatos)
@@ -2006,8 +1264,8 @@ def main():
                 f"Esta é a Parte 2 sobre {termo}. Se você acompanhou a Parte 1, veja o que aconteceu em seguida.\n\n"
                 f"Veja os desafios enfrentados nesta fase.\n\n"
                 f"👉 Continua na Parte 3.\n\n"
-                f"Narração sintética (voz gerada por IA) e apresentador virtual (avatar).\n\n"
-                f"Inscreva-se no canal @jhonatan.satiro para acompanhar os próximos episódios.\n\n"
+                f"{aviso_ia}\n\n"
+                f"{_IT('short_subscribe', lang_ativo, handle=canal_handle_ativo)}\n\n"
                 f"{ht_shorts}"
             )
             base_tags = [t.strip() for t in args.tags.split(",") if t.strip()] or R.tags_short(termo, fatos)
@@ -2015,25 +1273,34 @@ def main():
         elif p_num == 3:
             base_tit = f"{termo} (Parte 3): O Desfecho Épico 🔥"
             titulo = args.title or R.formatar_titulo_com_hashtags(base_tit, tag_tema, tag_nicho, formato="shorts")
-            link_doc = url_longo or "nos vídeos recentes do canal @jhonatan.satiro"
+            link_doc = url_longo or f"nos vídeos recentes do canal {canal_handle_ativo}"
             desc = args.desc or (
                 f"{tag_tema} {tag_nicho} #Shorts\n\n"
                 f"Esta é a Parte 3 final da saga de {termo}!\n\n"
                 f"O clímax e o legado que marcaram a história para sempre.\n\n"
-                f"🎬 QUER ASSISTIR À HISTÓRIA COMPLETA EM DETALHES? Confira agora o nosso DOCUMENTÁRIO COMPLETO DE MAIS DE 12 MINUTOS: {link_doc}\n\n"
-                f"Inscreva-se no canal @jhonatan.satiro e deixe seu like se você curtiu essa série!\n\n"
+                f"🎬 QUER ASSISTIR À HISTÓRIA COMPLETA EM DETALHES? Confira agora o nosso VÍDEO COMPLETO: {link_doc}\n\n"
+                f"{aviso_ia}\n\n"
+                f"{_IT('short_like_sub', lang_ativo, handle=canal_handle_ativo)}\n\n"
                 f"{ht_shorts}"
             )
             base_tags = [t.strip() for t in args.tags.split(",") if t.strip()] or R.tags_short(termo, fatos)
-            tags = list(dict.fromkeys([f"{termo} parte 3", f"{termo} final", f"{termo} desfecho", f"{termo} documentario completo", "parte 3", "shorts", *base_tags]))
+            tags = list(dict.fromkeys([f"{termo} parte 3", f"{termo} final", f"{termo} desfecho", f"{termo} video completo", "parte 3", "shorts", *base_tags]))
         else:
             titulo = args.title or R.titulo_short(termo, blocos, fatos, pergunta, manchete, R.titulos_recentes())
             desc = args.desc or R.descricao_short(termo, titulo, blocos, fatos, manchete, creditos, url_longo)
             tags = [t.strip() for t in args.tags.split(",") if t.strip()] or R.tags_short(termo, fatos)
+
+        # Preserva 100% o Título, Descrição e Tags SEO limpos gerados pelo Free Claude (NUNCA usar # em títulos)
+        titulo = re.sub(r"\s*#[^\s#]+", "", str(titulo or termo)).replace("#", "")
+        titulo = re.sub(r"\s+", " ", titulo).strip()[:95]
         print(f"\n> [shorts-maker] Título{tag_parte}: {titulo}")
         meta = {
-            "channelId": "UCrtwJqjr28ewq25vgwFKBCA",
-            "channelHandle": "@jhonatan.satiro",
+            "channelId": canal_id_yt_ativo,
+            "channelHandle": canal_handle_ativo,
+            "canal_id": canal_ativo_id,
+            "idioma": lang_ativo,
+            "lang": lang_ativo,
+            "useAvatar": usar_avatar,
             "gcpProjectId": "meta-shape-513011-v5",
             "title": titulo,
             "description": desc,
@@ -2041,14 +1308,25 @@ def main():
             "tipo": "shorts",
             "searchTerm": termo,
             "part": p_num,
+            "totalParts": total_p if p_num > 0 else 0,
+            "roteiro": "free_claude",
             "duracao": round(dur, 1),
         }
         (t_dir / "youtube-metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         (t_dir / "content.json").write_text(json.dumps({"searchTerm": termo, "prefix": "Quem é", "tipo": "shorts",
                                                         "title": titulo, "part": p_num}, ensure_ascii=False, indent=2), encoding="utf-8")
-        shutil.copyfile(saida, CONTENT_DIR / "output.mp4")
+        def _vincular_ou_copiar_sh(src_p: Path, dst_p: Path) -> None:
+            try:
+                if dst_p.exists():
+                    dst_p.unlink(missing_ok=True)
+                os.link(src_p, dst_p)
+            except OSError:
+                shutil.copyfile(src_p, dst_p)
+
+        _vincular_ou_copiar_sh(saida, CONTENT_DIR / "output.mp4")
         (CONTENT_DIR / "youtube-metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         (CONTENT_DIR / "current-topic-dir.txt").write_text(str(t_dir), encoding="utf-8")
+        (EXEC_DIR / "current-topic-dir.txt").write_text(str(t_dir), encoding="utf-8")
         if not (t_dir / "youtube-thumbnail.jpg").exists() and (t_dir / "shorts-capa.jpg").exists():
             shutil.copyfile(t_dir / "shorts-capa.jpg", t_dir / "youtube-thumbnail.jpg")
         (t_dir / "controle.json").write_text(json.dumps({"tema": termo, "tipo": "shorts", "parte": p_num, "status": "gerado",
@@ -2056,6 +1334,63 @@ def main():
                                                         ensure_ascii=False, indent=2), encoding="utf-8")
         n_mat = organizar_materiais_do_short(t_dir)
         print(f"> [shorts-maker] 📁 Materiais deste Short organizados em: {t_dir / 'materiais'} ({n_mat} itens)")
+
+        if _ORQ is not None:
+            try:
+                _ORQ.registrar_checkpoint_agente(
+                    1, "Estratégia & Canal",
+                    f"Canal={canal_handle_ativo} | Idioma={lang_ativo} | Avatar={'Sim' if usar_avatar else 'Dark'}",
+                    pasta=t_dir,
+                )
+                _ORQ.registrar_checkpoint_agente(
+                    2, "Radar Viral",
+                    f"Tema='{termo}' | Origem={'viral' if info_viral is not None else 'curadoria'}",
+                    pasta=t_dir,
+                )
+                _ORQ.registrar_checkpoint_agente(
+                    3, "Roteiro Short",
+                    f"Parte {p_num or 1}/{total_p or 1} ({len(blocos)} blocos)",
+                    pasta=t_dir,
+                )
+                _ORQ.registrar_checkpoint_agente(
+                    4, "Mídia & B-Roll",
+                    f"{n_mat} itens de mídia organizados em materiais/",
+                    pasta=t_dir,
+                )
+                _ORQ.registrar_checkpoint_agente(
+                    5, "Áudio & Karaokê",
+                    f"Voz={args.voz} | Duração={dur:.1f}s | Legendas karaokê sincronizadas",
+                    pasta=t_dir,
+                )
+                _val_s = _ORQ.validar_entrega_item_a_item(
+                    [{
+                        "id": f"short_{p_num or 1}",
+                        "parte": p_num or 1,
+                        "tipo": "short",
+                        "tema": termo,
+                        "rotulo": f"Short Parte {p_num or 1}: {titulo}",
+                        "canal_id": canal_ativo_id,
+                        "idioma": lang_ativo,
+                        "pasta": str(t_dir),
+                        "arquivo": str(saida),
+                        "thumbnail": str(t_dir / "youtube-thumbnail.jpg"),
+                        "titulo": titulo,
+                        "descricao": desc,
+                        "tags": tags,
+                        "duracao": round(dur, 1),
+                    }],
+                    auto_corrigir=True,
+                )
+                if _val_s.get("corrigidos", 0) > 0 and saida.exists():
+                    _vincular_ou_copiar_sh(saida, CONTENT_DIR / "output.mp4")
+                _ORQ.registrar_checkpoint_agente(
+                    8, "Isolamento & Prontidão",
+                    f"Pasta isolada={t_dir.name} | Aprovado={_val_s.get('ok')} | Limpeza 1h desativada",
+                    pasta=t_dir,
+                    ok=bool(_val_s.get("ok")),
+                )
+            except Exception as _err_val_s:
+                print(f"> [orquestrador] Aviso na validação do Short: {_err_val_s}", flush=True)
 
         print(f"> [shorts-maker] ✅ Short{tag_parte} pronto em: {saida} ({dur:.1f}s)")
 
@@ -2079,31 +1414,38 @@ def main():
 
     # Execução: Trilogia Completa (1, 2 e 3) ou Short Individual
     if args.trilogia:
-        slug = slugify(termo)
-        tema_dir = ROOT_DIR / "videos" / slug
+        slug = slugify(termo) if lang_ativo == "pt-BR" else f"{slugify(termo)}_{slugify(lang_ativo)}"
+        tema_dir = videos_base / slug
         tema_dir.mkdir(parents=True, exist_ok=True)
         shorts_raiz = tema_dir / "shorts"
         shorts_raiz.mkdir(parents=True, exist_ok=True)
         itens = []
 
         print("\n" + "=" * 70)
-        print(f"   🚀 INICIANDO GERAÇÃO DA TRILOGIA COMPLETA DE SHORTS (PARTES 1, 2 E 3)")
-        print(f"   Tema: {termo} | 3 vídeos de 60+ segundos sequenciais")
-        print(f"   Pasta da trilogia: videos/{slug}/shorts/")
+        serie_planejada = None
+        if not modo_historia_local and RV is not None and not texto_custom:
+            _alvo_pal_s = int(max(args.min_duration, args.min_duration_serie) * RV.PALAVRAS_POR_SEGUNDO) + 20
+            serie_planejada = RV.planejar_serie(termo_fala, fatos_rv, contexto_alta, max(1, args.total_parts), _alvo_pal_s, idioma=lang_ativo)
+            n_serie = len(serie_planejada) if serie_planejada else partes_da_serie(args.total_parts)
+        else:
+            n_serie = partes_da_serie(args.total_parts)
+        print(f"   🚀 INICIANDO GERAÇÃO DA SÉRIE DE SHORTS: {n_serie} PARTE(S) (máximo pedido: {args.total_parts}) | {lang_ativo}")
+        print(f"   Tema: {termo} | {n_serie} vídeo(s) de {args.min_duration_serie:.0f}+ segundos em sequência")
+        print(f"   Pasta da série: videos/{slug}/shorts/")
         print("=" * 70)
 
         falhas_trilogia: list[int] = []
-        for p in (1, 2, 3):
+        for p in range(1, n_serie + 1):
             # Cada Short é independente: se um falhar (erro ou sys.exit), registra e segue para o próximo.
-            # Antes, uma falha na Parte 1 interrompia a trilogia inteira e a fila nunca era gravada.
             try:
-                saida_p, meta_p = gerar_um_short(p, 3)
+                _info_p = serie_planejada[p - 1] if (serie_planejada and p - 1 < len(serie_planejada)) else None
+                saida_p, meta_p = gerar_um_short(p, n_serie, info_viral_pronto=_info_p)
             except (Exception, SystemExit) as err:
                 print(f"> [shorts-maker] ❌ Short Parte {p} falhou ({err!r}). Seguindo para a próxima parte.", flush=True)
                 falhas_trilogia.append(p)
                 continue
-            p_dir = saida_p.parent                    # videos/<tema>/shorts/parte_N (ou --output-dir)
-            dest_p = saida_p                          # um arquivo só por Short (antes: shorts.mp4 + short_parteN.mp4)
+            p_dir = saida_p.parent
+            dest_p = saida_p
 
             thumb_p = p_dir / "youtube-thumbnail.jpg"
             orig_thumb = p_dir / "youtube-thumbnail.jpg"
@@ -2117,15 +1459,18 @@ def main():
                     pass
 
             meta_p_path = p_dir / "youtube-metadata.json"
-            meta_p_path.write_text(json.dumps(meta_p, ensure_ascii=False, indent=2), encoding="utf-8")
+            if p_dir.exists():
+                meta_p_path.write_text(json.dumps(meta_p, ensure_ascii=False, indent=2), encoding="utf-8")
 
             itens.append({
                 "id": f"short_{p}",
                 "parte": p,
                 "tipo": "short",
                 "tema": termo,
+                "canal_id": canal_ativo_id,
+                "idioma": lang_ativo,
                 "pasta": str(p_dir),
-                "nome": f"📱 Short Parte {p} (de 3): {meta_p.get('title', termo)}",
+                "nome": f"📱 Short Parte {p} (de {n_serie}): {meta_p.get('title', termo)}",
                 "arquivo": str(dest_p if dest_p.exists() else saida_p),
                 "thumbnail": str(thumb_p) if thumb_p.exists() else "",
                 "titulo": meta_p.get("title", f"{termo} (Parte {p})"),
@@ -2136,27 +1481,37 @@ def main():
                 "url": meta_p.get("youtube", {}).get("url", "")
             })
 
-        # Salva o dossiê da trilogia e a fila de revisão para o app_gui
+        # Salva o dossiê da trilogia e mescla na fila de revisão (sem sobrescrever vídeos anteriores)
         trilogia_dados = {
             "tipo": "trilogia_shorts",
             "tema": termo,
+            "canal_id": canal_ativo_id,
+            "idioma": lang_ativo,
             "geradoEm": dt.datetime.now().isoformat(),
             "pasta": str(tema_dir),
             "itens": itens
         }
+        tema_dir.mkdir(parents=True, exist_ok=True)
         (tema_dir / "campanha.json").write_text(json.dumps(trilogia_dados, ensure_ascii=False, indent=2), encoding="utf-8")
         trilogia_dados["falhas"] = [f"Short Parte {p}" for p in falhas_trilogia]
-        (CONTENT_DIR / "fila-revisao.json").write_text(json.dumps(trilogia_dados, ensure_ascii=False, indent=2), encoding="utf-8")
+        if CANAIS is not None and hasattr(CANAIS, "mesclar_fila_revisao"):
+            CANAIS.mesclar_fila_revisao(
+                itens, tema=termo, tipo="trilogia_shorts",
+                canal_id=canal_ativo_id, pasta=str(tema_dir), idioma=lang_ativo, manter_pendentes=True
+            )
+        else:
+            CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+            (CONTENT_DIR / "fila-revisao.json").write_text(json.dumps(trilogia_dados, ensure_ascii=False, indent=2), encoding="utf-8")
 
         print("\n" + "=" * 70)
         if not falhas_trilogia:
-            print(f"   🎉 TRILOGIA DE SHORTS CONCLUÍDA COM SUCESSO! (Partes 1, 2 e 3)")
-            print(f"   Fila com os 3 vídeos gerada para aprovação e publicação!")
+            print(f"   🎉 SÉRIE DE SHORTS CONCLUÍDA COM SUCESSO! ({n_serie} parte(s))")
+            print(f"   Fila com os {n_serie} vídeo(s) adicionada para aprovação e publicação!")
         else:
-            print(f"   ⚠️ TRILOGIA PARCIAL: {len(itens)} de 3 Shorts gerados. Falharam: "
+            print(f"   ⚠️ SÉRIE PARCIAL: {len(itens)} de {n_serie} Shorts gerados. Falharam: "
                   f"{', '.join(f'Parte {p}' for p in falhas_trilogia)} (veja o motivo acima).")
-            print(f"   Os que ficaram prontos estão na fila de revisão do app.")
-        print(f"   Arquivos salvos em: videos/{slug}/shorts/parte_1, parte_2 e parte_3")
+            print("   Os que ficaram prontos estão na fila de revisão do app.")
+        print(f"   Arquivos salvos em: videos/{slug}/shorts/parte_1 ... parte_{n_serie}")
         print("=" * 70 + "\n")
         if not itens:
             sys.exit(1)
@@ -2165,93 +1520,94 @@ def main():
     else:
         saida_s, meta_s = gerar_um_short(args.part, args.total_parts)
         thumb_s = saida_s.parent / "youtube-thumbnail.jpg"
-        video_dest = saida_s                         # o Short fica só na pasta dele (sem cópia solta em videos/)
-        print(f"> [shorts-maker] 📁 Arquivo salvo em: {video_dest}")
+        video_dest = saida_s
+        if video_dest.exists():
+            print(f"> [shorts-maker] 📁 Arquivo salvo em: {video_dest}")
+        else:
+            _url_limpo = (meta_s.get("youtube") or {}).get("url") or ""
+            print(f"> [shorts-maker] ✅ Short publicado e limpo do disco{(' — ' + _url_limpo) if _url_limpo else ''}")
         cur_id = f"short_{args.part or 1}"
 
         novo_item = {
-
             "id": cur_id,
-
             "parte": args.part or 1,
-
             "tipo": "short",
-
             "tema": termo,
-
+            "canal_id": canal_ativo_id,
+            "idioma": lang_ativo,
             "pasta": str(saida_s.parent),
-
             "nome": f"\U0001f4f1 YouTube Short: {meta_s.get('title', termo)}",
-
             "arquivo": str(video_dest if video_dest.exists() else saida_s),
-
             "thumbnail": str(thumb_s) if thumb_s.exists() else "",
-
-            "titulo": meta_s.get("title", f"{termo} #Shorts"),
-
+            "titulo": meta_s.get("title", termo),
             "descricao": meta_s.get("description", ""),
-
             "tags": meta_s.get("tags", []),
-
             "duracao": meta_s.get("duracao", 60.0),
-
             "status": "publicado" if meta_s.get("youtube") else "pendente",
-
             "url": meta_s.get("youtube", {}).get("url", "")
-
         }
 
-        fila_path = CONTENT_DIR / "fila-revisao.json"
+        # Grava youtube-metadata.json, content.json e current-topic-dir.txt para publicação direta com 1 clique
+        try:
+            _meta_pub = {
+                "title": meta_s.get("title") or termo,
+                "description": meta_s.get("description") or termo,
+                "tags": meta_s.get("tags") or [],
+                "idioma": lang_ativo,
+                "channel": canal_ativo_id,
+                "tipo": "shorts",
+                "searchTerm": termo,
+            }
+            _cnt_pub = {
+                "searchTerm": termo,
+                "prefix": "",
+                "lang": lang_ativo.split("-")[0].lower(),
+                "langFull": lang_ativo,
+                "title": _meta_pub["title"],
+                "description": _meta_pub["description"],
+                "tags": _meta_pub["tags"],
+                "tipo": "shorts",
+            }
+            (saida_s.parent / "youtube-metadata.json").write_text(json.dumps(_meta_pub, ensure_ascii=False, indent=2), encoding="utf-8")
+            (saida_s.parent / "content.json").write_text(json.dumps(_cnt_pub, ensure_ascii=False, indent=2), encoding="utf-8")
+            (CONTENT_DIR / "youtube-metadata.json").write_text(json.dumps(_meta_pub, ensure_ascii=False, indent=2), encoding="utf-8")
+            (CONTENT_DIR / "content.json").write_text(json.dumps(_cnt_pub, ensure_ascii=False, indent=2), encoding="utf-8")
+            (CONTENT_DIR / "current-topic-dir.txt").write_text(str(saida_s.parent), encoding="utf-8")
+        except Exception:
+            pass
 
-        fila_existente = {}
-
-        if fila_path.exists():
-
-            try:
-
-                fila_existente = json.loads(fila_path.read_text(encoding="utf-8"))
-
-            except Exception:
-
-                fila_existente = {}
-
-        if fila_existente and isinstance(fila_existente.get("itens"), list) and fila_existente.get("tema", "").lower() == termo.lower():
-
-            itens_atualizados = []
-
-            substituido = False
-
-            for it in fila_existente["itens"]:
-
-                if it.get("id") == cur_id or it.get("parte") == (args.part or 1):
-
-                    itens_atualizados.append(novo_item)
-
-                    substituido = True
-
-                else:
-
-                    itens_atualizados.append(it)
-
-            if not substituido:
-
-                itens_atualizados.append(novo_item)
-
-            fila_existente["itens"] = itens_atualizados
-
-            fila_path.write_text(json.dumps(fila_existente, ensure_ascii=False, indent=2), encoding="utf-8")
-
+        if CANAIS is not None and hasattr(CANAIS, "mesclar_fila_revisao"):
+            CANAIS.mesclar_fila_revisao(
+                [novo_item], tema=termo, tipo="short_individual",
+                canal_id=canal_ativo_id, pasta=str(saida_s.parent), idioma=lang_ativo, manter_pendentes=True
+            )
         else:
-
+            fila_path = CONTENT_DIR / "fila-revisao.json"
             fila_path.write_text(json.dumps({
-
                 "tipo": "short_individual",
-
                 "tema": termo,
-
+                "canal_id": canal_ativo_id,
+                "idioma": lang_ativo,
                 "itens": [novo_item]
-
             }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Se modo série contínua estiver ativo e não for parte intermediária de um mesmo lote, registra avanço
+    if (
+        CANAIS is not None
+        and hasattr(CANAIS, "registrar_episodio_serie_canal")
+        and (os.environ.get("VIDEO_MAKER_SERIE_CONTINUA") == "1"
+             or os.environ.get("VIDEO_MAKER_SEGMENTO") == "infantil_historias")
+        and (args.trilogia or args.part in (0, 1))
+    ):
+        try:
+            CANAIS.registrar_episodio_serie_canal(
+                canal_ativo_id,
+                termo,
+                f"nossos heróis exploraram o capítulo de {termo}",
+                f"Uma nova pista ligada a {termo} aguarda o próximo episódio",
+            )
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":

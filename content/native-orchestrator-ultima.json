@@ -1,0 +1,19 @@
+{
+  "versao": "1.0.0",
+  "executado_em": "timestamp_1795638322",
+  "total_canais": 1,
+  "sucessos": 1,
+  "falhas": 0,
+  "tempo_total_sec": 449.1183725,
+  "resultados": [
+    {
+      "canal_id": "jhonatan-satiro",
+      "handle": "@jhonatan.satiro",
+      "idioma": "pt-BR",
+      "pais": "BR",
+      "status": "sucesso",
+      "tema": "Inteligência Artificial na prática, novos modelos, LLMs e agentes autônomos (OpenAI, ChatGPT, Gemini, Claude, Meta AI)",
+      "duracao_sec": 449.1173747
+    }
+  ]
+}

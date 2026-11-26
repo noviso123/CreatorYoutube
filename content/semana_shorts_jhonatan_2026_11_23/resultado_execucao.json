@@ -1,0 +1,82 @@
+{
+  "1": {
+    "dia": 1,
+    "publish_at": "2026-11-23T18:00:00-03:00",
+    "title": "O Fim do Prompt: Agentes de IA Fazem Tudo Sozinhos #shorts",
+    "duracao_s": 86.5,
+    "url": "https://youtu.be/oGkF2xjMMws",
+    "status": "agendado"
+  },
+  "2": {
+    "dia": 2,
+    "data_label": "Terça, 24/11/2026 às 18:00",
+    "publish_at": "2026-11-24T18:00:00-03:00",
+    "pilar": "Hardware & Chips (Nvidia)",
+    "title": "Por Que a Nvidia Vale Mais Que Países Inteiros #shorts",
+    "duracao_s": 86.1,
+    "url": "https://youtu.be/9kQk9JZV6Qs",
+    "status": "agendado",
+    "returncode": 0,
+    "output_dir": "c:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\semana_jhonatan_2026_11_23\\dia_2"
+  },
+  "3": {
+    "dia": 3,
+    "data_label": "Quarta, 25/11/2026 às 18:00",
+    "publish_at": "2026-11-25T18:00:00-03:00",
+    "pilar": "Infraestrutura & Energia Nuclear",
+    "title": "Por Que Big Techs Estão Comprando Usinas Nucleares #shorts",
+    "duracao_s": 86.2,
+    "url": "https://youtu.be/sB9oY9B0R2Q",
+    "status": "agendado",
+    "returncode": 0,
+    "output_dir": "c:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\semana_jhonatan_2026_11_23\\dia_3"
+  },
+  "4": {
+    "dia": 4,
+    "data_label": "Quinta, 26/11/2026 às 18:00",
+    "publish_at": "2026-11-26T18:00:00-03:00",
+    "pilar": "Segurança Digital & Deepfake",
+    "title": "Clonam Sua Voz em 3 Segundos: Proteja Sua Família #shorts",
+    "duracao_s": 86.2,
+    "url": "https://youtu.be/SGxbeZ2MV8Y",
+    "status": "agendado",
+    "returncode": 0,
+    "output_dir": "c:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\semana_jhonatan_2026_11_23\\dia_4"
+  },
+  "5": {
+    "dia": 5,
+    "data_label": "Sexta, 27/11/2026 às 18:00",
+    "publish_at": "2026-11-27T18:00:00-03:00",
+    "pilar": "IA na Medicina & Ciência",
+    "title": "A IA Que Detecta Doenças 5 Anos Antes dos Médicos #shorts",
+    "duracao_s": 82.2,
+    "url": "https://youtu.be/xS_HascKADI",
+    "status": "agendado",
+    "returncode": 0,
+    "output_dir": "c:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\semana_jhonatan_2026_11_23\\dia_5"
+  },
+  "6": {
+    "dia": 6,
+    "data_label": "Sábado, 28/11/2026 às 18:00",
+    "publish_at": "2026-11-28T18:00:00-03:00",
+    "pilar": "Robótica & Humanoides",
+    "title": "Robôs Humanoides em Casa: A Virada Para 2027 #shorts",
+    "duracao_s": 85.4,
+    "url": "https://youtu.be/M1dVocu9Y6s",
+    "status": "agendado",
+    "returncode": 0,
+    "output_dir": "c:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\semana_jhonatan_2026_11_23\\dia_6"
+  },
+  "7": {
+    "dia": 7,
+    "data_label": "Domingo, 29/11/2026 às 18:00",
+    "publish_at": "2026-11-29T18:00:00-03:00",
+    "pilar": "Carreira & Psicologia Humana",
+    "title": "A Única Habilidade Que Nenhuma IA Vai Substituir #shorts",
+    "duracao_s": 80.5,
+    "url": "https://youtu.be/L8jiag9pqUI",
+    "status": "agendado",
+    "returncode": 0,
+    "output_dir": "c:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\semana_jhonatan_2026_11_23\\dia_7"
+  }
+}

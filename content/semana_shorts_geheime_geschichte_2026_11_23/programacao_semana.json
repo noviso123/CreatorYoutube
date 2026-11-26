@@ -1,0 +1,85 @@
+{
+  "canal": "geheime-verborgene-geschichte",
+  "handle": "@geheimeverborgenegeschichte",
+  "horario_padrao": "19:30:00+01:00",
+  "semana": "2026-11-23 a 2026-11-29",
+  "episodios": [
+    {
+      "dia": 1,
+      "data_label": "Montag, 23/11/2026 (Sofort veröffentlichen)",
+      "publish_at": null,
+      "pilar": "Toplitzsee & Versunkene Schätze",
+      "term": "Toplitzsee Österreich Geheimnisse Schatz versunkene Kisten",
+      "text_file": "content/semana_shorts_geheime_geschichte_2026_11_23/dia1.txt",
+      "title": "Das Geheimnis im Toplitzsee: Was liegt wirklich am Grund? #shorts",
+      "desc": "Tief im steirischen Toplitzsee verschwindet ab 20 Metern der Sauerstoff – und unter versunkenen Bäumen ruhen bis heute ungelöste Geheimnisse der Geschichte.\n\n💬 Schreib TOPLITZSEE in die Kommentare!\n\n#Toplitzsee #VerborgeneGeschichte #Österreich #AlpenMysterien #Shorts",
+      "tags": "toplitzsee,geheime verborgene geschichte,verborgene geschichte,österreich,alpen mysterien,schatz,shorts"
+    },
+    {
+      "dia": 2,
+      "data_label": "Dienstag, 24/11/2026 — 19:30 CET",
+      "publish_at": "2026-11-24T19:30:00+01:00",
+      "pilar": "Kalter Krieg & Spionage in Wien",
+      "term": "Wien Kalter Krieg Spionage Sektoren geheime Treffen Geschichte",
+      "text_file": "content/semana_shorts_geheime_geschichte_2026_11_23/dia2.txt",
+      "title": "Wien im Kalten Krieg: Europas geheimste Spionage-Stadt #shorts",
+      "desc": "Wie das geteilte Wien und spätere neutrale Österreich zur heimlichen Hauptstadt der Geheimdienste zwischen Ost und West wurden.\n\n💬 Schreib WIEN in die Kommentare!\n\n#KalterKrieg #Wien #Spionage #Geschichte #Shorts",
+      "tags": "wien,kalter krieg,spionage,österreich geschichte,geheime verborgene geschichte,shorts"
+    },
+    {
+      "dia": 3,
+      "data_label": "Mittwoch, 25/11/2026 — 19:30 CET",
+      "publish_at": "2026-11-25T19:30:00+01:00",
+      "pilar": "Vergessene Alpen-Bunker",
+      "term": "Alpen Bunker Kalter Krieg feste Anlagen Österreich Schweiz Fels",
+      "text_file": "content/semana_shorts_geheime_geschichte_2026_11_23/dia3.txt",
+      "title": "Die vergessenen Alpen-Bunker tief im Fels #shorts",
+      "desc": "Getarnt als schlichte Almhütten oder graue Felswände verbergen die Alpen bis heute kilometerlange Stollen und geheime Schutzanlagen.\n\n💬 Schreib BUNKER in die Kommentare!\n\n#AlpenBunker #AlpenMysterien #KalterKrieg #VerborgeneGeschichte #Shorts",
+      "tags": "alpen bunker,bunker österreich,kalter krieg,feste anlagen,verborgene geschichte,shorts"
+    },
+    {
+      "dia": 4,
+      "data_label": "Donnerstag, 26/11/2026 — 19:30 CET",
+      "publish_at": "2026-11-26T19:30:00+01:00",
+      "pilar": "Habsburger Geheime Archive",
+      "term": "Haus Hof Staatsarchiv Wien Habsburger geheime Akten Chiffren",
+      "text_file": "content/semana_shorts_geheime_geschichte_2026_11_23/dia4.txt",
+      "title": "Das geheime Archiv der Habsburger in Wien #shorts",
+      "desc": "Hinter versiegelten Chiffren und geheimen Botschafterberichten verbergen sich im Wiener Staatsarchiv sechs Jahrhunderte verdeckter Machtpolitik.\n\n💬 Schreib ARCHIV in die Kommentare!\n\n#Habsburger #Wien #Staatsarchiv #GeheimeGeschichte #Shorts",
+      "tags": "habsburger,staatsarchiv wien,geheime akten,verborgene geschichte,österreich,shorts"
+    },
+    {
+      "dia": 5,
+      "data_label": "Freitag, 27/11/2026 — 19:30 CET",
+      "publish_at": "2026-11-27T19:30:00+01:00",
+      "pilar": "Versunkenes Dorf im Reschensee",
+      "term": "Reschensee versunkener Kirchturm Graun Südtirol Geschichte",
+      "text_file": "content/semana_shorts_geheime_geschichte_2026_11_23/dia5.txt",
+      "title": "Das versunkene Dorf im Reschensee: Warum der Turm blieb #shorts",
+      "desc": "1950 verschwand ein ganzes Dorf in den Alpen unter den Fluten eines Stausees – nur der mittelalterliche Kirchturm ragt bis heute aus dem Wasser.\n\n💬 Schreib RESCHENSEE in die Kommentare!\n\n#Reschensee #AlpenGeschichte #Südtirol #VerborgeneGeschichte #Shorts",
+      "tags": "reschensee,graun,versunkenes dorf,alpen geschichte,südtirol,shorts"
+    },
+    {
+      "dia": 6,
+      "data_label": "Samstag, 28/11/2026 — 19:30 CET",
+      "publish_at": "2026-11-28T19:30:00+01:00",
+      "pilar": "Das Rätsel um Ötzi (Alpen-Kriminalfall)",
+      "term": "Ötzi Mann aus dem Eis Ötztaler Alpen Pfeilspitze Rätsel",
+      "text_file": "content/semana_shorts_geheime_geschichte_2026_11_23/dia6.txt",
+      "title": "Das Rätsel um Ötzi: Ein 5.300 Jahre alter Mordfall? #shorts",
+      "desc": "Erst zehn Jahre nach seinem Fund im Gletscher zeigte ein Röntgenscan die Pfeilspitze in Ötzis Schulter – und machte ihn zum ältesten Kriminalfall der Alpen.\n\n💬 Schreib OETZI in die Kommentare!\n\n#Ötzi #AlpenMysterien #Archäologie #Geschichte #Shorts",
+      "tags": "ötzi,mann aus dem eis,ötztaler alpen,mordfall,verborgene geschichte,shorts"
+    },
+    {
+      "dia": 7,
+      "data_label": "Sonntag, 29/11/2026 — 19:30 CET",
+      "publish_at": "2026-11-29T19:30:00+01:00",
+      "pilar": "Wiener Untergrund & Katakomben",
+      "term": "Wien Katakomben Stephansdom unterirdische Gänge Keller Geschichte",
+      "text_file": "content/semana_shorts_geheime_geschichte_2026_11_23/dia7.txt",
+      "title": "Unter Wien: Die vergessenen Katakomben und Geheimgänge #shorts",
+      "desc": "Mehrstöckige Kellergewölbe, Pestkatakomben unter dem Stephansdom und verborgene Fluchtwege aus Kriegsjahren – die stille zweite Stadt unter Wien.\n\n🔔 Jeden Abend um 19:30 Uhr neue Geheimnisse!\n\n#Wien #Katakomben #UnterirdischesWien #VerborgeneGeschichte #Shorts",
+      "tags": "wien untergrund,katakomben wien,stephansdom,geheime gänge,österreich geschichte,shorts"
+    }
+  ]
+}

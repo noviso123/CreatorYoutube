@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +24,7 @@ TEMAS_DIR = CONTENT_DIR / "temas"
 HISTORICO_JSON = CONTENT_DIR / "historico-temas.json"
 ULTIMO_UPLOAD_JSON = CONTENT_DIR / "ultimo-upload.json"
 ASSETS_DIR = ROOT_DIR / "assets"
+SEM_JANELA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # Força UTF-8 no Windows
 if sys.platform == "win32":
@@ -70,6 +72,7 @@ def registrar_tema_no_historico(dados_tema: dict):
         "publicadoEm": dados_tema.get("enviadoEm") or dados_tema.get("publicadoEm") or "",
         "status": "agendado" if dados_tema.get("publishAt") else (dados_tema.get("privacyStatus") or "public"),
         "publishAt": dados_tema.get("publishAt"),
+        "canal_id": dados_tema.get("canal_id") or os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro",
         "tipo": "shorts" if ("shorts" in tipo_decl or "#shorts" in titulo_limpo) else "longo"
     }
     historico.append(registro)
@@ -273,57 +276,59 @@ def limpar_tudo_pos_publicacao():
         bytes_liberados += tam
         shutil.rmtree(shots_root, ignore_errors=True)
 
-    # 3. Limpeza de mídias pesadas em pastas de campanhas/vídeos já publicados em videos/
+    # 3. Limpeza de mídias pesadas em pastas de campanhas/vídeos já publicados em videos/ (suporta multi-canal)
     videos_dir = ROOT_DIR / "videos"
     if videos_dir.exists():
         historico = carregar_historico()
-        for p in list(videos_dir.iterdir()):
+        alvos_videos = _listar_pastas_temas_raiz(videos_dir)
+
+        for p in alvos_videos:
             if not p.is_dir():
                 continue
 
             camp_file = p / "campanha.json"
             ctrl_file = p / "controle.json"
 
-            # Pasta de tema/campanha: limpa SÓ a mídia das subpastas cujo vídeo foi realmente publicado.
-            # Antes: bastava UM vídeo do tema estar no histórico para apagar todos os .mp4 da campanha —
-            # ao publicar o 1º vídeo, os outros 3 (ainda na fila) eram apagados e nunca subiam.
+            # Pasta de tema/campanha: apaga à força apenas subpastas cuja publicação já foi confirmada.
             if camp_file.exists() or p.name.endswith("_campanha") or (p / "video_longo").exists() or (p / "shorts").exists():
                 subpastas = [d for d in p.rglob("*") if d.is_dir() and (d / "youtube-publicado.json").exists()]
                 for sub in subpastas:
-                    if pasta_realmente_publicada(sub):
-                        lib, rem = limpar_midia_da_pasta(sub, protegidos)
-                        bytes_liberados += lib
-                        arquivos_removidos += rem
-                        if rem:
-                            print(f"> [limpeza] 🧹 Mídia do vídeo já publicado removida: {sub.relative_to(videos_dir)} ({rem} arquivos)")
+                    if pasta_realmente_publicada(sub) and not _tem_arquivo_protegido(sub, protegidos):
+                        tam_sub = _apagar(sub)
+                        if tam_sub > 0:
+                            bytes_liberados += tam_sub
+                            pastas_removidas += 1
+                            print(f"> [limpeza] 🗑️ Vídeo já publicado removido: {sub.relative_to(videos_dir)}")
+                if p.exists() and not any(p.rglob("*.mp4")) and not any(p.rglob("youtube-publicado.json")) and not _tem_arquivo_protegido(p, protegidos):
+                    tam_p = _apagar(p)
+                    if tam_p > 0:
+                        bytes_liberados += tam_p
+                        pastas_removidas += 1
                 continue
 
-            # Pastas permanentes organizadas de temas NUNCA são apagadas pela limpeza pós-publicação
-            if (p / "video_longo").exists() or (p / "shorts").exists() or camp_file.exists() or any(p.glob("*short*")) or any(p.glob("*.mp4")):
+            # Pastas sem confirmação de publicação nunca são removidas automaticamente por tempo.
+            if _tem_arquivo_protegido(p, protegidos):
+                print(f"> [limpeza] ⏭ Mantida (em revisão): videos/{p.name}")
                 continue
-
-            # Sem controle.json não dá para saber se é produção em andamento: mantém
-            if not ctrl_file.exists():
-                print(f"> [limpeza] ⏭ Mantida (sem controle.json): videos/{p.name}")
-                continue
-            # Produção em andamento, pasta mexida há pouco ou vídeo ainda na fila de revisão: mantém
-            if _mexida_ha_pouco(p) or _tem_arquivo_protegido(p, protegidos):
-                print(f"> [limpeza] ⏭ Mantida (em uso ou em revisão): videos/{p.name}")
-                continue
-            # regra do pasta_video.py (1 h após público / 24 h sem publicar):
-            try:
-                import datetime as _dt
-                c = json.loads(ctrl_file.read_text(encoding="utf-8"))
-                limite_str = c.get("excluirApos")
-                if limite_str and _dt.datetime.now(_dt.timezone.utc) < _dt.datetime.fromisoformat(limite_str):
+            if not pasta_realmente_publicada(p):
+                ctrl_ok = False
+                if ctrl_file.exists():
+                    c_data = _ler_json(ctrl_file)
+                    ctrl_ok = bool(c_data.get("status") == "publicado" and (c_data.get("videoId") or c_data.get("url")))
+                if not ctrl_ok:
                     continue
-            except Exception:
-                continue
 
-            tam = calcular_tamanho_pasta(p)
+            tam = _apagar(p)
             bytes_liberados += tam
-            shutil.rmtree(p, ignore_errors=True)
             pastas_removidas += 1
+
+        # Remove pastas pai que ficaram vazias após exclusão dos vídeos publicados (preserva videos/)
+        for d_vazio in sorted([x for x in videos_dir.rglob("*") if x.is_dir()], key=lambda x: len(x.parts), reverse=True):
+            try:
+                if d_vazio.exists() and not any(d_vazio.iterdir()):
+                    d_vazio.rmdir()
+            except Exception:
+                pass
 
     # 4. Limpeza de logs de teste na raiz do projeto
     for p in ROOT_DIR.glob("scratch_*.log"):
@@ -341,26 +346,31 @@ def limpar_tudo_pos_publicacao():
 
     mb_total = round(bytes_liberados / (1024 * 1024), 2)
     print("\n" + "=" * 70)
-    print(f"   ✅ LIMPEZA CONCLUÍDA COM SUCESSO!")
+    print("   ✅ LIMPEZA CONCLUÍDA COM SUCESSO!")
     print(f"   Pastas de temas publicados excluídas: {pastas_removidas}")
     print(f"   Arquivos residuais removidos: {arquivos_removidos}")
     print(f"   Espaço total liberado no disco: {mb_total} MB")
-    print(f"   Ativos oficiais em assets/ preservados 100% intactos.")
+    print("   Ativos oficiais em assets/ preservados 100% intactos.")
     print("=" * 70 + "\n")
 
 
 # ==============================================================================
-# LIMPEZA BRUTA (botão "Limpar Lixos e Espaço" do app)
-#   python robots/limpar_publicados.py --bruta   -> lixo, temporários, duplicatas antigas, gerações que falharam,
-#                                                   mídia de vídeos já publicados. NÃO apaga vídeo pronto não publicado.
-#   python robots/limpar_publicados.py --total   -> tudo acima + TODOS os vídeos gerados (publicados ou não) e a fila
-#                                                   de revisão. Mantém histórico, configurações, radar, reserva,
-#                                                   credenciais e assets.
+# LIMPEZA FORÇADA DE MANUTENÇÃO (botão único "Limpeza Forçada (Force)" do app)
+#   python robots/limpar_publicados.py --force   -> apaga à força via PowerShell
+#       (Remove-Item -Recurse -Force) item a item TODO o conteúdo e material gerado
+#       (videos/, content/temas/, temporários, fila de revisão e content.json).
+#       Mantém histórico, canais, auditoria, configurações, radar, reserva,
+#       credenciais e assets/.
 # ==============================================================================
 PRESERVAR_EM_CONTENT = {
     "app-config.json", "historico-temas.json", "radar-temas.json", "radar-temas.md", "temas-reserva.txt",
     "temas-ignorados.json", "avatar_colab_config.json", "readme.md", "fila-revisao.json", "campanha-ativa.json",
-    "ultimo-upload.json",
+    "ultimo-upload.json", "canais.json", "historico-auditoria-ia.json", "cache_traducoes.json",
+    "series_continuidade", "monetization-audit.json", "relatorio-orquestrador.json",
+    "orquestrador-memoria.json", "aprendizado-canais.json", "desempenho-canais.json",
+    "desempenho-historico.json", "analytics-canais.json", "plano-15-dias.json",
+    "agentes-por-canal.json", "integracao-status.json", "playlists-cache.json",
+    "rodada-canais-ultima.json", "rodada-longos-ultima.json", "rodada-campanhas-ultima.json",
 }
 LIXO_EM_QUALQUER_PASTA = (
     "temp-visual.mp4", "temp-muxed.mp4", "temp_shorts_*.mp4", "temp_raw_*", "*.ffmpeg.log", "narracao-mix.wav",
@@ -368,15 +378,45 @@ LIXO_EM_QUALQUER_PASTA = (
     "output.mov",
 )
 VIDEO_FINAL = ("output.mp4", "shorts.mp4")
-EM_USO_HA_MENOS_DE = 30 * 60          # s: pasta mexida há menos de 30 min pode ser de uma geração em andamento
+EM_USO_HA_MENOS_DE = 30 * 60          # mantido apenas para compatibilidade legada
+
+
+def _apagar_powershell_force(alvos: list[Path]):
+    """Deleta arquivos ou pastas à força usando PowerShell Remove-Item -Recurse -Force."""
+    if os.name != "nt" or not alvos:
+        return
+    existentes = [str(a).replace("'", "''") for a in alvos if a.exists()]
+    if not existentes:
+        return
+    lista_ps = "@(" + ", ".join(f"'{p}'" for p in existentes) + ")"
+    cmd_ps = (
+        f"foreach ($p in {lista_ps}) {{ "
+        "if (Test-Path -LiteralPath $p) { "
+        "Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue "
+        "} }"
+    )
+    try:
+        subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd_ps],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=SEM_JANELA,
+            timeout=45,
+        )
+    except Exception:
+        pass
 
 
 def _apagar(alvo: Path) -> int:
-    """Apaga arquivo ou pasta à força (tira somente-leitura). Devolve os bytes liberados."""
+    """Apaga arquivo ou pasta à força (PowerShell -Force + remoção somente-leitura). Devolve bytes liberados."""
     import stat
     if not alvo.exists():
         return 0
     tam = calcular_tamanho_pasta(alvo) if alvo.is_dir() else alvo.stat().st_size
+
+    _apagar_powershell_force([alvo])
+    if not alvo.exists():
+        return tam
 
     def forcar(func, caminho, _exc):
         try:
@@ -407,10 +447,43 @@ def _mexida_ha_pouco(pasta: Path) -> bool:
         return True
 
 
+def _listar_pastas_temas_raiz(videos_dir: Path) -> list[Path]:
+    """Lista pastas de tema em videos/<tema>, videos/<canal>/<tema> e videos/canais/<cid>/<tema>."""
+    if not videos_dir.exists():
+        return []
+    out: list[Path] = []
+
+    def _eh_pasta_tema(p: Path) -> bool:
+        return (
+            (p / "campanha.json").exists()
+            or (p / "controle.json").exists()
+            or (p / "youtube-publicado.json").exists()
+            or (p / "video_longo").is_dir()
+            or (p / "shorts").is_dir()
+        )
+
+    for d in sorted(videos_dir.iterdir()):
+        if not d.is_dir():
+            continue
+        if d.name == "canais":
+            for ch_dir in sorted(d.iterdir()):
+                if ch_dir.is_dir():
+                    out.extend([t for t in sorted(ch_dir.iterdir()) if t.is_dir()])
+        elif _eh_pasta_tema(d):
+            out.append(d)
+        else:
+            subs = [t for t in sorted(d.iterdir()) if t.is_dir()]
+            if subs and any(_eh_pasta_tema(t) for t in subs):
+                out.extend(subs)
+            else:
+                out.append(d)
+    return out
+
+
 def _pastas_de_video(videos_dir: Path) -> list[Path]:
     """Toda pasta individual de vídeo: .../video_longo e .../shorts/parte_N (+ formatos antigos numerados)."""
     achadas = []
-    for tema in videos_dir.iterdir() if videos_dir.exists() else []:
+    for tema in _listar_pastas_temas_raiz(videos_dir):
         if not tema.is_dir():
             continue
         for d in [tema / "video_longo", *sorted((tema / "shorts").glob("parte_*"))]:
@@ -419,10 +492,10 @@ def _pastas_de_video(videos_dir: Path) -> list[Path]:
     return achadas
 
 
-def limpeza_bruta(total: bool = False) -> dict:
-    import time
+def limpeza_bruta(total: bool = True) -> dict:
+    """Executa a limpeza única e forçada (PowerShell Remove-Item -Recurse -Force) item a item."""
     print("\n" + "=" * 70)
-    print("   LIMPEZA TOTAL (apaga também os vídeos gerados)" if total else "   LIMPEZA BRUTA DE LIXO E ESPAÇO")
+    print("   🔥 LIMPEZA FORÇADA DE MANUTENÇÃO (PowerShell Remove-Item -Force)")
     print("=" * 70)
     liberado = 0
     feitos: list[str] = []
@@ -432,73 +505,64 @@ def limpeza_bruta(total: bool = False) -> dict:
         if n_bytes > 0:
             liberado += n_bytes
             feitos.append(txt)
-            print(f"> [limpeza] 🗑️ {txt} ({n_bytes / 1_048_576:.1f} MB)")
+            print(f"> [limpeza-force] 🗑️ Apagado à força: {txt} ({n_bytes / 1_048_576:.2f} MB)")
 
     videos_dir = ROOT_DIR / "videos"
     if total:
-        for nome in ("fila-revisao.json", "campanha-ativa.json"):
-            _apagar(CONTENT_DIR / nome)
-    protegidos = arquivos_em_revisao()
+        for nome in ("fila-revisao.json", "campanha-ativa.json", "ultimo-upload.json", "youtube-override.json"):
+            nota(f"content/{nome}", _apagar(CONTENT_DIR / nome))
+    protegidos = set() if total else arquivos_em_revisao()
 
-    # 1) o que a limpeza pós-publicação já faz (mídia de vídeos publicados, sobras em content/)
+    # 1) Registra/limpa residuais publicados confirmados
     try:
         limpar_tudo_pos_publicacao()
     except Exception as err:
-        print(f"> [limpeza] aviso na etapa de publicados: {err}")
+        print(f"> [limpeza-force] aviso na etapa de publicados: {err}")
 
-    # 2) content/: tudo que não for configuração/histórico é material de trabalho de vídeos antigos
+    # 2) content/: remove à força TODOS os materiais gerados (sem pular pastas recentes)
     if CONTENT_DIR.exists():
-        for item in list(CONTENT_DIR.iterdir()):
+        for item in sorted(list(CONTENT_DIR.iterdir()), key=lambda x: x.name.lower()):
             nome = item.name.lower()
-            if nome in PRESERVAR_EM_CONTENT or nome.startswith(("jhonatan-avatar", "banner-")):
+            if nome in PRESERVAR_EM_CONTENT or nome.startswith(("jhonatan-avatar", "banner-", "temas-reserva-", "comentario-canal", "historico_midias_")):
                 continue
-            if item.name == "output.mp4" and protegidos and not total:
-                continue                                    # há vídeo em revisão: mantém a cópia de visualização
-            if _mexida_ha_pouco(item):
-                print(f"> [limpeza] ⏭ Mantido (mexido há pouco, pode ser geração em andamento): content/{item.name}")
+            if not total and item.name == "output.mp4" and protegidos:
                 continue
             nota(f"content/{item.name}", _apagar(item))
 
-    # 3) videos/: temporários, duplicatas do formato antigo, gerações que falharam e pastas vazias
+    # 3) videos/: remove à força item a item TODO o conteúdo gerado (suporta videos/<tema>, videos/<canal>/<tema> e videos/canais/<cid>/<tema>)
     if videos_dir.exists():
         if total:
-            for item in list(videos_dir.iterdir()):
-                if _mexida_ha_pouco(item):
-                    print(f"> [limpeza] ⏭ Mantido (mexido há pouco, pode ser geração em andamento): videos/{item.name}")
-                    continue
-                nota(f"videos/{item.name}", _apagar(item))
+            for item in sorted(list(videos_dir.iterdir()), key=lambda x: x.name.lower()):
+                if item.is_dir():
+                    for sub in sorted(list(item.iterdir()), key=lambda x: x.name.lower()):
+                        nota(f"videos/{item.name}/{sub.name}", _apagar(sub))
+                    nota(f"videos/{item.name}", _apagar(item))
+                else:
+                    nota(f"videos/{item.name}", _apagar(item))
         else:
             for padrao in LIXO_EM_QUALQUER_PASTA:
                 for arq in videos_dir.rglob(padrao):
-                    if not _mexida_ha_pouco(arq.parent):
-                        nota(f"temporário {arq.relative_to(videos_dir)}", _apagar(arq))
-            for tema in [d for d in videos_dir.iterdir() if d.is_dir()]:
-                # duplicatas do formato antigo (0_documentario_longo, 1_short_parte1...) e _fila_imagens
-                for velha in [*tema.glob("0_documentario_longo"), *tema.glob("[1-9]_short_parte*"), *tema.rglob("_fila_imagens")]:
-                    tem_video_em_fila = any(str(m.resolve()).lower() in protegidos for m in velha.rglob("*.mp4"))
-                    if velha.is_dir() and not tem_video_em_fila and not _mexida_ha_pouco(velha):
-                        nota(f"duplicata antiga videos/{velha.relative_to(videos_dir)}", _apagar(velha))
-            for pasta in _pastas_de_video(videos_dir):
-                tem_final = any((pasta / v).exists() and (pasta / v).stat().st_size > 200_000 for v in VIDEO_FINAL)
-                if tem_final or pasta_realmente_publicada(pasta) or _mexida_ha_pouco(pasta):
-                    continue
-                # geração que falhou/foi interrompida: sobrou só material sem vídeo final
-                nota(f"geração incompleta videos/{pasta.relative_to(videos_dir)}", _apagar(pasta))
-            # vídeos soltos na raiz de videos/ (formato antigo: videos/short_<tema>.mp4)
-            for solto in videos_dir.glob("*.mp4"):
-                if str(solto.resolve()).lower() not in protegidos and (time.time() - solto.stat().st_mtime) > EM_USO_HA_MENOS_DE:
-                    nota(f"vídeo solto videos/{solto.name}", _apagar(solto))
-        # pastas vazias (de baixo para cima)
+                    nota(f"temporário {arq.relative_to(videos_dir)}", _apagar(arq))
         for d in sorted([p for p in videos_dir.rglob("*") if p.is_dir()], key=lambda p: len(p.parts), reverse=True):
+            _apagar_powershell_force([d]) if not any(d.iterdir()) else None
             try:
-                if not any(d.iterdir()):
+                if d.exists() and not any(d.iterdir()):
                     d.rmdir()
             except Exception:
                 pass
 
-    # 4) raiz do projeto: caches, rascunhos e logs velhos
+    # 4) raiz do projeto, output/, temp/: content.json do último vídeo, mídias geradas soltas, __pycache__ e logs
     if total:
         nota("content.json (estado do último vídeo)", _apagar(ROOT_DIR / "content.json"))
+        for extra_dir in ("output", "temp"):
+            ed = ROOT_DIR / extra_dir
+            if ed.exists():
+                nota(f"{extra_dir}/", _apagar(ed))
+        for padrao_mid in ("*.mp4", "*.mov", "*.wav", "*.mp3", "*.srt", "*.png", "*.jpg"):
+            for arq_m in ROOT_DIR.glob(padrao_mid):
+                if arq_m.name.lower().startswith(("avatar", "logo", "banner")):
+                    continue
+                nota(arq_m.name, _apagar(arq_m))
     for cache in ROOT_DIR.rglob("__pycache__"):
         if "node_modules" not in cache.parts:
             nota(f"cache {cache.relative_to(ROOT_DIR)}", _apagar(cache))
@@ -507,24 +571,23 @@ def limpeza_bruta(total: bool = False) -> dict:
             nota(arq.name, _apagar(arq))
     logs = ROOT_DIR / "logs"
     if logs.exists():
-        limite = time.time() - 14 * 86400
-        for arq in logs.glob("*.log"):
-            if total or arq.stat().st_mtime < limite:
-                nota(f"logs/{arq.name}", _apagar(arq))
+        for arq in sorted(list(logs.glob("*.log"))):
+            nota(f"logs/{arq.name}", _apagar(arq))
 
     mb = round(liberado / 1_048_576, 1)
     print("\n" + "=" * 70)
-    print(f"   ✅ LIMPEZA {'TOTAL' if total else 'BRUTA'} CONCLUÍDA: {len(feitos)} itens removidos, {mb} MB liberados nesta etapa")
-    print("   Preservados: histórico, configurações, radar, temas de reserva, credenciais e assets/."
-          + ("" if total else " Vídeos prontos ainda não publicados também."))
+    print(f"   ✅ LIMPEZA FORÇADA CONCLUÍDA: {len(feitos)} itens removidos, {mb} MB liberados nesta etapa")
+    print("   Preservados: histórico, canais, auditoria, configurações, radar, temas de reserva, credenciais e assets/.")
     print("=" * 70 + "\n")
     return {"itens": len(feitos), "mb": mb}
 
 
+def limpeza_forcada_completa() -> dict:
+    return limpeza_bruta(total=True)
+
+
 if __name__ == "__main__":
-    if "--total" in sys.argv:
+    if "--force" in sys.argv or "--total" in sys.argv or "--bruta" in sys.argv:
         limpeza_bruta(total=True)
-    elif "--bruta" in sys.argv:
-        limpeza_bruta(total=False)
     else:
         limpar_tudo_pos_publicacao()

@@ -1,0 +1,19 @@
+{
+  "video_ids": [
+    "RE6Pd-edUsc",
+    "7AuuyNkhVSo",
+    "VgjJambtzuY"
+  ],
+  "clip_dhashes": [
+    15374782988849764263,
+    13398473843546045582,
+    331051066482242182
+  ],
+  "photo_urls": [
+    "https://picsum.photos/id/10/1080/1920",
+    "https://picsum.photos/id/20/1080/1920",
+    "https://picsum.photos/id/30/1080/1920",
+    "https://picsum.photos/id/40/1080/1920",
+    "https://picsum.photos/id/50/1080/1920"
+  ]
+}

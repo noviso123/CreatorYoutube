@@ -16,14 +16,41 @@ function slugify(term, lang = 'pt') {
 }
 
 function getTopicDir(content) {
+  if (process.env.VM_EXEC_DIR) {
+    const dir = path.resolve(process.env.VM_EXEC_DIR)
+    for (const sub of [dir, path.join(dir, 'materiais'), path.join(dir, 'unique_shots')]) {
+      if (!fs.existsSync(sub)) fs.mkdirSync(sub, { recursive: true })
+    }
+    try {
+      const parent = path.dirname(pointerFilePath)
+      if (!fs.existsSync(parent)) fs.mkdirSync(parent, { recursive: true })
+      fs.writeFileSync(pointerFilePath, dir, 'utf-8')
+    } catch (e) {}
+    return dir
+  }
   const term = content?.searchTerm || ''
-  const cleanSlug = String(term || 'video')
+  let cleanSlug = String(term || 'video')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'video'
-  const dir = path.join(ROOT_DIR, 'videos', cleanSlug, 'video_longo')
+  const langEnv = String(process.env.VIDEO_MAKER_LANG || '').trim()
+  if (langEnv && !/^pt(-br)?$/i.test(langEnv)) {
+    const langSlug = langEnv
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    if (langSlug && !cleanSlug.endsWith(`_${langSlug}`)) {
+      cleanSlug = `${cleanSlug}_${langSlug}`
+    }
+  }
+  const videosBase = process.env.VIDEO_MAKER_VIDEOS_DIR
+    ? path.resolve(process.env.VIDEO_MAKER_VIDEOS_DIR)
+    : path.join(ROOT_DIR, 'videos')
+  const dir = path.join(videosBase, cleanSlug, 'video_longo')
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true })
   }
