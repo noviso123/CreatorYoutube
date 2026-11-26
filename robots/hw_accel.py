@@ -234,33 +234,43 @@ def qsv_disponivel(ffmpeg_exe: str) -> bool:
     return bool(_probe_qsv_profile(ffmpeg_exe))
 
 
-def args_encoder_rapido(ffmpeg_exe: str, qualidade: int = 21) -> list[str]:
-    """Monta argumentos otimizados de vídeo (`h264_qsv` GPU ou `libx264` superfast multi-thread)."""
-    q = max(16, min(30, int(qualidade)))
+def args_encoder_rapido(ffmpeg_exe: str, qualidade: int = 18) -> list[str]:
+    """Monta argumentos otimizados de vídeo (`h264_qsv` GPU ou `libx264` multi-thread) em Full HD 1080p master."""
+    q = max(16, min(28, int(qualidade)))
     profile = _probe_qsv_profile(ffmpeg_exe)
+    bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
     if profile == "fast":
         return [
             "-c:v", "h264_qsv",
             "-preset", "veryfast",
             "-global_quality", str(q),
+            "-profile:v", "high",
+            "-level", "4.2",
             "-async_depth", "4",
             "-look_ahead", "0",
             "-pix_fmt", "nv12",
+            *bt709,
         ]
     if profile == "basic":
         return [
             "-c:v", "h264_qsv",
             "-preset", "veryfast",
             "-global_quality", str(q),
+            "-profile:v", "high",
+            "-level", "4.2",
             "-pix_fmt", "nv12",
+            *bt709,
         ]
     n_threads = nucleos_fisicos_otimos()
     return [
         "-c:v", "libx264",
         "-preset", "superfast",
-        "-crf", str(max(17, q - 1)),
+        "-crf", str(max(16, q - 1)),
+        "-profile:v", "high",
+        "-level", "4.2",
         "-threads", str(n_threads),
         "-pix_fmt", "yuv420p",
+        *bt709,
     ]
 
 
@@ -439,9 +449,9 @@ def args_master_4k_hw(
       e `AsyncPipeFeeder(..., convert_yuv420=True)`, reduzindo em 50% a banda do pipe.
     """
     if ativar_4k is None:
-        ativar_4k = os.environ.get("VIDEO_MAKER_4K_MASTER", "1") != "0"
+        ativar_4k = os.environ.get("VIDEO_MAKER_4K_MASTER", "0").strip() == "1"
 
-    q = max(16, min(30, int(qualidade)))
+    q = max(16, min(28, int(qualidade)))
     if not ativar_4k:
         return ([], [], args_encoder_rapido(ffmpeg_exe, qualidade=q), (int(largura), int(altura)), True)
 
@@ -553,9 +563,9 @@ def args_master_4k(
     sem depender de argumentos pré-input (usa `unsharp@1080p + zscale=lanczos` + QSV).
     """
     if ativar_4k is None:
-        ativar_4k = os.environ.get("VIDEO_MAKER_4K_MASTER", "1") != "0"
+        ativar_4k = os.environ.get("VIDEO_MAKER_4K_MASTER", "0").strip() == "1"
 
-    q = max(16, min(30, int(qualidade)))
+    q = max(16, min(28, int(qualidade)))
     if not ativar_4k:
         return ([], args_encoder_rapido(ffmpeg_exe, qualidade=q), (int(largura), int(altura)))
 

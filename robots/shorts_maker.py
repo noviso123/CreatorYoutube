@@ -297,8 +297,7 @@ def publicar_shorts_no_youtube(
       }}, null, 2), 'utf-8')
 
       const publishAtVal = {json.dumps((os.environ.get("YOUTUBE_PUBLISH_AT") or "").strip())}
-      const resShortTxt = process.env.VIDEO_MAKER_4K_MASTER !== '0' ? '4K 2160x3840' : '1080x1920'
-      console.log(`> [youtube-robot] Enviando Short vertical (${{resShortTxt}}) para o canal...`)
+      console.log(`> [youtube-robot] Enviando Short vertical (Full HD 1080x1920) para o canal...`)
       await youtubeRobot({{
         channel: {json.dumps(os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro")},
         privacyStatus: {json.dumps(privacy)},
@@ -319,7 +318,8 @@ def publicar_shorts_no_youtube(
     pub_script.write_text(pub_code, encoding="utf-8")
 
     try:
-        subprocess.run(["node", str(pub_script)], check=True, timeout=300)
+        creation = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        subprocess.run(["node", str(pub_script)], check=True, timeout=300, creationflags=creation)
         # Recupera o recibo do upload
         recibo_path = EXEC_DIR / "ultimo-upload.json"
         if recibo_path.exists():
@@ -751,9 +751,8 @@ def main():
         min_dur = max(args.min_duration, args.min_duration_serie) if p_num > 0 else args.min_duration
         max_dur = max(args.max_duration, args.max_duration_serie) if p_num > 0 else args.max_duration
         tag_parte = f" (Parte {p_num} de {total_p})" if p_num > 0 and total_p > 1 else ""
-        res_hdr_sh = "4K 2160x3840" if os.environ.get("VIDEO_MAKER_4K_MASTER", "1") != "0" else "1080x1920"
         print("\n" + "=" * 70)
-        print(f"   YOUTUBE SHORT {res_hdr_sh} | Tema: {termo}{tag_parte} | Free Claude Direto")
+        print(f"   YOUTUBE SHORT Full HD 1080x1920 | Tema: {termo}{tag_parte} | Free Claude Direto")
         print("=" * 70)
         parte_nome = f"parte_{p_num}" if p_num > 0 else "parte_1"
         if getattr(args, "output_dir", None):

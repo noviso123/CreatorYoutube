@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-11-25T18:38:31",
+  "atualizadoEm": "2026-11-26T10:08:52",
   "canal": "Jhonatan Satiro",
   "pais": "BR",
   "idioma": "pt-BR",
@@ -13,83 +13,147 @@
   },
   "temas": [
     {
-      "tema": "Criar Agente de IA sem Código",
-      "prefixo": "GUIA PRÁTICO BR",
-      "gancho": "Como fazer seu primeiro agente de IA em 25 minutos sem programar?",
-      "angulo": "Tutorial rápido focado em automação de tarefas do dia a dia brasileiro.",
+      "tema": "Agentes de IA mudam mercado de software",
+      "prefixo": "URGENTE BR",
+      "gancho": "Seu trabalho vai mudar com agentes de IA até 2029?",
+      "angulo": "Análise de como agentes de IA estão redefinindo o desenvolvimento de software no Brasil.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Como criar agente de IA para tarefas",
+      "prefixo": "PASSO A PASSO",
+      "gancho": "Você consegue automatizar tarefas repetitivas em 25 minutos sem código?",
+      "angulo": "Tutorial prático de como construir seu primeiro agente de IA do zero.",
       "fonte": "YouTube + Google News",
       "idioma": "pt-BR"
     },
     {
-      "tema": "Agentes de IA no E-commerce Brasil",
+      "tema": "IA e finanças: riscos e oportunidades",
+      "prefixo": "ALERTA FINANCEIRO",
+      "gancho": "Agentes de IA podem criar novas fraudes financeiras no Brasil? Saiba como se proteger.",
+      "angulo": "Discussão sobre os riscos de fraude e a adoção de IA em bancos e pagamentos no Brasil.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "IA na prática: exemplos reais",
+      "prefixo": "CASO REAL",
+      "gancho": "O que acontece quando 1000 IAs criam uma civilização no Minecraft?",
+      "angulo": "Análise de experimentos de IA autônoma e suas implicações no futuro da computação.",
+      "fonte": "YouTube",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Automação de vendas com IA no varejo",
       "prefixo": "NEGÓCIOS BR",
-      "gancho": "Seu e-commerce já está vendendo para robôs de IA?",
-      "angulo": "Análise de como agentes de IA estão transformando vendas e logística no mercado nacional.",
+      "gancho": "Agentes de IA estão transformando o atendimento e vendas na Black Friday?",
+      "angulo": "Estratégias de varejo usando agentes de IA para otimizar vendas no mercado brasileiro.",
       "fonte": "Google News",
       "idioma": "pt-BR"
     },
     {
-      "tema": "Limites e Ética dos Agentes de IA",
-      "prefixo": "ALERTA TECNOLÓGICO",
-      "gancho": "Quem define as regras quando a IA começa a agir sozinha?",
-      "angulo": "Discussão sobre governança, identidade e limites corporativos dos agentes de IA no Brasil.",
+      "tema": "IA no trabalho: novas competências 2027",
+      "prefixo": "CARREIRA BR",
+      "gancho": "Quais competências você precisa para sobreviver ao mercado de trabalho com IA em 2027?",
+      "angulo": "Guia sobre a nova cultura de trabalho e habilidades necessárias com a ascensão dos agentes de IA.",
       "fonte": "Google News",
       "idioma": "pt-BR"
     },
     {
-      "tema": "IA na Rotina Corporativa Brasileira",
-      "prefixo": "TRANSFORMAÇÃO EMPRESARIAL",
-      "gancho": "Quais tarefas repetitivas sua empresa já pode delegar à IA?",
-      "angulo": "Estudo de caso sobre adoção de agentes de IA em PMEs e grandes empresas brasileiras.",
+      "tema": "Limites éticos dos agentes de IA",
+      "prefixo": "DEBATE ÉTICO",
+      "gancho": "Quando a IA age sozinha, quem é o responsável pelas falhas no Brasil?",
+      "angulo": "Discussão sobre responsabilidade legal e limites de controle em sistemas autônomos de IA.",
       "fonte": "Google News",
       "idioma": "pt-BR"
     },
     {
-      "tema": "Agentes de IA e o Setor Financeiro",
+      "tema": "IA e pagamentos: Visa e stablecoins",
       "prefixo": "FINTECH BR",
-      "gancho": "Bancos estão criando 'botões de emergência' contra agentes de IA? Entenda!",
-      "angulo": "Cobertura sobre a segurança e regulamentação de agentes de IA no sistema bancário brasileiro.",
+      "gancho": "A IA já pode fazer compras por você? Testes de pagamento agêntico no Brasil.",
+      "angulo": "Como as grandes fintechs e bancos estão integrando IA em transações financeiras no Brasil.",
       "fonte": "Google News",
       "idioma": "pt-BR"
     },
     {
-      "tema": "O Futuro do Trabalho com IA",
-      "prefixo": "CARREIRA 2027",
-      "gancho": "Quais novas competências você precisa para trabalhar com IA em 2027?",
-      "angulo": "Previsões de mercado sobre a mudança de cultura e habilidades necessárias na força de trabalho brasileira.",
+      "tema": "Adoção desigual de IA por PMEs",
+      "prefixo": "EMPREENDEDOR BR",
+      "gancho": "PMEs brasileiras estão ficando para trás na adoção de agentes de IA? Como mudar isso?",
+      "angulo": "Análise da disparidade na implementação de IA em pequenas e médias empresas no Brasil.",
       "fonte": "Google News",
       "idioma": "pt-BR"
     },
     {
-      "tema": "Agentes de IA: O que são e como funcionam",
-      "prefixo": "DESCOMPLICANDO IA",
-      "gancho": "O que é um Agente de IA e como ele difere de uma simples automação?",
-      "angulo": "Explicação técnica acessível sobre os componentes e tipos de sistemas de agentes autônomos.",
+      "tema": "Agentes de IA vs Automação tradicional",
+      "prefixo": "ENTENDA A DIFERENÇA",
+      "gancho": "Qual a diferença real entre um agente de IA e uma automação simples?",
+      "angulo": "Esclarecimento técnico sobre a evolução de automações para sistemas autônomos de IA.",
       "fonte": "YouTube",
       "idioma": "pt-BR"
     },
     {
-      "tema": "IA e o Comércio Eletrônico",
-      "prefixo": "VENDAS INTELIGENTES",
-      "gancho": "Como a IA está forçando empresas a venderem para robôs?",
-      "angulo": "Impacto real da IA no e-commerce brasileiro, desde preços até agendamentos (ex: DHL).",
+      "tema": "LLMs e Agentes: Componentes essenciais",
+      "prefixo": "TECNOLOGIA DESCOMPLICADA",
+      "gancho": "Quais são os 3 componentes chave para construir um agente de IA funcional?",
+      "angulo": "Explicação técnica simplificada sobre memória, APIs e estrutura de um agente de IA.",
+      "fonte": "YouTube",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "IA e o futuro do trabalho brasileiro",
+      "prefixo": "VISÃO BRASIL",
+      "gancho": "Líderes brasileiros preveem que agentes de IA superarão humanos até 2029? O que esperar?",
+      "angulo": "Projeções de mercado e impacto da IA no cenário profissional brasileiro.",
       "fonte": "Google News",
       "idioma": "pt-BR"
     },
     {
-      "tema": "Hardware e Infraestrutura de IA",
-      "prefixo": "HARDWARE AVANÇADO",
-      "gancho": "Quais chips e GPUs estão impulsionando a revolução dos agentes?",
-      "angulo": "Visão geral sobre os lançamentos de Big Techs (Nvidia, Google) e a infraestrutura necessária para IA.",
+      "tema": "IA na comunicação e vendas no Brasil",
+      "prefixo": "MARKETING BR",
+      "gancho": "Como agentes de IA estão dobrando o uso na comunicação e vendas brasileiras?",
+      "angulo": "Estudo de caso sobre a aplicação de IA em estratégias de comunicação e varejo no Brasil.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "Infraestrutura de IA: Chips e Big Techs",
+      "prefixo": "HARDWARE IA",
+      "gancho": "Como Nvidia, Google e Microsoft estão moldando a infraestrutura de IA global?",
+      "angulo": "Análise dos lançamentos de chips e infraestrutura que sustentam a revolução da IA.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "IA e o cotidiano brasileiro",
+      "prefixo": "NOVIDADE BR",
+      "gancho": "O brasileiro confia na IA para compras, mas não para gastar dinheiro? Por quê?",
+      "angulo": "Pesquisa de confiança do consumidor brasileiro em relação ao uso financeiro de agentes de IA.",
+      "fonte": "Google News",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "IA: do zero ao primeiro agente",
+      "prefixo": "DESAFIO RÁPIDO",
+      "gancho": "Construa seu primeiro agente de IA em menos de 25 minutos sem precisar programar?",
+      "angulo": "Guia rápido e acessível para iniciantes criarem agentes de IA práticos.",
       "fonte": "YouTube",
       "idioma": "pt-BR"
     },
     {
-      "tema": "Agentes de IA Locais com Ollama",
-      "prefixo": "PROJETO LOCAL BR",
-      "gancho": "Criei um BMO real com IA local no Raspberry Pi! Veja como.",
-      "angulo": "Demonstração prática de rodar modelos de IA localmente no Brasil, sem depender de APIs externas.",
+      "tema": "IA: o que podemos construir hoje",
+      "prefixo": "POTENCIAL IA",
+      "gancho": "Quais são os projetos reais que você pode construir usando agentes de IA agora?",
+      "angulo": "Mapeamento de aplicações práticas e possibilidades imediatas com agentes autônomos.",
       "fonte": "YouTube",
+      "idioma": "pt-BR"
+    },
+    {
+      "tema": "IA e o futuro do trabalho em 2027",
+      "prefixo": "PREVISÃO 2027",
+      "gancho": "O que muda na cultura de trabalho quando agentes de IA são padrão em 2027?",
+      "angulo": "Previsões de mercado sobre a transformação cultural e operacional impulsionada por IA no Brasil.",
+      "fonte": "Google News",
       "idioma": "pt-BR"
     }
   ]

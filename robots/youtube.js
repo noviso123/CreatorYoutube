@@ -1350,7 +1350,8 @@ async function robot(options = {}) {
         }
       },
       media: {
-        body: fs.createReadStream(videoFilePath)
+        mimeType: 'video/mp4',
+        body: fs.createReadStream(videoFilePath, { highWaterMark: 1024 * 1024 })
       }
     })
 
