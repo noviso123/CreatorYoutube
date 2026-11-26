@@ -1226,7 +1226,8 @@ async def _tts(texto: str, mp3: Path, voz: str, rate: str, pitch: str = "+0Hz") 
 
 
 def duracao_audio(ffmpeg: str, arq: Path) -> float:
-    p = subprocess.run([ffmpeg, "-i", str(arq), "-f", "null", "-"], capture_output=True, text=True, timeout=30)
+    creation = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    p = subprocess.run([ffmpeg, "-i", str(arq), "-f", "null", "-"], capture_output=True, text=True, timeout=30, creationflags=creation)
     m = re.findall(r"time=(\d+):(\d+):(\d+\.\d+)", p.stderr) or re.findall(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", p.stderr)
     if not m:
         return 0.0
@@ -1553,10 +1554,12 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
                     "\n".join(f"file '{p.resolve().as_posix()}'" for p in seg_paths),
                     encoding="utf-8",
                 )
+                _fl_tr_seg = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
                 subprocess.run(
                     [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(lista_txt),
                      "-c:a", "libmp3lame", "-q:a", "2", str(mp3)],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    creationflags=_fl_tr_seg,
                 )
                 if mp3.exists() and mp3.stat().st_size > 1000:
                     dur_final = duracao_audio(ffmpeg, mp3)
@@ -1983,19 +1986,20 @@ def _imagem_legenda(fe, grupo, ativa, cache, progresso_palavra: float = 1.0):
     if chave_c in cache:
         return cache[chave_c]
     palavras = [p["txt"].upper().rstrip(",;:") for p in grupo["palavras"]]
-    tam = 92
-    # Largura base fixa por palavra: evita qualquer deslocamento/tremor lateral das legendas
+    tam = 84
+    # Safe zone estrita do YouTube Shorts: máximo 820px de largura centralizada
+    # Evita que a coluna de botões da direita (Like, Comentários, Compartilhar) ou as bordas da tela cortem o texto!
     while True:
         f_norm = _fonte(fe, tam)
         f_at = _fonte(fe, int(tam * 1.08))
         esp = f_norm.getbbox(" ")[2] + (14 if karaoke else 0)
         larg_base = [f_norm.getbbox(w)[2] for w in palavras]
         total = sum(larg_base) + esp * (len(palavras) - 1)
-        if total <= 940 or tam <= 72:
+        if total <= 820 or tam <= 64:
             break
         tam -= 4
     linhas = [list(range(len(palavras)))]
-    if total > 940:                                  # ainda grande: 2 linhas
+    if total > 820:                                  # quebra em 2 linhas centralizadas na safe zone
         meio = (len(palavras) + 1) // 2
         linhas = [list(range(meio)), list(range(meio, len(palavras)))]
     alt_linha = int(tam * 1.24)
@@ -2067,9 +2071,10 @@ def _titulo_gancho(fe, termo):
     from PIL import Image, ImageDraw
     pal_sh = _paleta_canal_short()
     txt = termo.upper()
-    tam = 104
+    tam = 96
     f = _fonte(fe, tam)
-    while f.getbbox(txt)[2] > 980 and tam > 60:
+    # Safe zone estrita do YouTube Shorts: largura máxima de 820px
+    while f.getbbox(txt)[2] > 820 and tam > 54:
         tam -= 6
         f = _fonte(fe, tam)
     img = Image.new("RGBA", (W, tam + 60), (0, 0, 0, 0))
@@ -2141,8 +2146,9 @@ def _avatar_busto_quadros(caminho: Path | str | None, out_dim: int = 460) -> lis
 
 
 def _envelope(ffmpeg, mp3: Path, n: int) -> np.ndarray:
+    _fl_env = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     raw = subprocess.run([ffmpeg, "-loglevel", "error", "-i", str(mp3), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
-                         capture_output=True, timeout=45).stdout
+                         capture_output=True, timeout=45, creationflags=_fl_env).stdout
     a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
     hop = 16000 // FPS
     env = np.array([np.sqrt(np.mean(a[i:i + hop] ** 2)) if i < len(a) else 0 for i in range(0, n * hop, hop)])
@@ -2846,9 +2852,11 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             if _escolhidos_bi and Path(voz_mp3).exists():
                 import wave as _wave_sh
                 _sr_sh = 44100
+                _fl_prv = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
                 _pr_v = subprocess.run(
                     [ffmpeg, "-v", "error", "-i", str(voz_mp3), "-f", "s16le", "-ac", "1", "-ar", str(_sr_sh), "-"],
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    creationflags=_fl_prv,
                 )
                 _pcm_v = np.frombuffer(_pr_v.stdout, dtype=np.int16).astype(np.float32) / 32768.0
                 if _pcm_v.size > _sr_sh * 4:
@@ -3274,13 +3282,17 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             print(f"> [shorts] 🖥️ {_HW_SH.resumo_telemetria_hardware(ffmpeg)}", flush=True)
         except Exception:
             pass
+        # Shorts são renderizados nativamente em Full HD 1080x1920 com qualidade máxima (global_quality=18)
+        # 4K é reservado exclusivamente para vídeos longos 16:9.
         if hasattr(_HW_SH, "args_master_4k_hw"):
-            _pre_4k_sh, _vf_4k_sh, _v_enc_sh, (_w_4k_sh, _h_4k_sh), _yuv_pipe_sh = _HW_SH.args_master_4k_hw(ffmpeg, W, H, qualidade=18)
+            _pre_4k_sh, _vf_4k_sh, _v_enc_sh, (_w_4k_sh, _h_4k_sh), _yuv_pipe_sh = _HW_SH.args_master_4k_hw(
+                ffmpeg, W, H, qualidade=18, ativar_4k=False
+            )
         else:
-            _vf_4k_sh, _v_enc_sh, (_w_4k_sh, _h_4k_sh) = _HW_SH.args_master_4k(ffmpeg, W, H, qualidade=18)
-        if (_w_4k_sh, _h_4k_sh) != (W, H):
-            _vpp_tag = " (100% GPU vpp_qsv)" if any("vpp_qsv" in x for x in _vf_4k_sh) else ""
-            print(f"> [shorts] 🎬 Masterização Vertical {_w_4k_sh}x{_h_4k_sh} 4K ativada{_vpp_tag}!", flush=True)
+            _vf_4k_sh, _v_enc_sh, (_w_4k_sh, _h_4k_sh) = _HW_SH.args_master_4k(
+                ffmpeg, W, H, qualidade=18, ativar_4k=False
+            )
+        print(f"> [shorts] 🎬 Masterização Vertical Full HD {_w_4k_sh}x{_h_4k_sh} Máxima Qualidade ativada!", flush=True)
         if "h264_qsv" in _v_enc_sh or "hevc_qsv" in _v_enc_sh:
             print("> [shorts] ⚡ Aceleração GPU Intel Quick Sync (QSV) + pipeline assíncrono YUV420 ativados no Short!", flush=True)
     else:
@@ -3291,10 +3303,12 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
         else:
             _v_enc_sh = ["-c:v", "libx264", "-preset", "superfast", "-crf", "17", "-threads", str(max(2, (os.cpu_count() or 8) // 2)), "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p"]
     _in_pix_fmt_sh = "yuv420p" if (_HW_SH is not None and _yuv_pipe_sh) else "bgr24"
+    _fl_sh_proc = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     proc = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", *_pre_4k_sh, "-f", "rawvideo", "-pix_fmt", _in_pix_fmt_sh,
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", *_vf_4k_sh, *_v_enc_sh,
                              "-force_key_frames", f"{t0},{t25},{t50},{t75}", str(bruto)],
-                            stdin=subprocess.PIPE, bufsize=16 * 1024 * 1024)
+                            stdin=subprocess.PIPE, bufsize=16 * 1024 * 1024,
+                            creationflags=_fl_sh_proc)
     _feeder_sh = (
         _HW_SH.AsyncPipeFeeder(proc.stdin, max_queue=18, close_pipe=True, convert_yuv420=(_in_pix_fmt_sh == "yuv420p"))
         if (_HW_SH is not None and proc.stdin is not None)
@@ -4074,19 +4088,20 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             norm_opt = ":normalize=0" if com_efeitos else ""
             filtros.append("".join(faixas) + f"amix=inputs={len(faixas)}:duration=first:dropout_transition=0{norm_opt}[a_raw]")
             master_suf = ",loudnorm=I=-14:TP=-1.0:LRA=7,alimiter=limit=0.95" if com_efeitos else ",alimiter=limit=0.95"
-            filtros.append(f"[a_raw]afade=t=out:st={st_fade:.3f}:d=0.015{master_suf}[a]")
+            filtros.append(f"[a_raw]afade=t=out:st={st_fade:.3f}:d=0.015{master_suf},aformat=sample_rates=48000:channel_layouts=stereo[a]")
             cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]"]
         else:
             src_a = "[v_base]" if com_efeitos else "[1:a]"
             master_suf = ",loudnorm=I=-14:TP=-1.0:LRA=7,alimiter=limit=0.95" if com_efeitos else ",alimiter=limit=0.95"
-            filtros.append(f"{src_a}afade=t=out:st={st_fade:.3f}:d=0.015{master_suf}[a]")
+            filtros.append(f"{src_a}afade=t=out:st={st_fade:.3f}:d=0.015{master_suf},aformat=sample_rates=48000:channel_layouts=stereo[a]")
             cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]"]
-        return cmd + ["-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(saida)]
+        return cmd + ["-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(saida)]
 
-    r = subprocess.run(montar_cmd(True), capture_output=True, text=True, timeout=180)
+    _fl_mux = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    r = subprocess.run(montar_cmd(True), capture_output=True, text=True, timeout=180, creationflags=_fl_mux)
     if r.returncode != 0 or not saida.exists() or saida.stat().st_size < 1000:
         print(f"> [shorts] aviso na mixagem avançada ({(r.stderr or '').strip()[-160:]}); usando mixagem simples")
-        r_fb = subprocess.run(montar_cmd(False), capture_output=True, text=True, timeout=180)
+        r_fb = subprocess.run(montar_cmd(False), capture_output=True, text=True, timeout=180, creationflags=_fl_mux)
         if r_fb.returncode != 0 or not saida.exists() or saida.stat().st_size < 1000:
             print(f"> [shorts] aviso na mixagem simples ({(r_fb.stderr or '').strip()[-160:]}); aplicando fallback direto vídeo + voz...")
             saida.unlink(missing_ok=True)
@@ -4106,6 +4121,7 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
                 ],
                 check=True,
                 timeout=120,
+                creationflags=_fl_mux,
             )
     if saida.exists() and saida.stat().st_size > 1000:
         bruto.unlink(missing_ok=True)

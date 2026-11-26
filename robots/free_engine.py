@@ -7671,6 +7671,8 @@ class GravadorDeVideo:
                 if _out_wh != (width, height):
                     _vpp_tag = " (100% GPU vpp_qsv)" if any("vpp_qsv" in x for x in _vf_4k) else ""
                     print(f"> [video-robot] 🎬 Masterização {_out_wh[0]}x{_out_wh[1]} 4K UHD ativada{_vpp_tag}!", flush=True)
+                else:
+                    print(f"> [video-robot] 🎬 Masterização Nativa Full HD 1080p ({width}x{height}) Máxima Fidelidade ativada!", flush=True)
                 if "h264_qsv" in v_args or "hevc_qsv" in v_args:
                     print("> [video-robot] ⚡ Aceleração GPU Intel Quick Sync (QSV) + pipeline assíncrono YUV420 ativados!", flush=True)
             else:
