@@ -135,7 +135,8 @@ def checar_cota(canal_id: str) -> bool:
             capture_output=True,
             text=True,
             timeout=15,
-            cwd=str(ROOT_DIR)
+            cwd=str(ROOT_DIR),
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         data = json.loads(res.stdout.strip())
         return bool(data.get("disponivel"))
@@ -186,7 +187,12 @@ def gerar_e_publicar_short(canal_id: str, dia_str: str, tema: str) -> bool:
         "--publish-at", publish_at
     ]
     try:
-        proc = subprocess.run(cmd, cwd=str(ROOT_DIR), timeout=420)
+        proc = subprocess.run(
+            cmd,
+            cwd=str(ROOT_DIR),
+            timeout=420,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
+        )
         return proc.returncode == 0
     except subprocess.TimeoutExpired:
         print(f"> [orquestrador] ❌ Timeout na geração para {canal_id}")
