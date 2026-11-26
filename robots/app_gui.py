@@ -155,7 +155,7 @@ class CreatorApp(tk.Tk):
         sh = max(720, int(self.winfo_screenheight() or 768))
         # Normaliza escala Tk (sem zoom exagerado do Windows) adaptada à resolução real
         try:
-            escala_auto = max(1.15, min(1.35, (sh / 1080.0) * 1.28))
+            escala_auto = max(1.22, min(1.42, (sh / 1080.0) * 1.36))
             self.tk.call("tk", "scaling", round(escala_auto, 2))
         except Exception:
             pass
