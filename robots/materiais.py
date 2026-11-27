@@ -500,13 +500,34 @@ def buscar_imagens_ddgs(
                         pass
                     return out_a
 
-                with ThreadPoolExecutor(max_workers=5) as _pool_img:
+                def _fetch_openverse():
+                    out_ov = []
+                    try:
+                        import json as _json_ov
+                        _ov_url = f"https://api.openverse.org/v1/images/?q={_q_enc}&page_size={por_consulta}"
+                        with urllib.request.urlopen(urllib.request.Request(_ov_url, headers=_hdr_web), timeout=5) as _ov_resp:
+                            _ov_data = _json_ov.loads(_ov_resp.read().decode("utf-8", errors="ignore"))
+                        for _oi in (_ov_data.get("results") or []):
+                            if _oi.get("url"):
+                                out_ov.append({
+                                    "image": _oi["url"],
+                                    "title": _oi.get("title") or q,
+                                    "width": _oi.get("width") or 0,
+                                    "height": _oi.get("height") or 0,
+                                    "source": "openverse",
+                                })
+                    except Exception:
+                        pass
+                    return out_ov
+
+                with ThreadPoolExecutor(max_workers=6) as _pool_img:
                     _fut_d = _pool_img.submit(_fetch_ddgs)
                     _fut_b = _pool_img.submit(_fetch_bing)
                     _fut_n = _pool_img.submit(_fetch_nasa)
                     _fut_f = _pool_img.submit(_fetch_flickr)
                     _fut_a = _pool_img.submit(_fetch_archive)
-                    itens = _fut_d.result() + _fut_b.result() + _fut_n.result() + _fut_f.result() + _fut_a.result()
+                    _fut_ov = _pool_img.submit(_fetch_openverse)
+                    itens = _fut_d.result() + _fut_b.result() + _fut_n.result() + _fut_f.result() + _fut_a.result() + _fut_ov.result()
 
                 # Ranqueamento de relevância semântica: prioriza fotos cujo título/URL contém mais palavras-chave do tema/query
                 _kws_rank = [w for w in re.findall(r"[a-zA-ZÀ-ÿ0-9]{3,}", f"{termo_tema} {q}".lower()) if w not in ("diagram", "chart", "infographic", "screenshot", "text", "pdf", "slide", "whiteboard")]
