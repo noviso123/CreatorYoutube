@@ -69,10 +69,10 @@ _GANCHOS_ZERO_SHORT: list[dict[str, str]] = [
 ]
 
 _CONTAGENS_REGRESSIVAS: list[str] = [
-    "Foque nos detalhes e já bate no like cinco quatro três dois um tempo esgotado comente onde está o erro.",
-    "Olhe com atenção máxima cinco quatro três dois um tempo esgotado comente onde você viu.",
-    "Seus olhos conseguem achar? Deixa o like cinco quatro três dois um tempo esgotado comente o local.",
-    "Analise cada canto agora cinco quatro três dois um tempo esgotado confessa se você achou nos comentários.",
+    "Foque nos detalhes e já bate no like três dois um tempo esgotado comente onde está o erro.",
+    "Olhe com atenção máxima três dois um tempo esgotado comente onde você viu.",
+    "Seus olhos conseguem achar? Deixa o like três dois um tempo esgotado comente o local.",
+    "Analise cada canto agora três dois um tempo esgotado confessa se você achou nos comentários.",
 ]
 
 _INSCRICOES_PERPETUAS: list[str] = [
