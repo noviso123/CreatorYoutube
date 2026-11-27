@@ -1,29 +1,62 @@
 {
-  "canal_ativo": "jhonatan-satiro",
+  "canal_ativo": "jhonatan-diaadia",
   "canais": {
-    "jhonatan-satiro": {
-      "id": "jhonatan-satiro",
+    "jhonatansatiro1": {
+      "id": "jhonatansatiro1",
       "nome": "Jhonatan Satiro",
       "apresentador": "Jhonatan Satiro",
-      "handle": "@jhonatan.satiro",
-      "youtube_channel_id": "UCrtwJqjr28ewq25vgwFKBCA",
-      "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia",
+      "handle": "@jhonatansatiro1",
+      "youtube_channel_id": "UC1nR6shitKTG9oK4K-14SRA",
+      "nicho": "Mistérios, Curiosidades Ocultas, Enigmas Reais & Tecnologias Proibidas",
       "temas_foco": [
-        "Inteligência Artificial na prática, novos modelos, LLMs e agentes autônomos (OpenAI, ChatGPT, Gemini, Claude, Meta AI)",
-        "Lançamentos, chips, GPUs e infraestrutura de IA das Big Techs (Nvidia, Microsoft, Google, Apple)",
-        "Automação com IA, ferramentas inteligentes e tecnologias que transformam o trabalho e os negócios",
-        "Avanços em robótica, computação avançada e hardware dedicado à Inteligência Artificial",
-        "Impactos, segurança digital, riscos e novidades urgentes em IA e Tecnologia no Brasil e no mundo"
+        "Mistérios não resolvidos e conspirações reais da história e do governo",
+        "Tecnologias proibidas, projetos militares secretos e experimentos de IA que foram abafados",
+        "Enigmas cognitivos reais, testes visuais de QI hipnóticos e desafios de atenção (100%+ retenção)",
+        "Segredos sombrios das Big Techs, patentes ocultas e arquivos desclassificados",
+        "Fatos chocantes que 99% das pessoas desconhecem sobre a mente e o mundo"
       ],
       "modo_nicho": "nichado",
       "nichado": true,
       "usar_avatar": true,
+      "avatar_modelo": "jhonatan-avatar-preparado.png",
+      "avatar_posicao": "apresentador_principal_com_zoom",
       "formato": "misto",
       "voz": "pt-BR-AntonioNeural",
+      "voz_narrador": "pt-BR-AntonioNeural",
       "voz_feminina": "pt-BR-FranciscaNeural",
       "voz_masculina_extra": "pt-BR-FabioNeural",
-      "usar_elenco_multivoz": false,
-      "rate": "+5%",
+      "voz_vilao_misterio": "pt-BR-DonatoNeural",
+      "voz_cientista_militar": "pt-BR-NicolauNeural",
+      "usar_elenco_multivoz": true,
+      "elenco_vozes": {
+        "jhonatan_apresentador": {
+          "voz": "pt-BR-AntonioNeural",
+          "rate": "+6%",
+          "pitch": "+0Hz"
+        },
+        "voz_misteriosa": {
+          "voz": "pt-BR-NicolauNeural",
+          "rate": "-2%",
+          "pitch": "-5Hz"
+        },
+        "voz_urgencia_revelacao": {
+          "voz": "pt-BR-FabioNeural",
+          "rate": "+5%",
+          "pitch": "-2Hz"
+        },
+        "voz_testemunha_feminina": {
+          "voz": "pt-BR-FranciscaNeural",
+          "rate": "+4%",
+          "pitch": "+2Hz"
+        },
+        "voz_autoridade_militar": {
+          "voz": "pt-BR-DonatoNeural",
+          "rate": "+1%",
+          "pitch": "-6Hz"
+        }
+      },
+      "rate": "+6%",
+      "pitch": "+0Hz",
       "idioma": "pt-BR",
       "idiomas_extras": [],
       "pais": "BR",
@@ -35,278 +68,243 @@
       },
       "contains_synthetic_media": true,
       "segmento": "documental_viral",
-      "tom_roteiro": "envolvente_engracado",
+      "tom_roteiro": "eletrizante_hipnotico_misterioso",
       "modo_serie_continua": false,
-      "titulo_saga": "Radar Tech Brasil",
-      "tema_visual": "jhonatan-satiro",
-      "bgm_mood": "tech-futuristic",
-      "ritmo_edicao": "dinamico",
-      "carisma_voz": "carismatico",
+      "titulo_saga": "Arquivo Oculto",
+      "tema_visual": "dark_cyber_investigativo",
+      "bgm_mood": "dark_suspense_tension",
+      "ritmo_edicao": "frenetico",
+      "carisma_voz": "misterioso_envolvente",
       "legenda_karaoke": true,
-      "slogan": "Inteligência Artificial, Agentes & Tecnologia de Ponta",
-      "descricao_canal": "Canal focado 100% em Inteligência Artificial (IA) e Tecnologia: novos modelos, agentes autônomos, automação, chips de IA, ferramentas práticas e inovações das Big Techs. Inscreva-se!\n\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais).",
-      "palavras_chave_canal": "inteligência artificial, ia, agentes de ia, tecnologia, noticias de tecnologia, openai, chatgpt, gemini, claude, nvidia, automacao com ia, big techs, seguranca digital, robotica, inovacao, futuro da tecnologia, curiosidades tech, jhonatan satiro",
+      "legenda_estilo": {
+        "cor_destaque": "#FACC15",
+        "cor_texto": "#FFFFFF",
+        "cor_borda": "#000000",
+        "animacao": "pop_karaoke"
+      },
+      "slogan": "Mistérios, Curiosidades Ocultas & Tecnologias Proibidas",
+      "descricao_canal": "👁️ O que eles não querem que você descubra, revelado em segundos.\n\nBem-vindo ao canal oficial de Jhonatan Satiro (@jhonatansatiro1)! Aqui revelamos os arquivos que governos e big techs tentam apagar, mistérios sem explicação, enigmas reais de QI e tecnologias proibidas.\n\n⚡ Arquivos Ocultos & Conspirações Reais\n⚡ Tecnologias Secretas & Projetos Militares\n⚡ Desafios de QI & Testes Psicológicos\n⚡ Mistérios da Ciência e Inteligência Artificial\n\n🔥 VÍDEOS NOVOS TODOS OS DIAS!\n🔔 Inscreva-se para ver os relatórios antes que saiam do ar.\n\n🌐 REDES SOCIAIS:\n• Instagram: @jhonatansatiro1\n• X: @jhowlins1\n• Contato: jtsatiro@hotmail.com\n\n🤖 Transparência: Conteúdo produzido com auxílio de Inteligência Artificial avançada.",
+      "palavras_chave_canal": "jhonatan satiro, jhonatansatiro1, mistérios, misterios sem explicacao, curiosidades ocultas, tecnologias proibidas, tecnologia secreta, arquivos secretos, arquivos confidenciais, segredos do governo, teorias da conspiracao, enigmas reais, desafios de qi, testes de qi, ilusao de otica, fatos misteriosos, fatos desconhecidos, projetos militares secretos, shorts de misterio, shorts virais, curiosidades, ciencia oculta, coisas que voce nao sabia",
       "seo_padrao_videos": {
-        "diretriz_titulo": "Título de alto CTR em Português do Brasil (45-70 caracteres), com a palavra-chave principal nos primeiros 30 caracteres, gatilho de curiosidade ou impacto real, sem hashtags e sem clickbait falso.",
-        "diretriz_descricao": "Descrição SEO em Português do Brasil: 2 linhas iniciais fortes com as palavras-chave principais do tema + resumo direto do que o vídeo revela + pergunta engajadora para comentários + 3 a 5 hashtags relevantes em português.",
+        "diretriz_titulo": "Gancho chocante nos primeiros 3 segundos (35-65 caracteres) com gatilho de curiosidade irresistível ou desafio de QI, sem hashtags no título principal.",
+        "diretriz_descricao": "2 linhas hipnóticas com palavras-chave + pergunta instigante para forçar comentários + links sociais + #Shorts #Misterio #Curiosidades.",
         "tags_fixas_sempre": [
-          "inteligencia artificial",
-          "ia",
-          "tecnologia",
-          "jhonatan satiro"
+          "jhonatan satiro",
+          "jhonatansatiro1",
+          "misterios",
+          "curiosidades ocultas",
+          "tecnologias proibidas"
         ],
         "tags_base_shorts": [
           "shorts",
-          "youtube shorts",
-          "noticias ia",
-          "curiosidades tecnologia"
+          "misterio",
+          "curiosidades",
+          "segredos",
+          "enigmas",
+          "testes de qi"
         ],
         "tags_base_longo": [
-          "documentario tecnologia",
-          "analise ia",
-          "big techs",
-          "futuro da tecnologia"
+          "documentario misterio",
+          "investigacao profunda",
+          "tecnologia proibida",
+          "arquivos secretos"
         ],
         "hashtags_fixas_shorts": [
-          "#IA",
-          "#Tecnologia",
-          "#Shorts"
+          "#Shorts",
+          "#Misterio",
+          "#Curiosidades",
+          "#Tecnologia"
         ],
         "hashtags_fixas_longo": [
-          "#InteligenciaArtificial",
-          "#Tecnologia",
-          "#IA"
+          "#Misterios",
+          "#ArquivoOculto",
+          "#TecnologiaProibida"
         ],
-        "categoria_id": "28"
+        "categoria_id": "24"
       },
       "padrao_publicacao": {
-        "rodape_padrao_descricao": "🔔 Inscreva-se no canal @jhonatan.satiro e ative o sininho para acompanhar as novidades de IA e Tecnologia!\n📩 Contato / Parcerias: JTSATIRO@HOTMAIL.COM\n\n🤖 Aviso de Transparência (IA): Este vídeo foi produzido com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais).",
+        "rodape_padrao_descricao": "👁️ Comente o que você acha que realmente aconteceu!\n🔔 Inscreva-se no canal @jhonatansatiro1 para não perder o próximo relatório confidencial.\n\n🌐 Redes: Instagram @jhonatansatiro1 | X @jhowlins1\n📩 Contato: jtsatiro@hotmail.com\n\n🤖 Transparência: Este vídeo foi produzido com auxílio de Inteligência Artificial avançada.",
         "tags_fixas_sempre": [
-          "inteligencia artificial",
-          "tecnologia",
-          "jhonatan satiro"
+          "jhonatan satiro",
+          "jhonatansatiro1",
+          "misterios",
+          "curiosidades ocultas"
         ],
-        "categoria_id": "28",
-        "playlist_padrao_longo": "IA & Tecnologia na Prática",
-        "playlist_padrao_shorts": "Shorts de IA & Tecnologia"
+        "categoria_id": "24",
+        "playlist_padrao_longo": "Arquivos Ocultos & Tecnologias Proibidas",
+        "playlist_padrao_shorts": "Mistérios & Curiosidades em 60s",
+        "privacidade": "unlisted",
+        "auto_publicar_direto": false
       },
       "foto_perfil_path": "assets/jhonatan-avatar-preparado.png",
-      "banner_path": "assets/banner-oficial-jhonatan-2560x1440.jpg",
-      "cor_primaria": "#0EA5E9",
+      "banner_path": "assets/banner-jhonatansatiro1-2560x1440.jpg",
+      "watermark_path": "assets/miniatura-watermark-jhonatan-150x150.png",
+      "cor_primaria": "#06B6D4",
       "cor_secundaria": "#F59E0B",
       "avatar": "assets/jhonatan-avatar-preparado.png",
-      "tokens_path": "credentials/youtube-tokens.json",
+      "tokens_path": "credentials/youtube-tokens-jhonatansatiro1.json",
       "credentials_path": "credentials/google-youtube.json",
-      "horarios": "09:00,12:00",
-      "privacidade": "Público",
-      "ativo_auto": true,
+      "horarios": "09:00,12:00,18:00",
+      "privacidade_padrao": "unlisted",
+      "politica_seguranca_algoritmo": {
+        "proibido": [
+          "nudez",
+          "violencia_grafica",
+          "sangue",
+          "palavras_sensiveis_morte",
+          "armas_reais"
+        ],
+        "obrigatorio": [
+          "conteudo_familiar_seguro",
+          "idade_apropriada_sem_restricao",
+          "auditoria_visual_ia"
+        ],
+        "upload_modo": "agendado_ou_nao_listado"
+      },
+      "efeitos_producao_gta_gamification": {
+        "som_dinheiro_cash": true,
+        "som_estrelas_wanted": true,
+        "som_tictac_relogio": true,
+        "glitch_cyber": true,
+        "zoom_dinamico_avatar": true
+      },
+      "diretrizes_gancho_3_segundos": {
+        "regra_ouro": "ZERO saudacao, ZERO introducao, ZERO enrolacao. O video abre no meio da acao.",
+        "modelos_de_gancho": [
+          "PARE O VIDEO! Se voce achar o erro nessa imagem em 5 segundos, seu cerebro e fora do comum...",
+          "Se voce pesquisar isso na internet agora, esse documento simplesmente foi apagado...",
+          "Esse cientista patenteou isso em 1982 e 24 horas depois a patente foi confiscada...",
+          "Seu cerebro esta sendo enganado por essa imagem e voce nem percebeu. Olha com atencao..."
+        ],
+        "gatilhos_visuais_obrigatorios_0_a_3s": {
+          "zoom_in_brusco": true,
+          "texto_gigante_bicolor": true,
+          "sfx_impacto_imediato": "sfx_dramatic_impact.wav",
+          "cronometro_ou_contador": true
+        }
+      },
       "email_parceria": "JTSATIRO@HOTMAIL.COM",
-      "visualTheme": "jhonatan-satiro"
+      "manual_producao": "content/MANUAL_DEFINITIVO_PRODUCAO_V3.md",
+      "formato_padrao": {
+        "resolucao": "1080x1920",
+        "fps": 30,
+        "duracao_otima_s": [
+          12,
+          25
+        ],
+        "audio_lufs": -14.0,
+        "loop_infinito_ativo": true,
+        "gancho_milissegundo_zero": true,
+        "upload_modo": "unlisted_ou_scheduled"
+      },
+      "categoria_id": "24",
+      "categoria_nome": "Entertainment",
+      "email_conta": "jhonatan.satiro1@gmail.com",
+      "ativo": true
     },
-    "inside-hidden-tech": {
-      "id": "inside-hidden-tech",
-      "nome": "Inside Hidden Tech",
-      "apresentador": "Inside Hidden Tech",
-      "handle": "@insidehiddentech",
-      "youtube_channel_id": "UC_3iEOg6sci5kOJP5SCQEwA",
-      "nicho": "Hidden Tech Empires, AI Wars & Space Technology",
+    "jhonatan-diaadia": {
+      "id": "jhonatan-diaadia",
+      "nome": "Jhonatan",
+      "apresentador": "Jhonatan",
+      "handle": "@jhonatan.diaadia",
+      "email_conta": "jhonatan.satiro1@gmail.com",
+      "nicho": "Vlog, Dia a Dia, Bastidores & Rotina",
       "temas_foco": [
-        "OpenAI new release",
-        "SpaceX Starship launch",
-        "Nvidia AI chips",
-        "AI Chip Wars 2026",
-        "Hidden Tech Monopolies & Big Tech Secrets",
-        "Quantum Computing & Future Hardware"
-      ],
-      "modo_nicho": "nichado",
-      "nichado": true,
-      "usar_avatar": true,
-      "formato": "misto",
-      "voz": "en-US-ChristopherNeural",
-      "voz_feminina": "en-US-AriaNeural",
-      "voz_masculina_extra": "en-US-GuyNeural",
-      "usar_elenco_multivoz": false,
-      "rate": "+5%",
-      "idioma": "en-US",
-      "idiomas_extras": [],
-      "pais": "US",
-      "regiao": "US",
-      "local_video": {
-        "descricao": "United States",
-        "latitude": 37.0902,
-        "longitude": -95.7129
-      },
-      "contains_synthetic_media": true,
-      "segmento": "documental_viral",
-      "tom_roteiro": "envolvente_engracado",
-      "modo_serie_continua": false,
-      "titulo_saga": "Hidden Tech Empires",
-      "tema_visual": "inside-hidden-tech",
-      "bgm_mood": "tech-futuristic",
-      "ritmo_edicao": "dinamico",
-      "carisma_voz": "carismatico",
-      "legenda_karaoke": true,
-      "slogan": "Stories, facts & insights about Hidden Tech Empires & AI Wars that hook you to the end.",
-      "descricao_canal": "Welcome to Inside Hidden Tech! 🎬\nStories, facts & insights about Hidden Tech Empires & AI Wars that hook you to the end.\n\nEvery week we publish high-retention videos and Shorts exploring Hidden Tech Empires & AI Wars (Viral Documentary), crafted for audiences in the United States and worldwide.\n\n🤖 AI Transparency Disclosure: Videos on this channel are produced with AI assistance (script, neural voiceover, virtual presenter, and visual elements).\n\n🔔 Subscribe and turn on notifications so you never miss the next episode!\n💬 Comment what topic or story you want next.\n\n📩 Business & Partnerships: JTSATIRO@HOTMAIL.COM",
-      "palavras_chave_canal": "inside hidden tech, ai tech, artificial intelligence, nvidia, ai bubble, big tech stocks, openai, gpt, quantum computing, ai chip wars, spacex, silicon valley, tech documentary, tech news, us china tech war, agi, machine learning, big tech secrets, youtube shorts",
-      "seo_padrao_videos": {
-        "diretriz_titulo": "High-CTR American English YouTube title (45-70 characters), primary keyword in the first 30 characters, strong curiosity/insider angle for US tech audiences, no hashtags in the title.",
-        "diretriz_descricao": "US YouTube SEO description in natural American English: punchy 2-line keyword-rich hook + clear breakdown of what viewers uncover + short comment prompt + 3 to 5 relevant English hashtags.",
-        "tags_fixas_sempre": [
-          "inside hidden tech",
-          "artificial intelligence",
-          "big tech",
-          "tech news"
-        ],
-        "tags_base_shorts": [
-          "shorts",
-          "youtube shorts",
-          "ai shorts",
-          "tech facts"
-        ],
-        "tags_base_longo": [
-          "tech documentary",
-          "ai wars",
-          "silicon valley",
-          "future technology"
-        ],
-        "hashtags_fixas_shorts": [
-          "#AI",
-          "#Tech",
-          "#Shorts"
-        ],
-        "hashtags_fixas_longo": [
-          "#ArtificialIntelligence",
-          "#TechDocumentary",
-          "#BigTech"
-        ],
-        "categoria_id": "28"
-      },
-      "padrao_publicacao": {
-        "rodape_padrao_descricao": "🔔 Subscribe to @insidehiddentech and turn on notifications for weekly deep-dives on AI, Big Tech & Space!\n📩 Business & Partnerships: JTSATIRO@HOTMAIL.COM\n\n🤖 AI Transparency Disclosure: This video was produced with AI assistance (script, neural voiceover, virtual presenter, and visual elements).",
-        "tags_fixas_sempre": [
-          "inside hidden tech",
-          "artificial intelligence",
-          "big tech"
-        ],
-        "categoria_id": "28",
-        "playlist_padrao_longo": "Hidden Tech Deep Dives",
-        "playlist_padrao_shorts": "Hidden Tech Shorts"
-      },
-      "foto_perfil_path": "assets/canais/inside-hidden-tech-perfil.png",
-      "banner_path": "assets/canais/inside-hidden-tech-banner.jpg",
-      "cor_primaria": "#C81E32",
-      "cor_secundaria": "#FFCC00",
-      "avatar": "assets/jhonatan-avatar-preparado.png",
-      "tokens_path": "credentials/channels/inside-hidden-tech/youtube-tokens.json",
-      "credentials_path": "credentials/channels/inside-hidden-tech/google-youtube-inside-hidden-tech.json",
-      "horarios": "09:00,12:00",
-      "privacidade": "Público",
-      "ativo_auto": true,
-      "email_parceria": "JTSATIRO@HOTMAIL.COM",
-      "visualTheme": "inside-hidden-tech"
-    },
-    "geheime-verborgene-geschichte": {
-      "id": "geheime-verborgene-geschichte",
-      "nome": "Geheime Verborgene Geschichte",
-      "apresentador": "Geheime Verborgene Geschichte",
-      "handle": "@geheimeverborgenegeschichte",
-      "youtube_channel_id": "UCDmhbR0UD-DjOJVEOIInR6g",
-      "nicho": "Verborgene Geschichte, Alpen-Mysterien & Geheime Macht",
-      "temas_foco": [
-        "Geheimnisse der Alpen",
-        "Verschwundene Schätze Österreichs",
-        "Kalter Krieg Wien Spionage",
-        "Habsburger Geheime Archive",
-        "Vergessene Bunker & Unterirdische Anlagen"
+        "Vlogs do dia a dia, rotina e bastidores",
+        "Criação de conteúdo e tecnologia na prática",
+        "Estilo de vida, reflexões e motivação"
       ],
       "modo_nicho": "nichado",
       "nichado": true,
       "usar_avatar": false,
+      "avatar_modelo": "jhonatan-avatar-preparado.png",
       "formato": "misto",
-      "voz": "de-AT-JonasNeural",
-      "voz_feminina": "de-AT-IngridNeural",
-      "voz_masculina_extra": "de-DE-ChristophNeural",
-      "usar_elenco_multivoz": false,
-      "rate": "+5%",
-      "idioma": "de-AT",
+      "voz": "pt-BR-AntonioNeural",
+      "rate": "+0%",
+      "pitch": "+0Hz",
+      "idioma": "pt-BR",
+      "pais": "BR",
+      "categoria_id": "22",
+      "categoria_nome": "People & Blogs",
+      "privacidade_padrao": "unlisted",
+      "foto_perfil_path": "assets/jhonatan-avatar-preparado.png",
+      "banner_path": "assets/banner-jhonatansatiro1-2560x1440.jpg",
+      "credentials_path": "credentials/google-youtube.json",
+      "tokens_path": "credentials/youtube-tokens-jhonatan-diaadia.json",
+      "ativo": true,
+      "regiao": "BR",
       "idiomas_extras": [],
-      "pais": "AT",
-      "regiao": "AT",
-      "local_video": {
-        "descricao": "Österreich",
-        "latitude": 47.5162,
-        "longitude": 14.5501
-      },
-      "contains_synthetic_media": true,
-      "segmento": "investigativo_misterio",
-      "tom_roteiro": "investigativo",
+      "segmento": "documental_viral",
+      "tom_roteiro": "envolvente_engracado",
       "modo_serie_continua": false,
-      "titulo_saga": "Alpen-Mysterien & Geheime Geschichte",
-      "tema_visual": "geheime-verborgene-geschichte",
-      "bgm_mood": "mystery-documentary",
+      "titulo_saga": "",
+      "voz_feminina": "pt-BR-FranciscaNeural",
+      "voz_masculina_extra": "pt-BR-FabioNeural",
+      "usar_elenco_multivoz": false,
+      "tema_visual": "jhonatan-satiro",
+      "bgm_mood": "lofi_chill_vlog",
       "ritmo_edicao": "dinamico",
       "carisma_voz": "carismatico",
-      "legenda_karaoke": true,
-      "slogan": "Fesselnde Fakten, verborgene Geschichte & Analysen über Verborgene Geschichte, Alpen-Mysterien & Geheime Macht.",
-      "descricao_canal": "Willkommen bei Geheime Verborgene Geschichte! 🎬\nFesselnde Fakten, verborgene Geschichte & Analysen über Verborgene Geschichte, Alpen-Mysterien & Geheime Macht.\n\nJede Woche veröffentlichen wir tiefgehende Dokumentationen und virale Shorts rund um Verborgene Geschichte, Alpen-Mysterien & Geheime Macht – speziell aufbereitet für das Publikum in Österreich und im gesamten DACH-Raum.\n\n🤖 KI-Transparenzhinweis: Die Videos auf diesem Kanal werden mit Unterstützung von Künstlicher Intelligenz (KI) erstellt (Skript, KI-Stimme, virtueller Moderator und visuelle Elemente).\n\n🔔 Abonniere den Kanal und aktiviere die Glocke, um keine neue Folge zu verpassen!\n💬 Schreib in die Kommentare, welches Thema wir als Nächstes untersuchen sollen.\n\n📩 Kooperationen & Kontakt: JTSATIRO@HOTMAIL.COM",
-      "palavras_chave_canal": "geheime verborgene geschichte, verborgene geschichte, alpen mysterien, geheimnisse der alpen, österreich geschichte, mythen der alpen, kalter krieg wien, habsburger geheimnisse, vergessene bunker, geschichte doku, mystery doku, unbekannte geschichte, dach, fakten, shorts",
-      "seo_padrao_videos": {
-        "diretriz_titulo": "Klickstarker YouTube-Titel auf Deutsch für Österreich/DACH (45-70 Zeichen), Hauptkeyword in den ersten 30 Zeichen, geheimnisvoller dokumentarischer Fokus, ohne Hashtags im Titel.",
-        "diretriz_descricao": "YouTube-SEO-Beschreibung auf Deutsch (Österreich/DACH): starke 2-zeilige Einleitung mit Hauptkeywords + kompakter Überblick über die historischen Fakten + Frage für die Kommentare + 3 bis 5 passende deutsche Hashtags.",
-        "tags_fixas_sempre": [
-          "verborgene geschichte",
-          "geheime geschichte",
-          "österreich geschichte",
-          "geschichte doku"
-        ],
-        "tags_base_shorts": [
-          "shorts",
-          "geschichte shorts",
-          "fakten",
-          "alpen mysterien"
-        ],
-        "tags_base_longo": [
-          "dokumentation deutsch",
-          "mystery doku",
-          "unbekannte geschichte",
-          "dach doku"
-        ],
-        "hashtags_fixas_shorts": [
-          "#Geschichte",
-          "#Mysterien",
-          "#Shorts"
-        ],
-        "hashtags_fixas_longo": [
-          "#Geschichte",
-          "#Dokumentation",
-          "#Österreich"
-        ],
-        "categoria_id": "27"
-      },
-      "padrao_publicacao": {
-        "rodape_padrao_descricao": "🔔 Abonniere @geheimeverborgenegeschichte und aktiviere die Glocke für weitere verborgene Geheimnisse aus Österreich & der Welt!\n📩 Kooperationen & Kontakt: JTSATIRO@HOTMAIL.COM\n\n🤖 KI-Transparenzhinweis: Dieses Video wurde mit Unterstützung von Künstlicher Intelligenz (KI) erstellt (Skript, KI-Stimme, virtueller Moderator und visuelle Elemente).",
-        "tags_fixas_sempre": [
-          "verborgene geschichte",
-          "österreich geschichte",
-          "geschichte doku"
-        ],
-        "categoria_id": "27",
-        "playlist_padrao_longo": "Geheime Geschichte Dokus",
-        "playlist_padrao_shorts": "Geheime Geschichte Shorts"
-      },
-      "foto_perfil_path": "assets/canais/geheime-verborgene-geschichte-perfil.png",
-      "banner_path": "assets/canais/geheime-verborgene-geschichte-banner.jpg",
-      "cor_primaria": "#7396B9",
-      "cor_secundaria": "#F8FAFC",
-      "avatar": "assets/jhonatan-avatar-preparado.png",
-      "tokens_path": "credentials/channels/geheime-verborgene-geschichte/youtube-tokens.json",
-      "credentials_path": "credentials/channels/geheime-verborgene-geschichte/google-youtube-geheime-verborgene-geschichte.json",
-      "horarios": "09:00,12:00",
-      "privacidade": "Público",
-      "ativo_auto": true,
+      "slogan": "",
+      "descricao_canal": "🎥 Bastidores reais, rotina, tecnologia e criação de conteúdo no dia a dia com Jhonatan (@jhonatan.diaadia).\n\n🔔 Inscreva-se para acompanhar a jornada!",
+      "palavras_chave_canal": "jhonatan, jhonatan dia a dia, vlog, rotina, bastidores, tecnologia, criacao de conteudo, dia a dia, motivacao",
       "email_parceria": "JTSATIRO@HOTMAIL.COM",
-      "visualTheme": "geheime-verborgene-geschichte"
+      "cor_primaria": "#0EA5E9",
+      "cor_secundaria": "#F59E0B",
+      "legenda_karaoke": true
+    },
+    "spot-the-glitch": {
+      "id": "spot-the-glitch",
+      "nome": "SpotTheGlitch",
+      "apresentador": "Glitch Detective",
+      "handle": "@SpotTheGlitch",
+      "email_conta": "satirojhonatan123@gmail.com",
+      "nicho": "Glitches in the Matrix, Unsolved Mysteries & Optical Illusions (US Market)",
+      "temas_foco": [
+        "Glitches in real life and matrix anomalies caught on tape",
+        "Unsolved mysterious events, declassified files and secret tech",
+        "Mind-bending optical illusions and visual IQ tests (100%+ retention)",
+        "Creepy coincidences and dark tech secrets"
+      ],
+      "modo_nicho": "nichado",
+      "nichado": true,
+      "usar_avatar": false,
+      "formato": "short",
+      "voz": "en-US-ChristopherNeural",
+      "voz_narrador": "en-US-ChristopherNeural",
+      "rate": "+8%",
+      "pitch": "+0Hz",
+      "idioma": "en-US",
+      "pais": "US",
+      "categoria_id": "24",
+      "categoria_nome": "Entertainment",
+      "privacidade_padrao": "unlisted",
+      "tema_visual": "dark_cyber_glitch",
+      "bgm_mood": "glitch_matrix_tension",
+      "ritmo_edicao": "frenetico",
+      "legenda_karaoke": true,
+      "contains_synthetic_media": true,
+      "credentials_path": "credentials/google-youtube.json",
+      "tokens_path": "credentials/youtube-tokens-spot-the-glitch.json",
+      "ativo": true,
+      "regiao": "US",
+      "idiomas_extras": [],
+      "segmento": "documental_viral",
+      "tom_roteiro": "envolvente_engracado",
+      "modo_serie_continua": false,
+      "titulo_saga": "",
+      "voz_feminina": "en-US-AriaNeural",
+      "voz_masculina_extra": "en-US-GuyNeural",
+      "usar_elenco_multivoz": false,
+      "carisma_voz": "carismatico",
+      "slogan": "",
+      "descricao_canal": "👁️ Can you spot the glitch before time runs out?\n\nReal-life matrix anomalies, mind-bending optical illusions, and unsolved mysteries.\n\n🔔 Subscribe to test your perception daily!",
+      "palavras_chave_canal": "spottheglitch, glitch in the matrix, optical illusions, iq test, unsolved mysteries, creepy coincidences, shorts",
+      "email_parceria": "JTSATIRO@HOTMAIL.COM",
+      "foto_perfil_path": "assets/jhonatan-avatar-preparado.png",
+      "banner_path": "",
+      "cor_primaria": "#0EA5E9",
+      "cor_secundaria": "#F59E0B"
     },
     "constelacao-sistemica-terapia": {
       "id": "constelacao-sistemica-terapia",
@@ -347,13 +345,13 @@
       "modo_serie_continua": false,
       "titulo_saga": "Cura Sistêmica & Autoconhecimento",
       "tema_visual": "constelacao-sistemica-terapia",
-      "bgm_mood": "inspiring-warm",
-      "ritmo_edicao": "cinematografico",
+      "bgm_mood": "ambient_healing_calm",
+      "ritmo_edicao": "suave_contemplativo",
       "carisma_voz": "narrador_calmo",
       "legenda_karaoke": true,
       "slogan": "Constelação Familiar Sistêmica, Terapia & Cura Emocional para transformar seus vínculos e sua história.",
-      "descricao_canal": "Bem-vindo ao canal Constelação Sistêmica & Terapia! 🌿\nAqui você encontra conteúdos profundos, claros e acolhedores sobre Constelação Familiar Sistêmica, Leis do Amor, terapia sistêmica, relacionamentos saudáveis, cura emocional e autoconhecimento.\n\nToda semana publicamos vídeos completos e Shorts reflexivos sobre emaranhamentos familiares, lealdades invisíveis, criança interior, prosperidade sistêmica e equilíbrio emocional.\n\n📌 Aviso: Os conteúdos deste canal têm caráter educativo e reflexivo e não substituem acompanhamento médico ou psicoterapêutico individual.\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural e elementos visuais).\n\n🔔 Inscreva-se e ative o sininho para acompanhar os novos vídeos!\n📩 Contato / Parcerias: JTSATIRO@HOTMAIL.COM",
-      "palavras_chave_canal": "constelação familiar, constelação sistêmica, terapia sistêmica, bert hellinger, leis do amor, lealdade invisível, emaranhamento familiar, cura emocional, autoconhecimento, psicologia familiar, relacionamentos saudáveis, criança interior, ansiedade, inteligência emocional, desenvolvimento pessoal, terapia",
+      "descricao_canal": "🌿 Constelação Familiar Sistêmica, Terapia e Cura Emocional (@constelacaosistemicaeterapia).\n\nCompreenda as 3 Leis do Amor e transforme seus relacionamentos.\n\n🔔 Inscreva-se para reflexões e exercícios diários.",
+      "palavras_chave_canal": "constelacao familiar, constelacao sistemica, bert hellinger, leis do amor, terapia sistemica, cura emocional, psicologia",
       "seo_padrao_videos": {
         "diretriz_titulo": "Título de alto CTR em Português do Brasil (45-70 caracteres), com a palavra-chave principal nos primeiros 30 caracteres, tom acolhedor e profundo com gatilho de clareza emocional ou revelação sistêmica, sem hashtags e sem sensacionalismo.",
         "diretriz_descricao": "Descrição SEO em Português do Brasil: 2 linhas iniciais acolhedoras com as palavras-chave principais + resumo claro das reflexões e dinâmicas sistêmicas abordadas + pergunta reflexiva para comentários + 3 a 5 hashtags relevantes em português.",
@@ -403,129 +401,18 @@
       "cor_primaria": "#D9A441",
       "cor_secundaria": "#F5D78E",
       "avatar": "assets/jhonatan-avatar-preparado.png",
-      "tokens_path": "credentials/channels/constelacao-sistemica-terapia/youtube-tokens.json",
-      "credentials_path": "credentials/channels/constelacao-sistemica-terapia/google-youtube-constelacao-sistemica-terapia.json",
+      "tokens_path": "credentials/youtube-tokens-constelacao-sistemica-terapia.json",
+      "credentials_path": "credentials/google-youtube.json",
       "horarios": "09:00,12:00",
       "privacidade": "Público",
       "ativo_auto": true,
       "email_parceria": "JTSATIRO@HOTMAIL.COM",
-      "visualTheme": "constelacao-sistemica-terapia"
-    },
-    "dossies-gta-6": {
-      "id": "dossies-gta-6",
-      "nome": "Dossiês GTA 6",
-      "apresentador": "Dossiês GTA 6",
-      "handle": "@dossiesgta6",
-      "youtube_channel_id": "UCaRX5gbm25U985tuo1lkqYQ",
-      "conta_google": "jhonatan.satiro1@gmail.com",
-      "nicho": "GTA 6, Grand Theft Auto VI, Vice City, Leonida, Vazamentos, Dossiês & Teorias Rockstar Games",
-      "temas_foco": [
-        "GTA 6 mapa completo de Leonida e segredos escondidos",
-        "GTA 6 inteligência artificial dos NPCs e sistema de polícia",
-        "GTA 6 história de Lucia e Jason e conexões com Vice City",
-        "GTA 6 física realista, clima dinâmico e detalhes invisíveis",
-        "GTA 6 vazamentos oficiais, trailers frame a frame e teorias",
-        "GTA 6 economia, assaltos, carros e mecânicas revolucionárias"
-      ],
-      "modo_nicho": "nichado",
-      "nichado": true,
-      "usar_avatar": true,
-      "formato": "misto",
-      "voz": "pt-BR-AntonioNeural",
-      "voz_feminina": "pt-BR-FranciscaNeural",
-      "voz_masculina_extra": "pt-BR-FabioNeural",
-      "usar_elenco_multivoz": false,
-      "rate": "+5%",
-      "idioma": "pt-BR",
-      "idiomas_extras": [],
-      "pais": "BR",
-      "regiao": "BR",
-      "local_video": {
-        "descricao": "Brasil",
-        "latitude": -14.235,
-        "longitude": -51.9253
-      },
-      "contains_synthetic_media": true,
-      "segmento": "investigativo_misterio",
-      "tom_roteiro": "investigativo_suspense",
-      "modo_serie_continua": false,
-      "titulo_saga": "Dossiês GTA 6",
-      "tema_visual": "dossies-gta-6",
-      "visualTheme": "dossies-gta-6",
-      "bgm_mood": "cyber-synthwave",
-      "ritmo_edicao": "dinamico",
-      "carisma_voz": "carismatico",
-      "legenda_karaoke": true,
-      "slogan": "O seu arquivo definitivo sobre Grand Theft Auto VI, Vice City e Leonida.",
-      "descricao_canal": "Bem-vindo ao Dossiês GTA 6 — o seu arquivo definitivo sobre Grand Theft Auto VI! Análises frame a frame, segredos de Vice City e Leonida, IA dos NPCs, mecânicas ocultas, vazamentos verificados e teorias profundas sobre o jogo mais aguardado da história. Inscreva-se!\n\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais).",
-      "palavras_chave_canal": "gta 6, grand theft auto vi, gta vi, dossies gta 6, vice city, leonida, lucia e jason, rockstar games, vazamentos gta 6, segredos gta 6, mapa gta 6, ia gta 6, trailers gta 6, teorias gta 6, noticias gta 6",
-      "seo_padrao_videos": {
-        "diretriz_titulo": "Título de alto CTR em Português do Brasil (45-70 caracteres) focado em GTA 6 / Vice City / Leonida, com a palavra-chave GTA 6 nos primeiros 25 caracteres, gatilho de dossiê/descoberta real, sem hashtags.",
-        "diretriz_descricao": "Descrição SEO em Português do Brasil sobre GTA 6: 2 linhas iniciais fortes com GTA 6 + resumo investigativo do dossiê + pergunta para comentários + 3 a 5 hashtags (#GTA6 #DossiesGTA6 #RockstarGames).",
-        "tags_fixas_sempre": [
-          "gta 6",
-          "grand theft auto vi",
-          "dossies gta 6",
-          "rockstar games",
-          "vice city"
-        ],
-        "tags_base_shorts": [
-          "shorts",
-          "gta 6 shorts",
-          "curiosidades gta 6",
-          "segredos gta 6"
-        ],
-        "tags_base_longo": [
-          "dossie gta 6",
-          "analise gta 6",
-          "leonida gta 6",
-          "noticias gta 6"
-        ],
-        "hashtags_fixas_shorts": [
-          "#GTA6",
-          "#DossiesGTA6",
-          "#Shorts"
-        ],
-        "hashtags_fixas_longo": [
-          "#GTA6",
-          "#GrandTheftAutoVI",
-          "#DossiesGTA6"
-        ],
-        "categoria_id": "20"
-      },
-      "padrao_publicacao": {
-        "rodape_padrao_descricao": "🔔 Inscreva-se no canal @dossiesgta6 e ative o sininho para acompanhar cada novo dossiê de GTA 6!\n📩 Contato / Parcerias: JTSATIRO@HOTMAIL.COM\n\n🤖 Aviso de Transparência (IA): Este vídeo foi produzido com auxílio de Inteligência Artificial (roteiro, narração neural, apresentador virtual e elementos visuais).",
-        "tags_fixas_sempre": [
-          "gta 6",
-          "grand theft auto vi",
-          "dossies gta 6",
-          "rockstar games"
-        ],
-        "categoria_id": "20",
-        "playlist_padrao_longo": "Dossiês Completos de GTA 6",
-        "playlist_padrao_shorts": "Shorts — Segredos de GTA 6"
-      },
-      "cor_primaria": "#FF2E93",
-      "cor_secundaria": "#FACC15",
-      "avatar": "assets/jhonatan-avatar-preparado.png",
-      "tokens_path": "credentials/channels/dossies-gta-6/youtube-tokens.json",
-      "credentials_path": "credentials/channels/dossies-gta-6/google-youtube-dossies-gta-6.json",
-      "horarios": "11:00,18:00",
-      "privacidade": "Público",
-      "ativo_auto": true,
-      "email_parceria": "JTSATIRO@HOTMAIL.COM",
-      "banner_path": "assets/canais/dossies-gta-6-banner.jpg",
-      "foto_perfil_path": "assets/canais/dossies-gta-6-perfil.png",
-      "mix_midia": {
-        "clipes": 0.7,
-        "fotos": 0.2,
-        "cards": 0.1
-      },
-      "somente_gta6_estrito": true,
-      "usar_videos_x": true,
-      "hud_estrelas_policia": true,
-      "sfx_gta6": true,
-      "thumb_sempre_gta6": true
+      "visualTheme": "constelacao-sistemica-terapia",
+      "email_conta": "JTsolove2014@gmail.com",
+      "privacidade_padrao": "unlisted",
+      "categoria_id": "27",
+      "categoria_nome": "Education",
+      "ativo": true
     },
     "drama-shorts-play": {
       "id": "drama-shorts-play",
@@ -564,13 +451,13 @@
       "modo_serie_continua": true,
       "titulo_saga": "Drama Shorts Play",
       "tema_visual": "drama-shorts-play",
-      "bgm_mood": "dramatic-tension",
-      "ritmo_edicao": "dinamico",
+      "bgm_mood": "dramatic_novela_tension",
+      "ritmo_edicao": "cinematografico",
       "carisma_voz": "dramatico",
       "legenda_karaoke": true,
       "slogan": "Novelas e dramas intensos em menos de 1 minuto.",
-      "descricao_canal": "🎬 Bem-vindo ao Drama Shorts Play!\nNovelas, dramas intensos e reviravoltas viciantes em episódios curtos de até 60 segundos.\n\n🔥 Novos capítulos todos os dias!\n🔔 Inscreva-se no canal e ative o sininho para não perder a continuação da história.\n\n🤖 Transparência: Os vídeos deste canal são produzidos com auxílio de Inteligência Artificial (roteiro, narração neural e elementos visuais).",
-      "palavras_chave_canal": "drama shorts play, novela shorts, mininovela, drama em 1 minuto, novelas brasileiras, historias de drama, shorts de novela, reviravolta, romance e traicao, serie curta youtube",
+      "descricao_canal": "🎬 Histórias intensas, reviravoltas e dramas emocionantes em segundos (@dramashortsplay).\n\n🔔 Inscreva-se para novos episódios todos os dias!",
+      "palavras_chave_canal": "drama shorts play, novela curta, historia emocionante, drama familiar, reviravolta, shorts de novela",
       "seo_padrao_videos": {
         "diretriz_titulo": "Título curto e magnético em Português do Brasil (40-65 caracteres) com número do episódio e gatilho de curiosidade/reviravolta.",
         "diretriz_descricao": "Resumo de 2 linhas do episódio + chamada para o próximo capítulo + hashtags #Shorts #Novela #Drama.",
@@ -613,7 +500,7 @@
       "cor_secundaria": "#FBBF24",
       "avatar": "assets/drama-shorts-play-avatar.png",
       "tokens_path": "credentials/youtube-tokens-drama-shorts-play.json",
-      "credentials_path": "credentials/channels/constelacao-sistemica-terapia/google-youtube-constelacao-sistemica-terapia.json",
+      "credentials_path": "credentials/google-youtube.json",
       "horarios": "12:00,18:00,21:00",
       "email_parceria": "JTSATIRO@HOTMAIL.COM",
       "voz_narrador": "pt-BR-AntonioNeural",
@@ -679,7 +566,12 @@
           "rate": "-2%",
           "pitch": "-4Hz"
         }
-      }
+      },
+      "categoria_id": "24",
+      "privacidade_padrao": "unlisted",
+      "email_conta": "JTsolove2014@gmail.com",
+      "categoria_nome": "Entertainment",
+      "ativo": true
     }
   }
 }

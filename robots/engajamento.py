@@ -28,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-SR = 44100
+SR = 48000
 AMARELO, VERDE, VERMELHO, BRANCO, PRETO = (255, 221, 0), (46, 204, 113), (230, 57, 70), (255, 255, 255), (0, 0, 0)
 
 
@@ -232,6 +232,44 @@ def cursor_mao(escala: float = 1.0):
 # ==============================================================================
 # 3. EFEITOS SONOROS ORIGINAIS (sintetizados -> sem Content ID)
 # ==============================================================================
+_ASSETS_SFX_DIR = Path(__file__).resolve().parent.parent / "assets" / "sfx"
+_WAV_CACHE: dict[str, np.ndarray] = {}
+
+
+def _carregar_wav_asset(nome_arquivo: str) -> np.ndarray | None:
+    """Carrega um asset WAV PCM 16-bit de assets/sfx/ em mono 48 kHz normalizado."""
+    if nome_arquivo in _WAV_CACHE:
+        arr_c = _WAV_CACHE[nome_arquivo]
+        return arr_c.copy() if arr_c.size > 0 else None
+    caminho = _ASSETS_SFX_DIR / nome_arquivo
+    if not caminho.exists():
+        return None
+    try:
+        with wave.open(str(caminho), "rb") as w:
+            n_ch = w.getnchannels()
+            sw = w.getsampwidth()
+            fr = w.getframerate()
+            n_frames = w.getnframes()
+            raw = w.readframes(n_frames)
+        if sw != 2 or n_frames <= 0:
+            return None
+        pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        if n_ch > 1:
+            pcm = pcm.reshape(-1, n_ch).mean(axis=1).astype(np.float32)
+        if fr != SR and pcm.size > 1:
+            novo_n = max(1, int(round(pcm.size * (float(SR) / float(fr)))))
+            xp = np.linspace(0.0, 1.0, pcm.size, endpoint=False)
+            x_new = np.linspace(0.0, 1.0, novo_n, endpoint=False)
+            pcm = np.interp(x_new, xp, pcm).astype(np.float32)
+        pk = float(np.abs(pcm).max())
+        if pk > 1e-5:
+            pcm = (pcm / pk).astype(np.float32)
+        _WAV_CACHE[nome_arquivo] = pcm
+        return pcm.copy()
+    except Exception:
+        return None
+
+
 def _env(n, ataque=0.01, queda=0.2):
     t = np.arange(n) / SR
     return np.minimum(1, t / max(ataque, 1e-4)) * np.exp(-t / max(queda, 1e-4))
@@ -239,6 +277,18 @@ def _env(n, ataque=0.01, queda=0.2):
 
 def som(nome: str) -> np.ndarray:
     rng = np.random.default_rng(abs(hash(nome)) % (2 ** 32))
+    if nome == "dramatic_impact":
+        wav_a = _carregar_wav_asset("sfx_dramatic_impact.wav")
+        return wav_a if wav_a is not None else som("boom")
+    if nome == "wanted_secret":
+        wav_a = _carregar_wav_asset("sfx_wanted_secret.wav")
+        return wav_a if wav_a is not None else som("cinematic_braam")
+    if nome == "cash_hit":
+        wav_a = _carregar_wav_asset("sfx_cash.wav")
+        return wav_a if wav_a is not None else som("ding")
+    if nome == "tick_countdown":
+        wav_a = _carregar_wav_asset("sfx_tick_countdown.wav")
+        return wav_a if wav_a is not None else som("tique")
     if nome == "whoosh":
         n = int(SR * 0.38)
         ruido = rng.standard_normal(n)
@@ -270,6 +320,10 @@ def som(nome: str) -> np.ndarray:
         freq = 95.0 * np.exp(-3.2 * t) + 34.0
         phase = 2.0 * np.pi * np.cumsum(freq) / SR
         x = np.sin(phase) * np.exp(-4.5 * t) * np.minimum(1.0, t / 0.015)
+        imp = _carregar_wav_asset("sfx_dramatic_impact.wav")
+        if imp is not None and imp.size > 0:
+            m_n = min(x.size, imp.size)
+            x[:m_n] = x[:m_n] * 0.72 + imp[:m_n] * 0.48
     elif nome == "riser":
         t = np.arange(int(SR * 0.78)) / SR
         dur_r = 0.78
@@ -512,63 +566,253 @@ def som(nome: str) -> np.ndarray:
             + 0.30 * np.sin(2.0 * np.pi * 540.0 * t)
             + 0.18 * np.sin(2.0 * np.pi * 648.0 * t)
         ) * env
+    elif nome == "paper_flip":
+        # Duplo farfalhar filtrado passa-banda imitando folha de dossiê virando
+        n = int(SR * 0.24)
+        t = np.arange(n) / SR
+        ruido = rng.standard_normal(n)
+        espec = np.fft.rfft(ruido)
+        fr = np.fft.rfftfreq(n, 1.0 / SR)
+        espec *= np.exp(-((fr - 2400.0) / 1150.0) ** 2) + 0.5 * np.exp(-((fr - 4800.0) / 1300.0) ** 2)
+        f_txt = np.fft.irfft(espec, n)
+        env1 = np.maximum(0.0, np.sin(np.pi * np.clip(t / 0.11, 0.0, 1.0))) ** 1.3
+        t2 = np.maximum(0.0, t - 0.10)
+        env2 = (t >= 0.10) * (np.maximum(0.0, np.sin(np.pi * np.clip(t2 / 0.12, 0.0, 1.0))) ** 1.4)
+        x = f_txt * (0.72 * env1 + 0.95 * env2)
+    elif nome == "typewriter_burst":
+        # 4 cliques metálicos espaçados de máquina de escrever / telemetria documental
+        n = int(SR * 0.36)
+        t = np.arange(n) / SR
+        x = np.zeros(n, dtype=np.float32)
+        for pos_s, pitch_m in ((0.00, 1850.0), (0.08, 2020.0), (0.17, 1790.0), (0.25, 2180.0)):
+            dt_m = np.maximum(0.0, t - pos_s)
+            mask = t >= pos_s
+            tk_n = rng.standard_normal(n) * np.exp(-95.0 * dt_m) * 0.70
+            tk_tone = np.sin(2.0 * np.pi * pitch_m * dt_m) * np.exp(-70.0 * dt_m) * 0.55
+            x += mask * (tk_n + tk_tone)
+    elif nome == "radar_ping":
+        # Pulso sonar 1320Hz + harmônico 2640Hz com cauda atmosférica
+        t = np.arange(int(SR * 0.85)) / SR
+        env = np.minimum(1.0, t / 0.006) * np.exp(-4.2 * t)
+        mod = 0.88 + 0.12 * np.sin(2.0 * np.pi * 6.0 * t)
+        x = (0.72 * np.sin(2.0 * np.pi * 1320.0 * t) + 0.28 * np.sin(2.0 * np.pi * 2640.0 * t)) * env * mod
+    elif nome == "camera_flash":
+        # Estalo mecânico rápido + leve assobio agudo de capacitor de flash fotográfico
+        n = int(SR * 0.28)
+        t = np.arange(n) / SR
+        snap = rng.standard_normal(n) * np.exp(-85.0 * t) * 0.90
+        whine_f = 2400.0 + 3800.0 * np.clip(t / 0.26, 0.0, 1.0)
+        whine = np.sin(2.0 * np.pi * np.cumsum(whine_f) / SR) * np.exp(-10.0 * t) * np.minimum(1.0, t / 0.015) * 0.28
+        x = snap + whine
+    elif nome == "sub_drop":
+        # Queda sub-grave cinematográfica 95Hz -> 32Hz com saturação suave
+        t = np.arange(int(SR * 0.80)) / SR
+        freq = 95.0 * np.exp(-4.6 * t) + 32.0
+        ph = 2.0 * np.pi * np.cumsum(freq) / SR
+        env = np.minimum(1.0, t / 0.008) * np.exp(-3.4 * t)
+        trans = rng.standard_normal(len(t)) * np.exp(-36.0 * t) * 0.22
+        x = (np.tanh((np.sin(ph) + 0.30 * np.sin(2.0 * ph)) * 1.4) + trans) * env
+    elif nome == "like_pop":
+        # Micro-pop borbulhante ascendente (620 Hz -> 1240 Hz) para pulso subliminar de Like
+        t = np.arange(int(SR * 0.18)) / SR
+        freq = 620.0 + 620.0 * np.clip(t / 0.14, 0.0, 1.0)
+        ph = 2.0 * np.pi * np.cumsum(freq) / SR
+        env = np.minimum(1.0, t / 0.004) * np.exp(-16.0 * t)
+        x = (0.72 * np.sin(ph) + 0.28 * np.sin(2.0 * ph)) * env
+    elif nome == "mission_passed":
+        # Acorde triunfante original de 3 notas estilo game clássico (C5 -> E5 -> G5 + C6)
+        t = np.arange(int(SR * 0.78)) / SR
+        n1 = (t >= 0.00) * np.minimum(1.0, t / 0.008) * np.exp(-4.8 * t) * np.sin(2.0 * np.pi * 523.25 * t)
+        t2 = np.maximum(0.0, t - 0.12)
+        n2 = (t >= 0.12) * np.minimum(1.0, t2 / 0.008) * np.exp(-4.5 * t2) * np.sin(2.0 * np.pi * 659.25 * t2)
+        t3 = np.maximum(0.0, t - 0.24)
+        n3 = (t >= 0.24) * np.minimum(1.0, t3 / 0.010) * np.exp(-3.2 * t3) * (
+            0.65 * np.sin(2.0 * np.pi * 783.99 * t3) + 0.45 * np.sin(2.0 * np.pi * 1046.50 * t3)
+        )
+        x = np.tanh((n1 * 0.55 + n2 * 0.65 + n3 * 0.85) * 1.2)
+    elif nome == "xp_level_up":
+        # Arpejo cristalino ascendente de 4 notas (C5 -> E5 -> G5 -> C6) para conquistas +XP
+        t = np.arange(int(SR * 0.42)) / SR
+        x = np.zeros_like(t, dtype=np.float32)
+        for idx_n, (on_s, freq_n) in enumerate(((0.00, 523.25), (0.075, 659.25), (0.15, 783.99), (0.225, 1046.50))):
+            dt_n = np.maximum(0.0, t - on_s)
+            env_n = (t >= on_s) * np.minimum(1.0, dt_n / 0.004) * np.exp(-(10.5 - idx_n * 1.2) * dt_n)
+            x += (0.70 * np.sin(2.0 * np.pi * freq_n * dt_n) + 0.30 * np.sin(2.0 * np.pi * freq_n * 2.0 * dt_n)) * env_n
+        x = np.tanh(x * 1.15)
+    elif nome == "playful_wink":
+        # Duplo toque leve e divertido estilo marimba (G5 -> B5) para humor/quebra-gelo de comentário
+        t = np.arange(int(SR * 0.24)) / SR
+        p1 = np.sin(2.0 * np.pi * 783.99 * t) * np.minimum(1.0, t / 0.003) * np.exp(-22.0 * t)
+        t2 = np.maximum(0.0, t - 0.085)
+        p2 = (t >= 0.085) * (0.72 * np.sin(2.0 * np.pi * 987.77 * t2) + 0.28 * np.sin(2.0 * np.pi * 1975.54 * t2)) * np.minimum(1.0, t2 / 0.003) * np.exp(-16.0 * t2)
+        x = 0.68 * p1 + 0.85 * p2
     else:
         return np.zeros(1)
     return (x / (np.abs(x).max() + 1e-9)).astype(np.float32)
 
 
 VOLUME = {
-    "whoosh": 0.16,
-    "pop": 0.28,
-    "ding": 0.30,
-    "tique": 0.22,
-    "clique": 0.34,
-    "hook_drop": 0.34,
-    "riser": 0.20,
-    "boom": 0.32,
-    "suspense_swell": 0.19,
-    "heartbeat": 0.26,
-    "ui_pop": 0.26,
-    "reveal_chime": 0.24,
-    "star_fill": 0.25,
-    "camera_shutter": 0.24,
-    "cyber_glitch": 0.22,
-    "bass_pulse": 0.28,
-    "notification_bell": 0.26,
-    "cinematic_braam": 0.28,
-    "social_swipe": 0.22,
-    "sub_click_combo": 0.30,
-    "dopamine_spark": 0.22,
-    "neuro_pulse": 0.25,
-    "curiosity_tick": 0.20,
-    "loop_bridge": 0.23,
-    "dopamine_chime": 0.23,
-    "focus_whoosh": 0.18,
-    "tension_drop": 0.27,
-    "mystery_whisper": 0.21,
-    "oxytocin_warmth": 0.22,
-    "data_stream": 0.20,
-    "adrenaline_riser": 0.24,
-    "brand_jhonatan": 0.26,
-    "brand_gta6": 0.26,
-    "brand_inside_tech": 0.26,
-    "brand_geheime": 0.26,
-    "brand_constelacao": 0.25,
+    "whoosh": 0.28,
+    "focus_whoosh": 0.30,
+    "pop": 0.38,
+    "ding": 0.44,
+    "tique": 0.38,
+    "tick_countdown": 0.42,
+    "clique": 0.36,
+    "hook_drop": 0.48,
+    "dramatic_impact": 0.50,
+    "sub_drop": 0.46,
+    "riser": 0.34,
+    "adrenaline_riser": 0.36,
+    "boom": 0.46,
+    "cinematic_braam": 0.44,
+    "suspense_swell": 0.32,
+    "heartbeat": 0.38,
+    "ui_pop": 0.36,
+    "reveal_chime": 0.38,
+    "mystery_whisper": 0.32,
+    "star_fill": 0.32,
+    "camera_shutter": 0.32,
+    "cyber_glitch": 0.34,
+    "bass_pulse": 0.40,
+    "notification_bell": 0.36,
+    "social_swipe": 0.30,
+    "sub_click_combo": 0.38,
+    "dopamine_spark": 0.32,
+    "neuro_pulse": 0.34,
+    "curiosity_tick": 0.30,
+    "loop_bridge": 0.32,
+    "dopamine_chime": 0.32,
+    "tension_drop": 0.36,
+    "oxytocin_warmth": 0.30,
+    "data_stream": 0.30,
+    "wanted_secret": 0.44,
+    "cash_hit": 0.42,
+    "paper_flip": 0.34,
+    "typewriter_burst": 0.32,
+    "radar_ping": 0.34,
+    "camera_flash": 0.32,
+    "like_pop": 0.34,
+    "mission_passed": 0.42,
+    "xp_level_up": 0.36,
+    "playful_wink": 0.34,
+    "brand_jhonatan": 0.34,
+    "brand_gta6": 0.34,
+    "brand_inside_tech": 0.34,
+    "brand_geheime": 0.34,
+    "brand_constelacao": 0.34,
 }
 
 
-def faixa_efeitos(eventos: list[tuple[float, str]], duracao: float, saida: Path) -> Path | None:
-    """Sintetiza faixa de efeitos sonoros em ESTÉREO 44.1 kHz com espacialização L/R e efeito Haas (14ms)."""
-    if not eventos:
+def gerar_cama_ambiente(
+    duracao: float,
+    estilo: str = "misterio",
+    nivel: float = 0.085,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Gera cama estéreo contínua de ambiência cinematográfica em 48 kHz
+    (sub-drone analógico + ar escuro de sala + micro-swells espaciais).
+    """
+    n_tot = max(1, int(SR * (float(duracao) + 1.0)))
+    t = np.arange(n_tot, dtype=np.float32) / float(SR)
+
+    # 1) Sub-drone analógico grave (abaixo da região principal da voz) com LFO estéreo lento
+    lfo_l = np.float32(0.74) + np.float32(0.26) * np.sin(np.float32(2.0 * np.pi * 0.11) * t)
+    lfo_r = np.float32(0.74) + np.float32(0.26) * np.sin(np.float32(2.0 * np.pi * 0.13) * t + np.float32(1.1))
+    drone_base = (
+        np.float32(0.54) * np.sin(np.float32(2.0 * np.pi * 55.0) * t)
+        + np.float32(0.28) * np.sin(np.float32(2.0 * np.pi * 82.41) * t)
+        + np.float32(0.18) * np.sin(np.float32(2.0 * np.pi * 110.0) * t)
+    ).astype(np.float32)
+
+    # 2) Textura atmosférica filtrada passa-baixa O(N) via cumsum (ar de bunker / cinema)
+    def _lp_noise(seed_off: int, win: int) -> np.ndarray:
+        r_loc = np.random.default_rng(700 + seed_off)
+        raw = r_loc.standard_normal(n_tot + win).astype(np.float32)
+        cs = np.cumsum(raw, dtype=np.float64)
+        lp = ((cs[win:] - cs[:-win]) / float(win)).astype(np.float32)
+        # Segunda passada curta para atenuar médias-altas e limpar a faixa da voz
+        w2 = max(16, win // 3)
+        pad = np.pad(lp, (w2, 0), mode="edge")
+        cs2 = np.cumsum(pad, dtype=np.float64)
+        out_n = ((cs2[w2:] - cs2[:-w2]) / float(w2)).astype(np.float32)
+        pk_n = float(np.max(np.abs(out_n))) + 1e-6
+        return (out_n / pk_n).astype(np.float32)
+
+    air_l = _lp_noise(1, 140)
+    air_r = _lp_noise(2, 148)
+
+    # 3) Micro-swells distantes alternando L/R a cada ~7.5s
+    sw_l = np.zeros(n_tot, dtype=np.float32)
+    sw_r = np.zeros(n_tot, dtype=np.float32)
+    sw_dur = int(SR * 2.2)
+    if n_tot > sw_dur + SR:
+        tsw = np.arange(sw_dur, dtype=np.float32) / float(SR)
+        sw_wave = (
+            (np.float32(0.60) * np.sin(np.float32(2.0 * np.pi * 73.42) * tsw)
+             + np.float32(0.40) * np.sin(np.float32(2.0 * np.pi * 146.83) * tsw))
+            * (np.sin(np.pi * (tsw / np.float32(2.2))) ** 2)
+        ).astype(np.float32)
+        pos_sw = int(SR * 3.2)
+        idx_sw = 0
+        while pos_sw + sw_dur < n_tot - int(SR * 0.5):
+            if idx_sw % 2 == 0:
+                sw_l[pos_sw : pos_sw + sw_dur] += sw_wave * np.float32(0.48)
+                sw_r[pos_sw : pos_sw + sw_dur] += sw_wave * np.float32(0.24)
+            else:
+                sw_l[pos_sw : pos_sw + sw_dur] += sw_wave * np.float32(0.24)
+                sw_r[pos_sw : pos_sw + sw_dur] += sw_wave * np.float32(0.48)
+            pos_sw += int(SR * 7.5)
+            idx_sw += 1
+
+    bed_l = drone_base * lfo_l + np.float32(0.42) * air_l + sw_l
+    bed_r = drone_base * lfo_r + np.float32(0.42) * air_r + sw_r
+
+    # Normaliza para RMS previsível e aplica ganho pedido (~-26 dB com nivel=0.085)
+    rms_cur = float(np.sqrt(np.mean(0.5 * (bed_l.astype(np.float64) ** 2 + bed_r.astype(np.float64) ** 2)))) + 1e-9
+    rms_alvo = float(nivel) * 0.55
+    escala = np.float32(rms_alvo / rms_cur)
+    bed_l = (bed_l * escala).astype(np.float32)
+    bed_r = (bed_r * escala).astype(np.float32)
+
+    # Fade-in e fade-out suaves (0.35s) contra cliques
+    n_fade = min(n_tot // 3, int(SR * 0.35))
+    if n_fade > 4:
+        ramp = np.linspace(0.0, 1.0, n_fade, dtype=np.float32)
+        bed_l[:n_fade] *= ramp
+        bed_r[:n_fade] *= ramp
+        bed_l[-n_fade:] *= ramp[::-1]
+        bed_r[-n_fade:] *= ramp[::-1]
+
+    return bed_l, bed_r
+
+
+def faixa_efeitos(
+    eventos: list[tuple[float, str]],
+    duracao: float,
+    saida: Path,
+    incluir_ambiente: bool = True,
+    estilo_ambiente: str = "misterio",
+) -> Path | None:
+    """Sintetiza faixa de efeitos sonoros + cama ambiente em ESTÉREO 48 kHz com espacialização L/R e efeito Haas (14ms)."""
+    if not eventos and not incluir_ambiente:
         return None
     n_tot = int(SR * (duracao + 1.0))
     tot_l = np.zeros(n_tot, np.float32)
     tot_r = np.zeros(n_tot, np.float32)
+    if incluir_ambiente:
+        try:
+            amb_l, amb_r = gerar_cama_ambiente(duracao, estilo=estilo_ambiente, nivel=0.085)
+            n_a = min(n_tot, amb_l.size, amb_r.size)
+            tot_l[:n_a] += amb_l[:n_a]
+            tot_r[:n_a] += amb_r[:n_a]
+        except Exception:
+            pass
     cache = {}
     pan_idx = 0
-    for t, nome in eventos:
+    for t, nome in (eventos or []):
         if nome not in cache:
-            cache[nome] = som(nome) * VOLUME.get(nome, 0.22)
+            cache[nome] = som(nome) * VOLUME.get(nome, 0.28)
         x = cache[nome]
         i = int(max(0.0, t) * SR)
         j = min(n_tot, i + len(x))
@@ -578,25 +822,33 @@ def faixa_efeitos(eventos: list[tuple[float, str]], duracao: float, saida: Path)
         if nome in (
             "suspense_swell", "cinematic_braam", "bass_pulse", "neuro_pulse",
             "loop_bridge", "tension_drop", "mystery_whisper", "oxytocin_warmth", "adrenaline_riser",
+            "dramatic_impact", "sub_drop", "wanted_secret", "radar_ping", "mission_passed",
             "brand_jhonatan", "brand_gta6", "brand_inside_tech", "brand_geheime", "brand_constelacao",
         ):
             # Abertura estéreo binaural (efeito Haas de 14ms) para imersão física
             dly = min(int(0.014 * SR), max(1, seg.size // 4))
             seg_r = np.concatenate([np.zeros(dly, dtype=np.float32), seg[:-dly]])
-            tot_l[i:j] += seg * 0.86
-            tot_r[i:j] += seg_r * 0.86
-        elif nome in ("whoosh", "focus_whoosh", "social_swipe", "ui_pop", "cyber_glitch", "star_fill", "reveal_chime", "dopamine_spark", "dopamine_chime", "curiosity_tick", "data_stream"):
+            tot_l[i:j] += seg * 0.88
+            tot_r[i:j] += seg_r * 0.88
+        elif nome in (
+            "whoosh", "focus_whoosh", "social_swipe", "ui_pop", "cyber_glitch",
+            "star_fill", "reveal_chime", "dopamine_spark", "dopamine_chime", "curiosity_tick",
+            "data_stream", "paper_flip", "typewriter_burst", "camera_flash", "cash_hit",
+            "like_pop", "xp_level_up", "playful_wink",
+        ):
             pan_l = 0.88 if (pan_idx % 2 == 0) else 0.56
             pan_r = 0.56 if (pan_idx % 2 == 0) else 0.88
             pan_idx += 1
             tot_l[i:j] += seg * pan_l
             tot_r[i:j] += seg * pan_r
         else:
-            tot_l[i:j] += seg * 0.84
-            tot_r[i:j] += seg * 0.84
+            tot_l[i:j] += seg * 0.86
+            tot_r[i:j] += seg * 0.86
+    tot_l = np.clip(np.tanh(tot_l * 1.05), -0.96, 0.96)
+    tot_r = np.clip(np.tanh(tot_r * 1.05), -0.96, 0.96)
     stereo = np.empty((n_tot, 2), dtype=np.int16)
-    stereo[:, 0] = (np.clip(tot_l, -0.95, 0.95) * 32767).astype(np.int16)
-    stereo[:, 1] = (np.clip(tot_r, -0.95, 0.95) * 32767).astype(np.int16)
+    stereo[:, 0] = (tot_l * 32767).astype(np.int16)
+    stereo[:, 1] = (tot_r * 32767).astype(np.int16)
     with wave.open(str(saida), "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)

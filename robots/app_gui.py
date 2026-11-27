@@ -150,7 +150,7 @@ class CreatorApp(tk.Tk):
                 pass
         super().__init__()
         self._test_mode = os.environ.get("VM_GUI_TEST_MODE") == "1"
-        self.title("Creator YouTube Studio Pro v3.0 — Multi-Canal & Free Claude")
+        self.title("Creator YouTube Studio Pro v4.0 — Motor V7 (Quality Gate, Enigmas & Aprendizado)")
         sw = max(1024, int(self.winfo_screenwidth() or 1366))
         sh = max(720, int(self.winfo_screenheight() or 768))
         # Normaliza escala Tk (sem zoom exagerado do Windows) adaptada à resolução real
@@ -659,12 +659,14 @@ class CreatorApp(tk.Tk):
         self.tab_massa = tk.Frame(self.nb, bg=BG)
         self.tab_canais = tk.Frame(self.nb, bg=BG)
         self.tab_videos = tk.Frame(self.nb, bg=BG)
+        self.tab_aprendizado = tk.Frame(self.nb, bg=BG)
         self.tab_hist = tk.Frame(self.nb, bg=BG)
 
         self.nb.add(self.tab_prod, text="  🎬 Produção & Radar  ")
         self.nb.add(self.tab_massa, text="  🚀 Programação em Massa  ")
         self.nb.add(self.tab_canais, text="  📺 Canais, YouTube & SEO  ")
         self.nb.add(self.tab_videos, text="  📂 Vídeos Prontos & Limpeza  ")
+        self.nb.add(self.tab_aprendizado, text="  🧠 Qualidade V7 & Aprendizado  ")
         self.nb.add(self.tab_hist, text="  📊 Histórico & Sistema  ")
         self.tab_novela = tk.Frame(self.nb, bg=BG)
         self.nb.add(self.tab_novela, text="  🎭 Estúdio Novela 2D  ")
@@ -675,6 +677,7 @@ class CreatorApp(tk.Tk):
         self._montar_aba_programacao_massa()
         self._montar_aba_canais()
         self._montar_aba_videos()
+        self._montar_aba_aprendizado()
         self._montar_aba_historico()
         self.nb.bind("<<NotebookTabChanged>>", lambda _e: self.after(15, self._ao_redimensionar_janela), add="+")
 
@@ -865,9 +868,94 @@ class CreatorApp(tk.Tk):
 
         self._atualizar_visibilidade_agenda()
 
-        # Linha 5: Botões principais de geração
+        # Linha 5: Controles do Motor V7 & Quality Gate Científico
+        self._lbl(frm, "Motor V7 / QG:", bold=True).grid(row=5, column=0, sticky="w", pady=4)
+        v7_row = tk.Frame(frm, bg=CARD)
+        v7_row.grid(row=5, column=1, columnspan=3, sticky="ew", padx=(8, 0), pady=4)
+
+        self.var_enigma_tipo = tk.StringVar(value=self.cfg.get("enigma_tipo", "auto"))
+        self._lbl(v7_row, "Enigma:", muted=True, size=8).pack(side="left")
+        self.cmb_enigma_tipo = ttk.Combobox(
+            v7_row,
+            textvariable=self.var_enigma_tipo,
+            state="readonly",
+            width=16,
+            values=(
+                "auto",
+                "matriz_confusao",
+                "dossie_erro_logico",
+                "radar_tatico",
+                "grade_relogios",
+                "cameras_cctv",
+                "codigo_cripto",
+                "cadeados_biometria",
+                "portas_bunker",
+                "relogio_reflexo",
+                "ilusao_linhas",
+            ),
+        )
+        self.cmb_enigma_tipo.pack(side="left", padx=(3, 6))
+        self.cmb_enigma_tipo.bind("<<ComboboxSelected>>", _limpar_selecao_combobox)
+
+        self._lbl(v7_row, "Dif.:", muted=True, size=8).pack(side="left")
+        self.var_enigma_dif = tk.StringVar(value=self.cfg.get("enigma_dificuldade", "auto"))
+        self.cmb_enigma_dif = ttk.Combobox(
+            v7_row,
+            textvariable=self.var_enigma_dif,
+            state="readonly",
+            width=10,
+            values=("auto", "normal", "dificil", "extremo", "impossivel"),
+        )
+        self.cmb_enigma_dif.pack(side="left", padx=(3, 6))
+        self.cmb_enigma_dif.bind("<<ComboboxSelected>>", _limpar_selecao_combobox)
+
+        self._lbl(v7_row, "QG Mín:", muted=True, size=8).pack(side="left")
+        self.var_nota_min = tk.StringVar(value=str(self.cfg.get("nota_minima_qg", "90")))
+        self.cmb_nota_min = ttk.Combobox(
+            v7_row,
+            textvariable=self.var_nota_min,
+            state="readonly",
+            width=5,
+            values=("86", "90", "94", "96"),
+        )
+        self.cmb_nota_min.pack(side="left", padx=(3, 6))
+
+        self.var_auto_cura = tk.BooleanVar(value=bool(self.cfg.get("auto_cura_qg", True)))
+        tk.Checkbutton(
+            v7_row,
+            text="Auto-Cura",
+            variable=self.var_auto_cura,
+            bg=CARD,
+            fg=FG,
+            selectcolor=INPUT_BG,
+            font=("Segoe UI", 8),
+        ).pack(side="left", padx=(0, 4))
+
+        self.var_hud_gta = tk.BooleanVar(value=bool(self.cfg.get("hud_gta", True)))
+        tk.Checkbutton(
+            v7_row,
+            text="HUD GTA",
+            variable=self.var_hud_gta,
+            bg=CARD,
+            fg=FG,
+            selectcolor=INPUT_BG,
+            font=("Segoe UI", 8),
+        ).pack(side="left", padx=(0, 4))
+
+        self.var_aprendizado = tk.BooleanVar(value=bool(self.cfg.get("aprendizado_ia", True)))
+        tk.Checkbutton(
+            v7_row,
+            text="Aprendizado",
+            variable=self.var_aprendizado,
+            bg=CARD,
+            fg=ACCENT,
+            selectcolor=INPUT_BG,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side="left", padx=(0, 4))
+
+        # Linha 6: Botões principais de geração
         btn_bar = tk.Frame(frm, bg=CARD)
-        btn_bar.grid(row=5, column=0, columnspan=4, sticky="ew", pady=(10, 0))
+        btn_bar.grid(row=6, column=0, columnspan=4, sticky="ew", pady=(10, 0))
 
         self.btn_gerar = self._btn(
             btn_bar,
@@ -1193,6 +1281,8 @@ class CreatorApp(tk.Tk):
         self._btn(bar1, "🔄 Atualizar", self._atualizar_lista_videos, cor=BLUE, padx=10).pack(side="left", padx=(0, 5))
         self._btn(bar1, "▶ Assistir", self._assistir_video_selecionado, cor=GREEN, fg_cor=DARK_TEXT, padx=10).pack(side="left", padx=(0, 5))
         self._btn(bar1, "🖼 Capa", self._abrir_capa_selecionada, cor=NEUTRO, padx=10).pack(side="left", padx=(0, 5))
+        self.btn_auditar_v7 = self._btn(bar1, "🎯 Auditar Qualidade V7", self._auditar_video_selecionado, cor=AMBER, fg_cor=DARK_TEXT, padx=10)
+        self.btn_auditar_v7.pack(side="left", padx=(0, 5))
         self.btn_pub_sel = self._btn(bar1, "🚀 Publicar Selecionado", self._publicar_video_selecionado, cor=PURPLE, padx=10)
         self.btn_pub_sel.pack(side="left", padx=(0, 5))
         self._btn(bar1, "📂 Abrir Pasta", lambda: self._abrir_pasta(VIDEOS_DIR), cor=NEUTRO, padx=10).pack(side="left")
@@ -1206,18 +1296,19 @@ class CreatorApp(tk.Tk):
         self.btn_limpar_force.pack(side="right")
         self.btn_limpar_pub = self._btn(bar2, "🧹 Limpar Publicados", self._limpar_publicados_suave, cor="#B45309", padx=10)
         self.btn_limpar_pub.pack(side="right", padx=(0, 5))
-        self._botoes_producao.extend([self.btn_pub_sel, self.btn_fila_pend, self.btn_limpar_pub])
+        self._botoes_producao.extend([self.btn_pub_sel, self.btn_fila_pend, self.btn_limpar_pub, self.btn_auditar_v7])
 
         card_t = self._card(wrap)
         card_t.pack(fill="both", expand=True, pady=(0, 8))
-        cols_v = ("canal", "formato", "pasta", "tamanho", "arquivos")
+        cols_v = ("canal", "formato", "nota", "pasta", "tamanho", "arquivos")
         self.tree_videos = ttk.Treeview(card_t, columns=cols_v, show="headings", height=9, selectmode="browse")
         for col, tit, w in [
-            ("canal", "Canal Destino", 185),
-            ("formato", "Formato", 110),
-            ("pasta", "Pasta do Vídeo", 370),
-            ("tamanho", "Tamanho", 95),
-            ("arquivos", "Arquivos / Status", 340),
+            ("canal", "Canal Destino", 160),
+            ("formato", "Formato", 100),
+            ("nota", "Nota V7", 115),
+            ("pasta", "Pasta do Vídeo", 340),
+            ("tamanho", "Tamanho", 90),
+            ("arquivos", "Arquivos / Status", 320),
         ]:
             self.tree_videos.heading(col, text=tit)
             self.tree_videos.column(col, width=w)
@@ -1272,6 +1363,226 @@ class CreatorApp(tk.Tk):
         meta_btns.grid(row=3, column=1, sticky="w", padx=(8, 0), pady=(6, 0))
         self._btn(meta_btns, "💾 Salvar Metadados SEO", self._salvar_meta_video_selecionado, cor=GREEN, fg_cor=DARK_TEXT).pack(side="left")
         self._btn(meta_btns, "📋 Copiar Metadados", self._copiar_meta_video, cor=NEUTRO).pack(side="left", padx=8)
+
+    # ==========================================================================
+    # ABA 5: QUALIDADE V7 & APRENDIZADO CONTÍNUO
+    # ==========================================================================
+    def _montar_aba_aprendizado(self) -> None:
+        self.aprend_canvas, aprend_inner = self._criar_container_rolavel(self.tab_aprendizado)
+        wrap = tk.Frame(aprend_inner, bg=BG)
+        wrap.pack(fill="both", expand=True, padx=4, pady=6)
+
+        # 4 KPI Cards
+        kpi_row = tk.Frame(wrap, bg=BG)
+        kpi_row.pack(fill="x", pady=(0, 8))
+        for i in range(4):
+            kpi_row.columnconfigure(i, weight=1)
+
+        self.lbl_aprend_kpis: dict[str, tk.Label] = {}
+        defs = [
+            ("nota_media", "🏆 NOTA MÉDIA V7", ACCENT),
+            ("hook_3s", "⚡ HOOK 3s MÉDIO", GREEN),
+            ("taxa_ouro", "👑 TAXA OURO (≥94)", AMBER),
+            ("nivel_enigma", "🧩 NÍVEL ENIGMA", PURPLE),
+        ]
+        for idx, (k, tit, cor_k) in enumerate(defs):
+            c = self._card(kpi_row)
+            c.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 5, 0 if idx == 3 else 5))
+            tk.Label(c, text=tit, bg=CARD, fg=MUTED, font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=14, pady=(10, 2))
+            val_lbl = tk.Label(c, text="--", bg=CARD, fg=cor_k, font=("Segoe UI", 14, "bold"))
+            val_lbl.pack(anchor="w", padx=14, pady=(0, 10))
+            self.lbl_aprend_kpis[k] = val_lbl
+
+        # Barra de Ações
+        bar_act = tk.Frame(wrap, bg=BG)
+        bar_act.pack(fill="x", pady=(0, 6))
+        self._btn(bar_act, "🔄 Atualizar Painel", self._atualizar_aba_aprendizado, cor=BLUE, padx=10).pack(side="left", padx=(0, 5))
+        self._btn(bar_act, "📥 Sincronizar Vídeos do Disco", self._sincronizar_aprendizado_disco, cor="#0E7490", padx=10).pack(side="left", padx=(0, 5))
+        self._btn(bar_act, "🧪 Gerar Preview de Enigma", self._gerar_preview_enigma_gui, cor=PURPLE, padx=10).pack(side="left", padx=(0, 5))
+        self._btn(bar_act, "🧹 Resetar Memória", self._resetar_memoria_aprendizado, cor="#991B1B", padx=10).pack(side="right")
+
+        # Tabela de Histórico de Avaliações
+        card_hist = self._card(wrap)
+        card_hist.pack(fill="both", expand=True, pady=(0, 8))
+        tk.Label(card_hist, text="HISTÓRICO RECENTE DE AVALIAÇÕES CIENTÍFICAS V7", bg=CARD, fg=ACCENT, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
+
+        cols_ap = ("data", "canal", "tema", "nota", "hook3s", "enigma", "status")
+        self.tree_aprendizado = ttk.Treeview(card_hist, columns=cols_ap, show="headings", height=6, selectmode="browse")
+        for col, tit, w in [
+            ("data", "Data/Hora", 130),
+            ("canal", "Canal", 140),
+            ("tema", "Tema do Vídeo", 340),
+            ("nota", "Nota", 85),
+            ("hook3s", "Hook 3s", 85),
+            ("enigma", "Enigma / Pos", 180),
+            ("status", "Status", 95),
+        ]:
+            self.tree_aprendizado.heading(col, text=tit)
+            self.tree_aprendizado.column(col, width=w)
+        sc_ap = ttk.Scrollbar(card_hist, orient="vertical", command=self.tree_aprendizado.yview)
+        self.tree_aprendizado.configure(yscrollcommand=sc_ap.set)
+        self.tree_aprendizado.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=(0, 8))
+        sc_ap.pack(side="right", fill="y", padx=(0, 8), pady=(0, 8))
+
+        # Painel Inferior: Diretivas Aprendidas + Anti-Repetição
+        low_row = tk.Frame(wrap, bg=BG)
+        low_row.pack(fill="both", expand=True)
+        low_row.columnconfigure(0, weight=1)
+        low_row.columnconfigure(1, weight=1)
+
+        c_esq = self._card(low_row)
+        c_esq.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
+        tk.Label(c_esq, text="DIRETIVAS APRENDIDAS & FORBID VISUAL", bg=CARD, fg=GREEN, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        self.txt_diretivas_aprend = tk.Text(c_esq, height=7, bg=INPUT_BG, fg=FG, font=("Consolas", 8), relief="flat")
+        self.txt_diretivas_aprend.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+
+        c_dir = self._card(low_row)
+        c_dir.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
+        tk.Label(c_dir, text="HISTÓRICO ANTI-REPETIÇÃO DE ENIGMAS", bg=CARD, fg=AMBER, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        self.txt_enigmas_rec = tk.Text(c_dir, height=7, bg=INPUT_BG, fg=FG, font=("Consolas", 8), relief="flat")
+        self.txt_enigmas_rec.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+
+    def _atualizar_aba_aprendizado(self) -> None:
+        try:
+            from robots import aprendizado_continuo as _AP_PAINEL
+            cid = str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
+            resumo = _AP_PAINEL.resumo_painel_aprendizado(cid)
+
+            if hasattr(self, "lbl_aprend_kpis"):
+                self.lbl_aprend_kpis["nota_media"].configure(text=f"{resumo.get('nota_media', 0.0):.1f}")
+                self.lbl_aprend_kpis["hook_3s"].configure(text=f"{resumo.get('hook_3s_medio', 0.0):.1f}/25")
+                self.lbl_aprend_kpis["taxa_ouro"].configure(text=f"{resumo.get('taxa_ouro_pct', 0.0):.1f}%")
+                self.lbl_aprend_kpis["nivel_enigma"].configure(text=str(resumo.get("nivel_enigma_atual", "normal")).upper())
+
+            if hasattr(self, "tree_aprendizado"):
+                for it in self.tree_aprendizado.get_children():
+                    self.tree_aprendizado.delete(it)
+                for h in resumo.get("historico_recente") or []:
+                    ts_curto = str(h.get("ts") or "")[:16].replace("T", " ")
+                    enigma_tag = f"{h.get('enigma_tipo') or '-'} ({h.get('enigma_pos') or '-'})"
+                    self.tree_aprendizado.insert(
+                        "",
+                        "end",
+                        values=(
+                            ts_curto,
+                            h.get("canal_id") or "-",
+                            h.get("tema") or "-",
+                            f"{float(h.get('nota_total') or 0.0):.1f}",
+                            f"{float(h.get('hook_3s') or 0.0):.1f}",
+                            enigma_tag,
+                            h.get("status") or "-",
+                        ),
+                    )
+
+            if hasattr(self, "txt_diretivas_aprend"):
+                self.txt_diretivas_aprend.delete("1.0", "end")
+                dir_txt = resumo.get("diretivas_ativas") or "(Nenhuma diretiva especial registrada ainda)"
+                fb_list = resumo.get("forbid_aprendidos") or []
+                self.txt_diretivas_aprend.insert("1.0", f"{dir_txt}\n\nBloqueios Visuais Ativos ({len(fb_list)}):\n{', '.join(fb_list) if fb_list else 'Nenhum'}")
+
+            if hasattr(self, "txt_enigmas_rec"):
+                self.txt_enigmas_rec.delete("1.0", "end")
+                e_list = resumo.get("enigmas_recentes") or []
+                linhas_e = [f"• [{x.get('tipo')}] Pos: {x.get('posicao')} | Dif: {x.get('dificuldade')} | {x.get('tema')[:32]}" for x in reversed(e_list)]
+                self.txt_enigmas_rec.insert("1.0", "\n".join(linhas_e) if linhas_e else "(Nenhum enigma registrado ainda)")
+        except Exception:
+            pass
+
+    def _sincronizar_aprendizado_disco(self) -> None:
+        def _th():
+            try:
+                from robots import aprendizado_continuo as _AP_SYNC
+                res = _AP_SYNC.sincronizar_avaliacoes_disco()
+                self.after(0, lambda: (self._atualizar_aba_aprendizado(), self._atualizar_lista_videos()))
+                if not self._test_mode:
+                    messagebox.showinfo("Sincronizado", f"Sincronização concluída!\n{res['importados']} avaliações importadas.")
+            except Exception as e:
+                if not self._test_mode:
+                    messagebox.showerror("Erro", f"Falha na sincronização: {e}")
+
+        threading.Thread(target=_th, daemon=True).start()
+
+    def _resetar_memoria_aprendizado(self) -> None:
+        if not self._test_mode:
+            if not messagebox.askyesno("Confirmar", "Deseja realmente reiniciar a memória de aprendizado contínuo?"):
+                return
+        try:
+            from robots import aprendizado_continuo as _AP_RST
+            _AP_RST.limpar_memoria()
+            self._atualizar_aba_aprendizado()
+            if not self._test_mode:
+                messagebox.showinfo("Sucesso", "Memória de aprendizado limpa com sucesso!")
+        except Exception as e:
+            if not self._test_mode:
+                messagebox.showerror("Erro", str(e))
+
+    def _gerar_preview_enigma_gui(self) -> None:
+        def _th():
+            try:
+                from robots import gerador_enigma_visual as _GEV_PREV
+                prev_dir = CONTENT_DIR / "preview_enigma"
+                tipo = self.var_enigma_tipo.get() if hasattr(self, "var_enigma_tipo") else "auto"
+                dif = self.var_enigma_dif.get() if hasattr(self, "var_enigma_dif") else "normal"
+                cid = str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
+                info = _GEV_PREV.preparar_enigma_para_tema(
+                    "Teste de Percepção Visual Preview",
+                    prev_dir,
+                    tipo_forcado=None if tipo == "auto" else tipo,
+                    dificuldade_forcada=None if dif == "auto" else dif,
+                    canal_id=cid,
+                    registrar_aprendizado=False,
+                )
+                if info and info.get("enigma_img"):
+                    p_img = Path(info["enigma_img"])
+                    if not self._test_mode:
+                        try:
+                            os.startfile(str(p_img))
+                        except Exception:
+                            pass
+                        messagebox.showinfo(
+                            "Preview Gerado",
+                            f"Enigma: {info.get('enigma_tipo')}\n"
+                            f"Posição: {info.get('enigma_pos')}\n"
+                            f"Dificuldade: {info.get('enigma_dificuldade')}\n"
+                            f"Pista: {info.get('pista_exata')}",
+                        )
+            except Exception as e:
+                if not self._test_mode:
+                    messagebox.showerror("Erro Preview", str(e))
+
+        threading.Thread(target=_th, daemon=True).start()
+
+    def _auditar_video_selecionado(self) -> None:
+        sel = self.tree_videos.selection()
+        if not sel:
+            if not self._test_mode:
+                messagebox.showwarning("Selecione um vídeo", "Selecione uma pasta de vídeo na tabela para auditar.")
+            return
+        pasta = Path(sel[0])
+
+        def _th():
+            try:
+                from robots import avaliador_shorts as _AV_MANUAL
+                en_cand = pasta / "enigma_teste_tema.png"
+                rv_cand = pasta / "enigma_revelacao_tema.png"
+                en_p = str(en_cand) if en_cand.exists() else None
+                rv_p = str(rv_cand) if rv_cand.exists() else None
+                av = _AV_MANUAL.avaliar_short(pasta, enigma_ref_path=en_p, reveal_ref_path=rv_p, registrar_aprendizado=True)
+                (pasta / "avaliacao_qualidade.json").write_text(json.dumps(av, ensure_ascii=False, indent=2), encoding="utf-8")
+                self.after(0, lambda: (self._atualizar_lista_videos(), self._atualizar_aba_aprendizado()))
+                if not self._test_mode:
+                    messagebox.showinfo(
+                        "Auditoria Concluída",
+                        f"Vídeo: {pasta.name}\n"
+                        f"Nota V7: {av.get('nota_total')}/100 ({av.get('status')})\n"
+                        f"Hook 3s: {(av.get('detalhes') or {}).get('hook_3s')}/25\n"
+                        f"Falhas Críticas: {len(av.get('falhas_criticas') or [])}",
+                    )
+            except Exception as e:
+                if not self._test_mode:
+                    messagebox.showerror("Erro Auditoria", str(e))
+
+        threading.Thread(target=_th, daemon=True).start()
 
     # ==========================================================================
     # ABA 4: HISTÓRICO & SISTEMA
@@ -2949,11 +3260,21 @@ class CreatorApp(tk.Tk):
         self.cfg["privacidade"] = self.var_priv.get()
         self.cfg["auto_upload"] = auto_up
         self.cfg["cenas_longo"] = self.var_cenas_longo.get()
+        self.cfg["enigma_tipo"] = self.var_enigma_tipo.get()
+        self.cfg["enigma_dificuldade"] = self.var_enigma_dif.get()
+        self.cfg["nota_minima_qg"] = self.var_nota_min.get()
+        self.cfg["auto_cura_qg"] = bool(self.var_auto_cura.get())
+        self.cfg["hud_gta"] = bool(self.var_hud_gta.get())
+        self.cfg["aprendizado_ia"] = bool(self.var_aprendizado.get())
         _salvar_config(self.cfg)
 
         env = self._montar_env_canal()
         env["VIDEO_MAKER_TEMA_LIVRE"] = "1" if getattr(self, "_tema_livre_ativo", False) else "0"
         env["VIDEO_MAKER_LONGO_CENAS"] = str(cenas_n)
+        env["VIDEO_MAKER_ENIGMA_TIPO"] = self.var_enigma_tipo.get()
+        env["VIDEO_MAKER_ENIGMA_DIFICULDADE"] = self.var_enigma_dif.get()
+        env["VIDEO_MAKER_HUD_GTA"] = "1" if self.var_hud_gta.get() else "0"
+        env["VIDEO_MAKER_APRENDIZADO"] = "1" if self.var_aprendizado.get() else "0"
         try:
             priv_yt = self._aplicar_priv_e_agenda_env(env)
         except ValueError:
@@ -2974,7 +3295,10 @@ class CreatorApp(tk.Tk):
                 "--channel", cid,
                 "--forcar",
                 flag_av,
+                "--nota-minima", str(self.var_nota_min.get() or "90"),
             ]
+            if not self.var_auto_cura.get():
+                cmd.append("--sem-auto-melhorar")
             if fmt == "trilogia":
                 cmd += ["--trilogia", "--total-parts", "3"]
             if auto_up:
@@ -3508,7 +3832,27 @@ class CreatorApp(tk.Tk):
             tag_pub = " ✅ PUBLICADO" if pub_ok else ""
             thumb_ok = any((pasta / n).exists() for n in ("youtube-thumbnail.jpg", "shorts-capa.jpg"))
             extra = ", ".join(arqs) + (" + Capa" if thumb_ok else "") + tag_pub
-            self.tree_videos.insert("", "end", iid=str(pasta), values=(cid, fmt, rel, f"{tam_mb:.1f} MB", extra))
+
+            # Leitura da nota de qualidade V7
+            nota_txt = "—"
+            av_p = pasta / "avaliacao_qualidade.json"
+            if av_p.exists():
+                try:
+                    av_d = json.loads(av_p.read_text(encoding="utf-8-sig"))
+                    nt = float(av_d.get("nota_total") or 0.0)
+                    st = str(av_d.get("status") or "").upper()
+                    if nt >= 94.0 or st == "OURO":
+                        nota_txt = f"🏆 {nt:.1f} OURO"
+                    elif nt >= 86.0 or st == "BOM":
+                        nota_txt = f"✅ {nt:.1f} BOM"
+                    elif nt >= 72.0 or st == "MEDIANO":
+                        nota_txt = f"⚠️ {nt:.1f} MED"
+                    else:
+                        nota_txt = f"❌ {nt:.1f} REP"
+                except Exception:
+                    pass
+
+            self.tree_videos.insert("", "end", iid=str(pasta), values=(cid, fmt, nota_txt, rel, f"{tam_mb:.1f} MB", extra))
 
     def _ao_selecionar_video_tabela(self, _event=None) -> None:
         sel = self.tree_videos.selection()

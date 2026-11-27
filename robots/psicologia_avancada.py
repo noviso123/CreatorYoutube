@@ -378,16 +378,10 @@ def aplicar_profundidade_3d_frame(
         else:
             lut_final = lut_extra
 
-        # 2) Rim-light 3D + 2 planos de partículas bokeh 3D combinados em 1/4
+        # 2) Overlay de partículas bokeh 3D em 1/4 (sem halo/borda colorida periférica sobre toda a tela)
         b_c, g_c, r_c = cfg["bgr"]
         overlay_low = bufs["overlay_low"]
         overlay_low.fill(0)
-        rim_gain = min(0.32, float(cfg.get("rim_alpha", 0.14)) * inten * (0.9 + 0.15 * pulse))
-        if rim_gain > 0.01:
-            rim_m = geo["rim_low"]
-            overlay_low[:, :, 0] = cv2.convertScaleAbs(rim_m, alpha=(b_c / 255.0) * rim_gain)
-            overlay_low[:, :, 1] = cv2.convertScaleAbs(rim_m, alpha=(g_c / 255.0) * rim_gain)
-            overlay_low[:, :, 2] = cv2.convertScaleAbs(rim_m, alpha=(r_c / 255.0) * rim_gain)
 
         tf = float(t)
         sig_q = 22 if min(bw, bh) > 150 else 14

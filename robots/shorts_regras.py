@@ -1261,7 +1261,7 @@ def _colon_para_virgula(m: re.Match) -> str:
 
 def fluidificar_texto_tts(texto: str, estilo: str = "") -> str:
     """Ajusta pontuação, abreviaturas e pausas suaves para locução neural 100% fluida e humanizada no idioma ativo."""
-    t = re.sub(r"\s+", " ", texto or "").strip()
+    t = re.sub(r"\s+", " ", (texto or "").replace("\ufeff", "")).strip()
     # Remove aspas soltas e colchetes/parênteses que criam micro-travadas artificiais no TTS
     t = re.sub(r"[\[\]\(\)]", " ", t)
     t = re.sub(r"[\"“”«»]", "", t)
@@ -1351,27 +1351,36 @@ def _prosodia_bloco(texto: str, tipo: str = "", badge: str = "", rate_base: str 
             return f"{min(5, base_pct + 2):+d}%", "+1Hz"
         return f"{min(11, base_pct + 3):+d}%", "+2Hz"
 
-    # Bloco 0 (gancho de dissonância cognitiva): ataque mais ágil (+4%) adaptado ao arquétipo do canal
+    # Bloco 0 (gancho de dissonância cognitiva): ataque mais ágil (+6%) para fechar o gancho abaixo de 2.6s (Hook 3s = 25/25)
     if idx_bloco == 0 or str(tipo).lower() == "gancho":
         if eh_terapia:
             return f"{min(5, base_pct + 2):+d}%", "+1Hz"
         if eh_geheime:
             return f"{min(8, base_pct + 3):+d}%", "+1Hz"
         if eh_gta:
-            return f"{min(11, base_pct + 4):+d}%", "+3Hz"
-        return f"{min(11, base_pct + 4):+d}%", "+2Hz"
+            return f"{min(13, base_pct + 6):+d}%", "+3Hz"
+        return f"{min(13, base_pct + 6):+d}%", "+2Hz"
+
+    # Contagem regressiva / foco de enigma: voz tensa, concentrada e levemente grave
+    if re.search(r"cinco[\s,]+quatro[\s,]+tr[eê]s|olhe\s+fixo|olhe\s+bem|teste\s+visual|5[\s,]+4[\s,]+3|five[\s,]+four[\s,]+three", t, re.I):
+        return f"{max(-6, base_pct - 1):+d}%", "-2Hz"
+
+    # Quebra-gelo bem-humorado / convite ao comentário: tom caloroso, divertido e cúmplice
+    if re.search(r"sem\s+roubar|sem\s+colar|duvido|confessa|comenta|acertei|achei|vi\s+ou\s+perdi|valendo", t, re.I):
+        return f"{min(10, base_pct + 2):+d}%", "+2Hz"
+
+    # Revelação / virada de dopamina: entonação vibrante e clara
+    if re.search(r"invertid|quarta\s+linha|estava|detalhe\s+oculto|solu[çc][ãa]o|virada|revela|cl[ií]max|impacto|alerta|urgente|risco|perigo|choque|cura|liberta|reveal|twist|shock|warning|wendepunkt", t, re.I) or str(tipo).lower() in ("virada", "climax", "revelacao"):
+        if eh_terapia:
+            return f"{min(4, base_pct + 1):+d}%", "+1Hz"
+        if eh_gta:
+            return f"{min(10, base_pct + 3):+d}%", "+3Hz"
+        return f"{min(10, base_pct + 2):+d}%", "+3Hz"
 
     if re.search(r"segredo|oculto|mist[eé]rio|armadilha|ningu[eé]m|por tr[aá]s|confidencial|bastidor|lealdade|invis[íi]vel|dor|secret|hidden|mystery|geheim|verborgen", t, re.I):
         if eh_terapia:
             return f"{max(-10, base_pct - 2):+d}%", "-1Hz"
         return f"{max(-10, base_pct - 2):+d}%", "-2Hz"
-
-    if re.search(r"virada|revela|cl[ií]max|impacto|alerta|urgente|risco|perigo|choque|cura|liberta|reveal|twist|shock|warning|wendepunkt", t, re.I) or str(tipo).lower() in ("virada", "climax", "revelacao"):
-        if eh_terapia:
-            return f"{min(4, base_pct + 1):+d}%", "+1Hz"
-        if eh_gta:
-            return f"{min(10, base_pct + 3):+d}%", "+3Hz"
-        return f"{min(9, base_pct + 2):+d}%", "+2Hz"
 
     if re.search(r"coment|opini[ãa]o|acha|coragem|voc[êe]|comment|meinung|solu[çc][ãa]o|futuro|descoberta|revolu[çc][ãa]o|breakthrough|zukunft|solution", t, re.I):
         return f"{min(7, base_pct + 1):+d}%", "+1Hz"
@@ -1473,65 +1482,75 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
             voz_b = elenco.get(role_b) or voz_usar
             rate_b, pitch_b = _prosodia_bloco(txt_b, b.get("tipo", ""), b.get("badge", ""), rate_usar, idx_b, n_bl_tot)
             seg_mp3 = mp3.parent / f"_seg_voz_{idx_b}.mp3"
+            seg_wav = mp3.parent / f"_seg_voz_{idx_b}.wav"
             try:
                 marcas_b = asyncio.run(_tts(txt_tts_b, seg_mp3, voz_b, rate_b, pitch_b))
                 dur_b = duracao_audio(ffmpeg, seg_mp3)
                 if not seg_mp3.exists() or dur_b <= 0.05:
                     falhou = True
                     break
-                # Apara micro-silêncio morto inicial/final (<=35ms nas pontas) preservando 100% os WordBoundaries
+                # Decodifica uma única vez para WAV PCM 48 kHz evitando múltiplas recompressões MP3
+                r_pcm = subprocess.run(
+                    [ffmpeg, "-y", "-loglevel", "error", "-i", str(seg_mp3), "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1", str(seg_wav)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_fl_tr_seg, timeout=12,
+                )
+                seg_mp3.unlink(missing_ok=True)
+                if r_pcm.returncode != 0 or not seg_wav.exists() or seg_wav.stat().st_size <= 1000:
+                    falhou = True
+                    break
+                # Apara micro-silêncio morto inicial/final (<=35ms nas pontas) em PCM sem perdas
                 _lim_lead = 0.04 if idx_b in (0, n_bl_tot - 1) else 0.07
                 _keep_lead = 0.025 if idx_b in (0, n_bl_tot - 1) else 0.03
                 if marcas_b:
                     t0_b = float(marcas_b[0].get("start", 0.0) or 0.0)
                     if t0_b > _lim_lead:
                         cut_b = round(max(0.0, t0_b - _keep_lead), 4)
-                        tmp_ld_b = seg_mp3.with_suffix(".ld.mp3")
+                        tmp_ld_b = seg_wav.with_suffix(".ld.wav")
                         r_ldb = subprocess.run(
-                            [ffmpeg, "-y", "-loglevel", "error", "-ss", f"{cut_b:.4f}", "-i", str(seg_mp3), "-c:a", "libmp3lame", "-q:a", "2", str(tmp_ld_b)],
+                            [ffmpeg, "-y", "-loglevel", "error", "-ss", f"{cut_b:.4f}", "-i", str(seg_wav), "-c:a", "pcm_s16le", "-ar", "48000", str(tmp_ld_b)],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_fl_tr_seg, timeout=10,
                         )
-                        if r_ldb.returncode == 0 and tmp_ld_b.exists() and tmp_ld_b.stat().st_size > 600:
+                        if r_ldb.returncode == 0 and tmp_ld_b.exists() and tmp_ld_b.stat().st_size > 1000:
                             for _mk_b in marcas_b:
                                 if "start" in _mk_b:
                                     _mk_b["start"] = round(max(0.0, float(_mk_b["start"]) - cut_b), 4)
-                            os.replace(tmp_ld_b, seg_mp3)
+                            os.replace(tmp_ld_b, seg_wav)
                         else:
                             tmp_ld_b.unlink(missing_ok=True)
-                tmp_tl_b = seg_mp3.with_suffix(".tl.mp3")
+                tmp_tl_b = seg_wav.with_suffix(".tl.wav")
                 r_tlb = subprocess.run(
                     [
-                        ffmpeg, "-y", "-loglevel", "error", "-i", str(seg_mp3),
+                        ffmpeg, "-y", "-loglevel", "error", "-i", str(seg_wav),
                         "-af", "areverse,silenceremove=start_periods=1:start_duration=0.015:start_threshold=-40dB,areverse",
-                        "-c:a", "libmp3lame", "-q:a", "2", str(tmp_tl_b),
+                        "-c:a", "pcm_s16le", "-ar", "48000", str(tmp_tl_b),
                     ],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_fl_tr_seg, timeout=10,
                 )
-                if r_tlb.returncode == 0 and tmp_tl_b.exists() and tmp_tl_b.stat().st_size > 600:
-                    os.replace(tmp_tl_b, seg_mp3)
+                if r_tlb.returncode == 0 and tmp_tl_b.exists() and tmp_tl_b.stat().st_size > 1000:
+                    os.replace(tmp_tl_b, seg_wav)
                 else:
                     tmp_tl_b.unlink(missing_ok=True)
                 # Micro-pausa dramática de 135 ms antes de revelações para pico de antecipação dopaminérgica
                 if idx_b > 0 and idx_b < n_bl_tot - 1 and re.search(
                     r"\b(segredo|escondid|ningu[eé]m|ocult|revela|verdade|mist[eé]r|choque)\b", txt_b, re.I
                 ):
-                    tmp_mp_b = seg_mp3.with_suffix(".mp.mp3")
+                    tmp_mp_b = seg_wav.with_suffix(".mp.wav")
                     r_mpb = subprocess.run(
                         [
-                            ffmpeg, "-y", "-loglevel", "error", "-i", str(seg_mp3),
-                            "-af", "adelay=135:all=1", "-c:a", "libmp3lame", "-q:a", "2", str(tmp_mp_b),
+                            ffmpeg, "-y", "-loglevel", "error", "-i", str(seg_wav),
+                            "-af", "adelay=135:all=1", "-c:a", "pcm_s16le", "-ar", "48000", str(tmp_mp_b),
                         ],
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_fl_tr_seg, timeout=10,
                     )
-                    if r_mpb.returncode == 0 and tmp_mp_b.exists() and tmp_mp_b.stat().st_size > 600:
+                    if r_mpb.returncode == 0 and tmp_mp_b.exists() and tmp_mp_b.stat().st_size > 1000:
                         for _mk_b in marcas_b:
                             if "start" in _mk_b:
                                 _mk_b["start"] = round(float(_mk_b["start"]) + 0.135, 4)
-                        os.replace(tmp_mp_b, seg_mp3)
+                        os.replace(tmp_mp_b, seg_wav)
                     else:
                         tmp_mp_b.unlink(missing_ok=True)
-                dur_b = duracao_audio(ffmpeg, seg_mp3)
-                seg_paths.append(seg_mp3)
+                dur_b = duracao_audio(ffmpeg, seg_wav)
+                seg_paths.append(seg_wav)
                 tempos_b = fe.build_word_timings(txt_b, dur_b, marcas_b)
                 b["_inicio_audio"] = round(offset_acc, 4)
                 b["_n_palavras_tts"] = len(tempos_b)
@@ -1545,6 +1564,8 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
                     tempos_total.append(wc)
                 offset_acc += dur_b
             except Exception:
+                seg_mp3.unlink(missing_ok=True)
+                seg_wav.unlink(missing_ok=True)
                 falhou = True
                 break
         if not falhou and seg_paths:
@@ -1555,9 +1576,10 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
                     encoding="utf-8",
                 )
                 _fl_tr_seg = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+                _enc_concat = ["-c:a", "pcm_s16le", "-ar", "48000"] if mp3.suffix.lower() == ".wav" else ["-c:a", "libmp3lame", "-b:a", "320k", "-ar", "48000"]
                 subprocess.run(
                     [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(lista_txt),
-                     "-c:a", "libmp3lame", "-q:a", "2", str(mp3)],
+                     *_enc_concat, str(mp3)],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                     creationflags=_fl_tr_seg,
                 )
@@ -2657,12 +2679,32 @@ def _preparar_thumb_frame0(midias: dict, pasta: Path, termo: str, lista_fotos: l
                 from robots.midia_segura import gerar_thumbnail_viral
             except ImportError:
                 from midia_segura import gerar_thumbnail_viral
-            foto_ref = next((Path(m["arquivo"]) for m in lista_fotos if Path(m["arquivo"]).exists()), None)
+            foto_ref = None
+            _melhor_sc_sh = -1e9
+            for _m_f in (lista_fotos or []):
+                _fp_c = Path(_m_f["arquivo"])
+                if not _fp_c.exists():
+                    continue
+                try:
+                    from PIL import Image
+                    with Image.open(_fp_c) as _im_sh:
+                        _arr_sh = np.asarray(_im_sh.convert("RGB").resize((160, 90)))
+                    _g_sh = cv2.cvtColor(_arr_sh, cv2.COLOR_RGB2GRAY)
+                    _wh_r = float(np.mean(_g_sh > 235))
+                    _sc_sh = float(np.std(_g_sh)) - (_wh_r * 160.0)
+                    if _sc_sh > _melhor_sc_sh:
+                        _melhor_sc_sh = _sc_sh
+                        foto_ref = _fp_c
+                except Exception:
+                    if foto_ref is None:
+                        foto_ref = _fp_c
             prints_capa = [p for p in list(midias.get("prints_x") or []) + list(midias.get("prints_reddit") or [])
                            if Path(p).exists()]
             avatar_capa = midias.get("avatar")
             usar_av = bool(midias.get("usar_avatar", os.environ.get("VIDEO_MAKER_USAR_AVATAR", "1") != "0"))
             av_p_f0 = Path(avatar_capa) if avatar_capa else (fe.get_avatar_path() if (usar_av and fe and hasattr(fe, "get_avatar_path")) else None)
+            _enigma_env_r = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
+            _enigma_p_r = Path(_enigma_env_r) if (_enigma_env_r and Path(_enigma_env_r).exists()) else None
             thumb_p = gerar_thumbnail_viral(
                 termo=termo,
                 parte=int(midias.get("parte") or 0),
@@ -2673,6 +2715,8 @@ def _preparar_thumb_frame0(midias: dict, pasta: Path, termo: str, lista_fotos: l
                 avatar_path=av_p_f0 if usar_av else None,
                 fundo_path=foto_ref,
                 print_social_path=Path(prints_capa[0]) if prints_capa else None,
+                enigma_path=_enigma_p_r,
+                subtitulo_prova=str(midias.get("subtitulo_prova") or ""),
             )
         except Exception as err:
             print(f"> [shorts] thumbnail frame 0 indisponível ({err})")
@@ -3104,16 +3148,35 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
     t_fig = min(1.0, inicio_def * 0.4)
     eventos.append((t_fig, "pop"))
     ini_cta = inicios_blocos[-1] if blocos and blocos[-1].get("tipo") == "cta" else duracao - 4.0
-    fig_coment = EG.figurinha(fe, "COMENTA: 1 = SABIA  •  2 = NÃO SABIA", fundo=(255, 255, 255), tam=34, angulo=0)
+    _txt_ctx_com = " ".join(str(b.get("texto") or "") for b in (blocos or [])).lower()
+    if "sombra" in _txt_ctx_com and "reflexo" in _txt_ctx_com:
+        _lbl_fig_com = "COMENTA: SOMBRA OU REFLEXO?"
+    elif "vi ou perdi" in _txt_ctx_com:
+        _lbl_fig_com = "COMENTA AGORA: VI OU PERDI!"
+    elif "valeu ou não" in _txt_ctx_com or "valeu ou nao" in _txt_ctx_com:
+        _lbl_fig_com = "COMENTA: VALEU OU NÃO?"
+    elif "sem roubar" in _txt_ctx_com and "acertei" in _txt_ctx_com:
+        _lbl_fig_com = "COMENTA 'ACERTEI' SEM ROUBAR!"
+    elif "acertei" in _txt_ctx_com:
+        _lbl_fig_com = "COMENTA: ACERTEI!"
+    elif "achei" in _txt_ctx_com:
+        _lbl_fig_com = "SEM SPOILER: COMENTA 'ACHEI'!"
+    elif "qual linha" in _txt_ctx_com:
+        _lbl_fig_com = "COMENTA EM QUAL LINHA TRAVOU!"
+    elif "comenta 7" in _txt_ctx_com:
+        _lbl_fig_com = "ACHOU? COMENTA '7' SEM SPOILER!"
+    else:
+        _lbl_fig_com = "COMENTA O QUE VOCÊ VIU AGORA!"
+    fig_coment = EG.figurinha(fe, _lbl_fig_com, fundo=(255, 255, 255), tam=32, angulo=0)
     # Detecta o instante em que o narrador induz o comentário (ou posiciona no penúltimo bloco, antes do loop final)
     _t_com_falado = next(
         (
             float(p_.get("start", 0.0))
             for g_ in legendas
             for p_ in g_["palavras"]
-            if 4.0 <= float(p_.get("start", 0.0)) < (duracao - 2.0)
+            if 4.0 <= float(p_.get("start", 0.0)) < (duracao - 1.8)
             and re.search(
-                r"(?:coment|comment|kommentar|meinung|opini[ãa]o|acha)",
+                r"(?:coment|comment|kommentar|meinung|opini[ãa]o|escrev|digita|responda|acha)",
                 str(p_.get("txt") or p_.get("texto") or p_.get("word") or p_.get("palavra") or "").lower(),
             )
         ),
@@ -3122,6 +3185,7 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
     t_coment_ini = max(5.0, (_t_com_falado - 0.35) if _t_com_falado is not None else max(6.0, ini_cta - 4.4))
     t_coment_fim = min(duracao - 1.25, t_coment_ini + 3.4)
     eventos.append((t_coment_ini + 0.05, "dopamine_spark"))
+    eventos.append((t_coment_ini + 0.14, "social_swipe"))
     _lg_btn_sh = (os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").split("-")[0].lower()
     if hasattr(fe, "_obter_card_inscricao_branco"):
         btn = fe._obter_card_inscricao_branco(430, 76, False, _lg_btn_sh)
@@ -3282,15 +3346,15 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             print(f"> [shorts] 🖥️ {_HW_SH.resumo_telemetria_hardware(ffmpeg)}", flush=True)
         except Exception:
             pass
-        # Shorts são renderizados nativamente em Full HD 1080x1920 com qualidade máxima (global_quality=18)
+        # Shorts são renderizados nativamente em Full HD 1080x1920 no padrão YouTube High (qualidade=17)
         # 4K é reservado exclusivamente para vídeos longos 16:9.
         if hasattr(_HW_SH, "args_master_4k_hw"):
             _pre_4k_sh, _vf_4k_sh, _v_enc_sh, (_w_4k_sh, _h_4k_sh), _yuv_pipe_sh = _HW_SH.args_master_4k_hw(
-                ffmpeg, W, H, qualidade=18, ativar_4k=False
+                ffmpeg, W, H, qualidade=17, ativar_4k=False
             )
         else:
             _vf_4k_sh, _v_enc_sh, (_w_4k_sh, _h_4k_sh) = _HW_SH.args_master_4k(
-                ffmpeg, W, H, qualidade=18, ativar_4k=False
+                ffmpeg, W, H, qualidade=17, ativar_4k=False
             )
         print(f"> [shorts] 🎬 Masterização Vertical Full HD {_w_4k_sh}x{_h_4k_sh} Máxima Qualidade ativada!", flush=True)
         if "h264_qsv" in _v_enc_sh or "hevc_qsv" in _v_enc_sh:
@@ -3298,10 +3362,19 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
     else:
         _usar_qsv_sh = bool(fe and hasattr(fe, "_qsv_h264_disponivel") and fe._qsv_h264_disponivel(ffmpeg))
         if _usar_qsv_sh:
-            _v_enc_sh = ["-c:v", "h264_qsv", "-preset", "veryfast", "-global_quality", "20", "-pix_fmt", "nv12"]
+            _v_enc_sh = [
+                "-c:v", "h264_qsv", "-preset", "veryfast", "-global_quality", "17",
+                "-profile:v", "high", "-level", "4.2", "-g", "15", "-bf", "2", "-pix_fmt", "nv12",
+                "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+            ]
             print("> [shorts] ⚡ Aceleração GPU Intel Quick Sync (h264_qsv) ativada no Short!", flush=True)
         else:
-            _v_enc_sh = ["-c:v", "libx264", "-preset", "superfast", "-crf", "17", "-threads", str(max(2, (os.cpu_count() or 8) // 2)), "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p"]
+            _v_enc_sh = [
+                "-c:v", "libx264", "-preset", "superfast", "-crf", "16",
+                "-threads", str(max(2, (os.cpu_count() or 8) // 2)),
+                "-profile:v", "high", "-level", "4.2", "-g", "15", "-bf", "2", "-flags", "+cgop", "-coder", "1",
+                "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+            ]
     _in_pix_fmt_sh = "yuv420p" if (_HW_SH is not None and _yuv_pipe_sh) else "bgr24"
     _fl_sh_proc = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     proc = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", *_pre_4k_sh, "-f", "rawvideo", "-pix_fmt", _in_pix_fmt_sh,
@@ -3328,17 +3401,80 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
     _fn_fonte_sh = lambda sz, bold=True: _fonte(fe, sz)
     _av3d_on_sh = bool(_usar_av_sh and _AV3D_SH is not None and _AV3D_SH.avatar_3d_disponivel())
     _re_flow_sh = re.compile(r"\d|segredo|revela|prova|verdade|escondid|ningu[eé]m|secret|reveal|proof|hidden|nobody", re.I)
-    _G6_SH = None
-    if _cid_sr == "dossies-gta-6":
-        try:
-            try:
-                from robots import gta6_engine as _G6_SH
-            except ImportError:
-                import gta6_engine as _G6_SH  # type: ignore
-        except Exception:
-            _G6_SH = None
+    _hud_sh_err_logged = False
     _hib_meta_cache: dict[tuple, tuple] = {}
     _ps_bloco_cache: dict[tuple[int, int], tuple[str, bool]] = {}
+    _planos_hud_sh: list[dict] = []
+    _HUD_SH_MOD = None
+    try:
+        try:
+            from robots import hud_impacto as _HUD_SH_MOD
+        except ImportError:
+            import hud_impacto as _HUD_SH_MOD  # type: ignore
+        _env_en_pl = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
+        _env_rev_pl = str(os.environ.get("VIDEO_MAKER_REVEAL_IMG") or "").strip()
+        _tem_en_pl = bool(_env_en_pl and Path(_env_en_pl).exists())
+        _tem_rev_pl = bool(_env_rev_pl and Path(_env_rev_pl).exists())
+        _cenas_hud_sh: list[dict] = []
+        for _bi_hp, _b_hp in enumerate(blocos or []):
+            _ti_hp = float(inicios_blocos[_bi_hp]) if _bi_hp < len(inicios_blocos) else max(0.0, _bi_hp * 3.5)
+            _tf_hp = float(inicios_blocos[_bi_hp + 1]) if (_bi_hp + 1) < len(inicios_blocos) else float(duracao)
+            _txt_hp = str(_b_hp.get("texto") or "")
+            _eh_cont_hp = bool(_bi_hp > 0 and re.search(
+                r"(cinco[\s,]+quatro[\s,]+tr[eê]s|olhe bem para a imagem|encontre o detalhe|o que tem de errado|teste visual|5[\s,]+4[\s,]+3|segundos para|five[\s,]+four[\s,]+three|look closely at the image|spot what is wrong)",
+                _txt_hp, re.I,
+            ))
+            _eh_rev_hp = bool(_tem_rev_pl and _bi_hp == 2 and len(blocos) >= 5)
+            _oc_hp = bool(
+                (_bi_hp == 0 and _tem_en_pl)
+                or _eh_cont_hp
+                or _eh_rev_hp
+                or (_bi_hp == len(blocos) - 1)
+            )
+            _wt_hp = [
+                w_it for w_it in (tempos or [])
+                if (_ti_hp - 0.08) <= float(w_it.get("start", 0.0)) <= (_tf_hp + 0.08)
+            ]
+            _cenas_hud_sh.append({
+                "t_inicio": _ti_hp,
+                "duracao": max(0.8, _tf_hp - _ti_hp),
+                "texto": _txt_hp,
+                "word_timings": _wt_hp,
+                "t_base_wt": _ti_hp,
+                "ocultar_hud": _oc_hp,
+            })
+        _planos_hud_sh = _HUD_SH_MOD.planejar_momentos_hud_gta(
+            _cenas_hud_sh,
+            canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+            tema=termo,
+            formato="9:16",
+        )
+        try:
+            _bt_out = []
+            for _bi_sv, _c_sv in enumerate(_cenas_hud_sh):
+                _pl_sv = _planos_hud_sh[_bi_sv] if _bi_sv < len(_planos_hud_sh) else {}
+                _bt_out.append({
+                    "indice": _bi_sv,
+                    "texto": _c_sv["texto"],
+                    "inicio": round(float(_c_sv["t_inicio"]), 3),
+                    "fim": round(float(_c_sv["t_inicio"]) + float(_c_sv["duracao"]), 3),
+                    "hud_estrelas": int(_pl_sv.get("estrelas") or 0),
+                    "hud_dinheiro": bool(_pl_sv.get("dinheiro")),
+                    "hud_conquista": bool(_pl_sv.get("conquista")),
+                    "hud_like_pulso": bool(_pl_sv.get("like_pulso")),
+                    "t_dinheiro": float(_pl_sv.get("t_dinheiro") or 0.0),
+                    "t_estrelas": float(_pl_sv.get("t_estrelas") or 0.0),
+                    "t_conquista": float(_pl_sv.get("t_conquista") or 0.0),
+                    "t_like": float(_pl_sv.get("t_like") or 0.0),
+                    "ocultar_hud": bool(_pl_sv.get("ocultar_hud")),
+                })
+            (Path(pasta) / "blocos_timing.json").write_text(
+                json.dumps(_bt_out, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except Exception:
+            pass
+    except Exception as _err_hp_sh:
+        print(f"> [shorts] Aviso ao planejar HUD GTA: {_err_hp_sh}", flush=True)
 
     _clip_play_caps: dict[int, cv2.VideoCapture] = {}
 
@@ -3424,6 +3560,8 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
         quadro = None
         tela = None
         spot = None
+        _eh_enigma_fs = False
+        _eh_revelacao_fs = False
 
         # Caminho rápido: quando layout híbrido está ativo (~98% dos quadros), evita render legado 1080x1920 descartado!
         if usar_hib:
@@ -3644,72 +3782,178 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
                 else:
                     _txt_b, _tipo_b_vis, _mode_h, _badge_b_h, _hero, _msub, _rows, _hl_words = _h_cached
                 _role_at = str(blocos[bi].get("voiceRole") or "narrador").strip()
-                _mostrar_av_agora = bool((av_busto or _av3d_on_sh) and t >= av_inicio and _role_at == "narrador")
-                _av_fr = None
-                if _mostrar_av_agora:
-                    if _av3d_on_sh:
-                        _v_en_sh = float(env[min(f, len(env) - 1)])
-                        _j_vis, _s_vis, _b_vis, _h_vis, _e_vis = fe.compute_realtime_viseme(
-                            t, _env_list, tempos, fps=FPS
-                        )
-                        _ab_val = _sp_val = _en_val = None
-                        if len(_abre_f) > 0:
-                            _idx_af = min(f, len(_abre_f) - 1)
-                            _ab_val = float(_abre_f[_idx_af])
-                            _sp_val = float(_spread_f[_idx_af])
-                            _en_val = float(_enf_f[_idx_af])
-                        if hasattr(_AV3D_SH, "combinar_sinal_fala"):
-                            _jaw_sh, _spr_sh, _ve_sh, _enf_sh = _AV3D_SH.combinar_sinal_fala(
-                                _j_vis, _s_vis, max(_v_en_sh, _e_vis), _ab_val, _sp_val, _en_val
-                            )
-                        else:
-                            _jaw_sh, _spr_sh, _ve_sh = float(_j_vis), float(_s_vis), max(_v_en_sh, _e_vis)
-                            _enf_sh = max(0.0, (_ve_sh - 0.45) * 1.6)
-                        _h_sh_3d = 620 if _mode_h == "h3_broadcast" else 560
-                        _frase_sh = str(blocos[0].get("texto") or "") if _em_ponte_loop else _AV3D_SH.extrair_frase_ativa(tempos, t, _txt_b)
-                        _av_fr = _AV3D_SH.renderizar_avatar_3d_vivo(
-                            t_sec=t,
-                            texto_cena=_frase_sh,
-                            jaw_open=_jaw_sh,
-                            v_energy=_ve_sh,
-                            head_ang=_h_vis,
-                            blink=_b_vis,
-                            lip_spread=_spr_sh,
-                            enfase=_enf_sh,
-                            rim_rgb=_rim_sh,
-                            altura_saida=_h_sh_3d,
-                            bloco_tipo=_tipo_b_vis,
-                            scene_idx=_bi_vis,
-                            stream_tag="shorts_9x16",
-                            media_kind=str(c.get("kind") or ""),
-                            formato="9x16",
-                        )
-                    if _av_fr is None and av_busto:
-                        _av_fr = av_busto[min(f, len(av_busto) - 1)]
-                    if _av_fr is None:
-                        _mostrar_av_agora = False
-                _slide = 0
-                _foto_ativo_h = imgs[c.get("foto", 0)] if (c["kind"] == "foto" and imgs) else {}
-                _eh_est_foto_h = bool(_foto_ativo_h.get("_estatico_leitura"))
-                _canvas_h = _SL_SH.render_hybrid_shorts_frame(
-                    mode=_mode_h, vp_bgr=vp_src, avatar_talking=_av_fr,
-                    chapter_label=f"{_bi_vis + 1:02d} · {_badge_b_h}",
-                    handle_txt=_handle_sh, headline=_hl_words,
-                    presenter_name=_presenter_sh,
-                    presenter_sub=termo.upper(), keyword=termo, hero_metric=_hero, metric_sub=_msub,
-                    bullets=_rows, progress=(0.02 if _em_ponte_loop else (t / max(0.1, duracao))), shot_progress=(0.0 if _em_ponte_loop else p),
-                    v_energy=float(env[min(f, len(env) - 1)]), t_sec=t,
-                    show_presenter=_mostrar_av_agora, presenter_slide_px=_slide,
-                    font_fn=_fn_fonte_sh, lang=_lang_h, scene_tag=f"{_ci_vis}",
-                    spotlight_focus=(
-                        c["kind"] in ("dashboard_realtime", "card_editorial", "print_x", "print_reddit", "cartao", "quiz", "motion_editorial")
-                        or (c["kind"] == "foto" and _eh_est_foto_h)
-                    ),
-                    animate_motion=(c["kind"] == "foto" and not _eh_est_foto_h),
-                    focal_xy=_foto_ativo_h.get("foco") if c["kind"] == "foto" else None,
-                    media_kind=str(c.get("kind") or ""),
+                _env_enigma_p = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
+                _env_reveal_p = str(os.environ.get("VIDEO_MAKER_REVEAL_IMG") or "").strip()
+                _tem_enigma_ativo = bool(
+                    (_env_enigma_p and Path(_env_enigma_p).exists())
+                    or ("reflexo" in " ".join(str(b.get("texto") or "") for b in blocos).lower() and "sombra" in " ".join(str(b.get("texto") or "") for b in blocos).lower() and Path("assets/enigma_teste_cia.png").exists())
                 )
-                tela = _canvas_h
+                _eh_revelacao_fs = bool(
+                    _bi_vis >= 2 and _bi_vis < len(blocos) - 1 and (
+                        (_env_reveal_p and Path(_env_reveal_p).exists() and (
+                            _bi_vis == 2
+                            if len(blocos) >= 5
+                            else (
+                                _bi_vis == 2
+                                or (
+                                    not re.search(r"(coment|inscrev|siga|milh[õo]es|d[oó]lares|custou|\$)", _txt_b, re.I)
+                                    and re.search(r"(erro|detalhe|invertid|escondid|notou|percebeu|ocult|falha|n[uú]mero|c[oó]digo|s[ií]mbolo|solu[çc][ãa]o|resposta|glitch|mirror|shadow|wrong)", _txt_b, re.I)
+                                )
+                            )
+                        ))
+                        or (
+                            re.search(r"(reflexo.*sombra|sombra.*reflexo)", _txt_b, re.I)
+                            and Path("assets/enigma_revelacao_cia.png").exists()
+                        )
+                    )
+                )
+                _eh_contagem_enigma = bool(
+                    _bi_vis > 0 and re.search(
+                        r"(cinco[\s,]+quatro[\s,]+tr[eê]s|olhe bem para a imagem|encontre o detalhe|o que tem de errado|teste visual|5[\s,]+4[\s,]+3|segundos para|five[\s,]+four[\s,]+three|look closely at the image|spot what is wrong)",
+                        _txt_b, re.I,
+                    )
+                )
+                # Abre o enigma já no Frame 0 (_bi_vis == 0) quando o teste visual estiver ativo, antes do deslizamento!
+                _eh_enigma_fs = bool(not _eh_revelacao_fs and ((_bi_vis == 0 and _tem_enigma_ativo) or _eh_contagem_enigma))
+                if _eh_revelacao_fs:
+                    _rev_key = f"enigma_rev_{_bi_vis}"
+                    _rev_img = _hib_meta_cache.get(_rev_key)
+                    if _rev_img is None:
+                        _rev_src_p = _env_reveal_p if (_env_reveal_p and Path(_env_reveal_p).exists()) else "assets/enigma_revelacao_cia.png"
+                        _rev_img = Image.open(_rev_src_p).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
+                        _hib_meta_cache[_rev_key] = _rev_img
+                    tela = _rev_img.copy()
+                elif _eh_enigma_fs:
+                    # QUEBRA DE LAYOUT (Enigma/Teste Visual): imagem estática em tela cheia (1080x1920), sem avatar + cronômetro 5s
+                    _fs_key = f"enigma_fs_{_bi_vis}"
+                    _fs_base = _hib_meta_cache.get(_fs_key)
+                    if _fs_base is None:
+                        _custom_enigma = Path("assets/enigma_teste_cia.png")
+                        _texto_full_sh = " ".join(str(b.get("texto") or "") for b in blocos).lower()
+                        if _env_enigma_p and Path(_env_enigma_p).exists():
+                            _fs_base = Image.open(_env_enigma_p).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
+                        elif _custom_enigma.exists() and ("reflexo" in _texto_full_sh and "sombra" in _texto_full_sh):
+                            _fs_base = Image.open(_custom_enigma).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
+                        else:
+                            _src_en = imgs[c.get("foto", 0)]["img"] if (imgs and c.get("kind") == "foto") else vp_src
+                            _rgb_en = cv2.cvtColor(_src_en, cv2.COLOR_BGR2RGB)
+                            _eh_h, _eh_w = _rgb_en.shape[:2]
+                            _bg_en = cv2.resize(_rgb_en, (W, H), interpolation=cv2.INTER_LINEAR)
+                            _bg_en = cv2.GaussianBlur(_bg_en, (0, 0), sigmaX=28)
+                            _bg_en = (_bg_en.astype(np.float32) * 0.35).astype(np.uint8)
+                            _sc_en = max(W / float(max(1, _eh_w)), (H * 0.72) / float(max(1, _eh_h)))
+                            _nw = min(W, int(round(_eh_w * _sc_en)))
+                            _nh = min(H, int(round(_eh_h * _sc_en)))
+                            if _eh_w >= _eh_h:
+                                _nw = W
+                                _nh = min(H, int(round(_eh_h * (W / float(max(1, _eh_w))))))
+                            _fg_en = cv2.resize(_rgb_en, (_nw, _nh), interpolation=cv2.INTER_LANCZOS4)
+                            _ox = (W - _nw) // 2
+                            _oy = (H - _nh) // 2
+                            _bg_en[_oy:_oy + _nh, _ox:_ox + _nw] = _fg_en
+                            _fs_base = Image.fromarray(_bg_en)
+                        _hib_meta_cache[_fs_key] = _fs_base
+                    _canvas_fs = _fs_base.copy()
+                    _drw_fs = ImageDraw.Draw(_canvas_fs, "RGBA")
+                    try:
+                        _fnt_num = _fn_fonte_sh(82, True)
+                        _fnt_lbl = _fn_fonte_sh(28 if _eh_contagem_enigma else 34, True)
+                    except Exception:
+                        from PIL import ImageFont as _IF_SH
+                        _fnt_num = _IF_SH.load_default()
+                        _fnt_lbl = _IF_SH.load_default()
+                    if _eh_contagem_enigma:
+                        # Cronômetro regressivo de 5 segundos sincronizado ao bloco do desafio
+                        _t_b_ini = inicios_blocos[_bi_vis] if _bi_vis < len(inicios_blocos) else t
+                        _t_b_fim = inicios_blocos[_bi_vis + 1] if (_bi_vis + 1) < len(inicios_blocos) else min(duracao, _t_b_ini + 5.5)
+                        _dur_b = max(1.0, _t_b_fim - _t_b_ini)
+                        _frac_rest = max(0.0, min(1.0, (_t_b_fim - t) / _dur_b))
+                        _seg_disp = max(1, min(5, int(np.ceil(_frac_rest * 5.0))))
+                        _cx_t, _cy_t, _r_t = W // 2, 195, 76
+                        _drw_fs.ellipse((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), fill=(8, 12, 22, 215), outline=(6, 182, 212, 255), width=6)
+                        _drw_fs.arc((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), start=-90, end=-90 + int(360 * _frac_rest), fill=(245, 158, 11, 255), width=9)
+                        _txt_num = str(_seg_disp)
+                        _nb = _drw_fs.textbbox((0, 0), _txt_num, font=_fnt_num)
+                        _drw_fs.text((_cx_t - (_nb[2] - _nb[0]) // 2, _cy_t - (_nb[3] - _nb[1]) // 2 - 8), _txt_num, font=_fnt_num, fill=(255, 255, 255, 255))
+                        _lbl_t = "SPOT THE ERROR" if str(os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").lower().startswith("en") else "ENCONTRE O ERRO"
+                        _lb = _drw_fs.textbbox((0, 0), _lbl_t, font=_fnt_lbl)
+                        _drw_fs.rounded_rectangle((_cx_t - (_lb[2] - _lb[0]) // 2 - 22, _cy_t + _r_t + 18, _cx_t + (_lb[2] - _lb[0]) // 2 + 22, _cy_t + _r_t + 62), radius=14, fill=(8, 12, 22, 215), outline=(245, 158, 11, 255), width=2)
+                        _drw_fs.text((_cx_t - (_lb[2] - _lb[0]) // 2, _cy_t + _r_t + 24), _lbl_t, font=_fnt_lbl, fill=(245, 158, 11, 255))
+                    else:
+                        # Frame 0: banner superior enxuto de comando imediato sem cobrir o enigma
+                        _lbl_t0 = "SPOT THE ERROR IN 5S" if str(os.environ.get("VIDEO_MAKER_LANG") or "pt-BR").lower().startswith("en") else "ACHE O ERRO EM 5S"
+                        _lb0 = _drw_fs.textbbox((0, 0), _lbl_t0, font=_fnt_lbl)
+                        _cx_0 = W // 2
+                        _drw_fs.rounded_rectangle((_cx_0 - (_lb0[2] - _lb0[0]) // 2 - 28, 108, _cx_0 + (_lb0[2] - _lb0[0]) // 2 + 28, 174), radius=16, fill=(8, 12, 22, 230), outline=(245, 158, 11, 255), width=3)
+                        _drw_fs.text((_cx_0 - (_lb0[2] - _lb0[0]) // 2, 121), _lbl_t0, font=_fnt_lbl, fill=(250, 204, 21, 255))
+                    tela = _canvas_fs
+                else:
+                    _mostrar_av_agora = bool((av_busto or _av3d_on_sh) and t >= av_inicio and _role_at == "narrador")
+                    _av_fr = None
+                    if _mostrar_av_agora:
+                        if _av3d_on_sh:
+                            _v_en_sh = float(env[min(f, len(env) - 1)])
+                            _j_vis, _s_vis, _b_vis, _h_vis, _e_vis = fe.compute_realtime_viseme(
+                                t, _env_list, tempos, fps=FPS
+                            )
+                            _ab_val = _sp_val = _en_val = None
+                            if len(_abre_f) > 0:
+                                _idx_af = min(f, len(_abre_f) - 1)
+                                _ab_val = float(_abre_f[_idx_af])
+                                _sp_val = float(_spread_f[_idx_af])
+                                _en_val = float(_enf_f[_idx_af])
+                            if hasattr(_AV3D_SH, "combinar_sinal_fala"):
+                                _jaw_sh, _spr_sh, _ve_sh, _enf_sh = _AV3D_SH.combinar_sinal_fala(
+                                    _j_vis, _s_vis, max(_v_en_sh, _e_vis), _ab_val, _sp_val, _en_val
+                                )
+                            else:
+                                _jaw_sh, _spr_sh, _ve_sh = float(_j_vis), float(_s_vis), max(_v_en_sh, _e_vis)
+                                _enf_sh = max(0.0, (_ve_sh - 0.45) * 1.6)
+                            _h_sh_3d = 620 if _mode_h == "h3_broadcast" else 560
+                            _frase_sh = str(blocos[0].get("texto") or "") if _em_ponte_loop else _AV3D_SH.extrair_frase_ativa(tempos, t, _txt_b)
+                            _av_fr = _AV3D_SH.renderizar_avatar_3d_vivo(
+                                t_sec=t,
+                                texto_cena=_frase_sh,
+                                jaw_open=_jaw_sh,
+                                v_energy=_ve_sh,
+                                head_ang=_h_vis,
+                                blink=_b_vis,
+                                lip_spread=_spr_sh,
+                                enfase=_enf_sh,
+                                rim_rgb=_rim_sh,
+                                altura_saida=_h_sh_3d,
+                                bloco_tipo=_tipo_b_vis,
+                                scene_idx=_bi_vis,
+                                stream_tag="shorts_9x16",
+                                media_kind=str(c.get("kind") or ""),
+                                formato="9x16",
+                            )
+                        if _av_fr is None and av_busto:
+                            _av_fr = av_busto[min(f, len(av_busto) - 1)]
+                        if _av_fr is None:
+                            _mostrar_av_agora = False
+                    _slide = 0
+                    _foto_ativo_h = imgs[c.get("foto", 0)] if (c["kind"] == "foto" and imgs) else {}
+                    _eh_est_foto_h = bool(_foto_ativo_h.get("_estatico_leitura"))
+                    _canvas_h = _SL_SH.render_hybrid_shorts_frame(
+                        mode=_mode_h, vp_bgr=vp_src, avatar_talking=_av_fr,
+                        chapter_label=f"{_bi_vis + 1:02d} · {_badge_b_h}",
+                        handle_txt=_handle_sh, headline=_hl_words,
+                        presenter_name=_presenter_sh,
+                        presenter_sub=termo.upper(), keyword=termo, hero_metric=_hero, metric_sub=_msub,
+                        bullets=_rows, progress=(0.02 if _em_ponte_loop else (t / max(0.1, duracao))), shot_progress=(0.0 if _em_ponte_loop else p),
+                        v_energy=float(env[min(f, len(env) - 1)]), t_sec=t,
+                        show_presenter=_mostrar_av_agora, presenter_slide_px=_slide,
+                        font_fn=_fn_fonte_sh, lang=_lang_h, scene_tag=f"{_ci_vis}",
+                        spotlight_focus=(
+                            c["kind"] in ("dashboard_realtime", "card_editorial", "print_x", "print_reddit", "cartao", "quiz", "motion_editorial")
+                            or (c["kind"] == "foto" and _eh_est_foto_h)
+                        ),
+                        animate_motion=(c["kind"] == "foto" and not _eh_est_foto_h),
+                        focal_xy=_foto_ativo_h.get("foco") if c["kind"] == "foto" else None,
+                        media_kind=str(c.get("kind") or ""),
+                    )
+                    tela = _canvas_h
             except Exception as _err_h:
                 usar_hib = False
                 if f % 300 == 0:
@@ -3732,7 +3976,7 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
         _cta_vis_fim = (t_cta_meio <= 0.0) and ((ini_cta - 1.6) <= t <= (duracao - 1.15))
         _cta_vis_prev = _cta_vis_meio or _cta_vis_fim
         _leg_vis_bot = 1045
-        if g and g["start"] - 0.05 <= t <= g["fim_tela"]:
+        if g and g["start"] - 0.05 <= t <= g["fim_tela"] and not (_eh_enigma_fs or _eh_revelacao_fs):
             ativa = 0
             for k, pw in enumerate(g["palavras"]):
                 if t >= pw["start"] - 0.03:
@@ -3758,7 +4002,7 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
         # Posição dinâmica segura do botão de inscrição: SEMPRE abaixo do limite visível da legenda e acima do avatar
         _cta_btn_y = max(1048, min(1078, _leg_vis_bot + 10))
         # Momento Estratégico Único de Inscrição no meio (sincronizado com a fala "inscreva-se")
-        if _cta_vis_meio:
+        if _cta_vis_meio and not (_eh_enigma_fs or _eh_revelacao_fs):
             _bb_m = btn_ok if t >= t_cta_meio_clique else btn
             _bp_m = EG.escala_pop(_bb_m, t - t_cta_meio)
             if _bp_m is not None:
@@ -3793,7 +4037,7 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
         if c["kind"] == "foto" and ci == spot_cena and spot:
             EG.destaque_rosto(tela, spot[:2], spot[2], p, termo.upper(), fe)
         # Gatilho visual de Indução de Comentários (aparece no penúltimo bloco e some antes da ponte de loop!)
-        if t_coment_ini <= t <= t_coment_fim and fig_coment is not None:
+        if t_coment_ini <= t <= t_coment_fim and fig_coment is not None and not (_eh_enigma_fs or _eh_revelacao_fs):
             _fp_c = EG.escala_pop(fig_coment, t - t_coment_ini)
             if _fp_c is not None:
                 _fxc = (W - _fp_c.width) // 2
@@ -3804,7 +4048,7 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
                     tela.paste(_fp_c, (_fxc, _fyc), _fp_c)
         # Chamada de inscrição (fallback apenas se não houve botão sincronizado com a fala no meio):
         # fecha 1.15s antes do fim para deixar o final 100% limpo e idêntico ao início (loop invisível!)
-        if _cta_vis_fim:
+        if _cta_vis_fim and not (_eh_enigma_fs or _eh_revelacao_fs):
             bb = btn_ok if t >= (ini_cta - 0.4) else btn
             bp = EG.escala_pop(bb, t - (ini_cta - 1.6))
             if bp is not None:
@@ -3833,7 +4077,7 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             elif prog_ratio >= m_frac:
                 d.rectangle((mx_p - 2, 0, mx_p + 2, 11), fill=(255, 255, 255))
 
-        if blocos and len(blocos) >= 2:
+        if blocos and len(blocos) >= 2 and not (_eh_enigma_fs or _eh_revelacao_fs):
             _n_pistas = min(6, len(blocos))
             _bi_pista = bi
             _pista_at = min(_n_pistas, max(1, int(round((_bi_pista + 1) * _n_pistas / float(len(blocos))))))
@@ -3863,12 +4107,29 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
         else:
             out = cv2.cvtColor(np.asarray(tela), cv2.COLOR_RGB2BGR)
         _cta_visivel_agora = _cta_vis_meio or _cta_vis_fim
-        if _G6_SH is not None and not _cta_visivel_agora:
+        if _HUD_SH_MOD is not None:
             try:
-                _txt_bl_g6 = str(blocos[bi].get("texto") or "") if bi < len(blocos) else ""
-                out = _G6_SH.aplicar_hud_estrelas_gta6(out, _txt_bl_g6, t, min_y_estrelas=int(_leg_vis_bot) + 12)
-            except Exception:
-                pass
+                _txt_bl_hud = str(blocos[bi].get("texto") or "") if bi < len(blocos) else ""
+                _t_ini_hud = float(inicios_blocos[bi]) if bi < len(inicios_blocos) else 0.0
+                _t_fim_hud = float(inicios_blocos[bi + 1]) if (bi + 1) < len(inicios_blocos) else float(duracao)
+                _pl_hud_sh = _planos_hud_sh[bi] if bi < len(_planos_hud_sh) else None
+                out = _HUD_SH_MOD.aplicar_hud_gta_frame(
+                    out,
+                    t_cena=max(0.0, t - _t_ini_hud),
+                    dur_cena=max(0.8, _t_fim_hud - _t_ini_hud),
+                    texto=_txt_bl_hud,
+                    canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+                    formato="9:16",
+                    ocultar=bool(_cta_visivel_agora or _eh_enigma_fs or _eh_revelacao_fs),
+                    contexto_tema=termo,
+                    cena_idx=bi,
+                    total_cenas=max(1, len(blocos)),
+                    plano_cena=_pl_hud_sh,
+                )
+            except Exception as _err_hud_sh:
+                if not _hud_sh_err_logged:
+                    _hud_sh_err_logged = True
+                    print(f"> [shorts] Aviso HUD GTA 9:16: {_err_hud_sh}", flush=True)
         if _PA_SH is not None:
             try:
                 _p_bkt = int((t / max(0.1, duracao)) * 20)
@@ -3978,8 +4239,82 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
     print("> [shorts-maker] Muxando vídeo vertical com a narração e a trilha...")
     efeitos = None
     try:
-        efeitos = EG.faixa_efeitos(eventos, duracao, pasta / "efeitos.wav")
-        print(f"> [shorts] {len(eventos)} efeitos sonoros originais (hook_drop, riser, boom, suspense, heartbeat, ui_pop, reveal_chime, whoosh, pop, tique, ding)")
+        # Hook imediato em 0.0s com impacto real para prender atenção nos primeiros milissegundos
+        eventos.append((0.02, "dramatic_impact"))
+        _ultimo_ctxt_t: dict[str, float] = {}
+
+        def _add_ev_ctxt(t_ev: float, nome_ev: str, cooldown: float = 2.8) -> None:
+            if t_ev - _ultimo_ctxt_t.get(nome_ev, -99.0) >= cooldown:
+                eventos.append((max(0.02, float(t_ev)), nome_ev))
+                _ultimo_ctxt_t[nome_ev] = t_ev
+
+        _idx_enigma_blk = -1
+        for _bi_e, _blk_e in enumerate(blocos):
+            _txt_e = str(_blk_e.get("texto") or "")
+            _te_ini = inicios_blocos[_bi_e] if _bi_e < len(inicios_blocos) else max(0.0, _bi_e * 3.5)
+            _te_fim = inicios_blocos[_bi_e + 1] if (_bi_e + 1) < len(inicios_blocos) else min(duracao, _te_ini + 5.5)
+
+            if _bi_e > 0 and re.search(
+                r"(cinco[\s,]+quatro[\s,]+tr[eê]s|olhe bem para a imagem|encontre o detalhe|o que tem de errado|teste visual|5[\s,]+4[\s,]+3|segundos para|five[\s,]+four[\s,]+three|look closely at the image|spot what is wrong)",
+                _txt_e, re.I,
+            ):
+                _idx_enigma_blk = _bi_e
+                _passo_t = max(0.5, (_te_fim - _te_ini) / 5.0)
+                for _k_t in range(5):
+                    _t_tk = _te_ini + _k_t * _passo_t
+                    eventos.append((_t_tk, "tique"))
+                    if _k_t in (1, 3):
+                        _add_ev_ctxt(_t_tk + 0.04, "heartbeat", cooldown=1.4)
+                eventos.append((max(_te_ini, _te_fim - 0.15), "ding"))
+                continue
+
+            if _idx_enigma_blk >= 0 and _bi_e == _idx_enigma_blk + 1:
+                _add_ev_ctxt(_te_ini + 0.03, "sub_drop", cooldown=2.5)
+                _add_ev_ctxt(_te_ini + 0.10, "reveal_chime", cooldown=2.5)
+
+            if re.search(r"\b(documento|dossi[êe]|arquivo|relat[óo]rio|patente|memorando|19\d\d|20\d\d|ficha|registro)\b", _txt_e, re.I):
+                _add_ev_ctxt(_te_ini + 0.14, "paper_flip" if (_bi_e % 2 == 0) else "typewriter_burst", cooldown=3.8)
+            if re.search(r"\b(espa[çc]o|nasa|sinal|radar|sat[ée]lite|experimento|frequ[êe]ncia|telepatia|stargate)\b", _txt_e, re.I):
+                _add_ev_ctxt(_te_ini + 0.22, "radar_ping", cooldown=4.8)
+
+        if _HUD_SH_MOD is not None:
+            try:
+                _cenas_sfx_sh = []
+                for i_s, b_s in enumerate(blocos or []):
+                    _txt_hs = str(b_s.get("texto") or "")
+                    _eh_cont_hs = bool(i_s > 0 and re.search(
+                        r"(cinco[\s,]+quatro[\s,]+tr[eê]s|olhe bem para a imagem|encontre o detalhe|o que tem de errado|teste visual|5[\s,]+4[\s,]+3|segundos para|five[\s,]+four[\s,]+three|look closely at the image|spot what is wrong)",
+                        _txt_hs, re.I,
+                    ))
+                    _cenas_sfx_sh.append({
+                        "t_inicio": float(inicios_blocos[i_s]) if i_s < len(inicios_blocos) else max(0.0, i_s * 3.5),
+                        "texto": _txt_hs,
+                        "ocultar_hud": _eh_cont_hs,
+                    })
+                for _ev_h in _HUD_SH_MOD.gerar_eventos_sfx_hud_gta(
+                    _cenas_sfx_sh,
+                    canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+                    contexto_tema=termo,
+                    formato="9:16",
+                    planos_hud=(_planos_hud_sh if len(_planos_hud_sh) == len(_cenas_sfx_sh) else None),
+                ):
+                    _nome_ev_sh = str(_ev_h["sfx"])
+                    _cd_sh = {
+                        "star_fill": 0.16, "cash_hit": 3.5, "wanted_secret": 5.5,
+                        "xp_level_up": 6.0, "mission_passed": 8.0, "like_pop": 6.0, "playful_wink": 6.0,
+                    }.get(_nome_ev_sh, 2.5)
+                    _add_ev_ctxt(float(_ev_h["t"]), _nome_ev_sh, cooldown=_cd_sh)
+            except Exception as _err_sfx_sh:
+                print(f"> [shorts] Aviso SFX HUD GTA: {_err_sfx_sh}", flush=True)
+
+        efeitos = EG.faixa_efeitos(
+            eventos,
+            duracao,
+            pasta / "efeitos.wav",
+            incluir_ambiente=True,
+            estilo_ambiente="misterio",
+        )
+        print(f"> [shorts] {len(eventos)} efeitos sonoros + cama ambiente estéreo (dramatic_impact, wanted_secret, cash_hit, paper_flip, radar_ping, sub_drop, tique, ding)")
     except Exception as err:
         print(f"> [shorts] (efeitos sonoros desativados: {err})")
 
@@ -4047,17 +4382,17 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             n += 1
             bgm_mood = os.environ.get("VIDEO_MAKER_BGM", "auto").strip().lower()
             vol_bgm = (
-                "0.44" if bgm_mood in ("epic-documentary", "cyberpunk-vice-synth", "cyber-synthwave")
-                else "0.40" if bgm_mood in ("dramatic-tension", "tension-pulse", "dark-investigation")
-                else "0.38" if bgm_mood in ("tech-pulse", "tech-futuristic", "high-retention-pulse", "auto")
-                else "0.32" if bgm_mood in ("inspiring-warm", "inspiring-discovery", "warm-human-story")
-                else "0.34"
+                "0.48" if bgm_mood in ("epic-documentary", "cyberpunk-vice-synth", "cyber-synthwave")
+                else "0.45" if bgm_mood in ("dramatic-tension", "tension-pulse", "dark-investigation")
+                else "0.43" if bgm_mood in ("tech-pulse", "tech-futuristic", "high-retention-pulse", "auto")
+                else "0.38" if bgm_mood in ("inspiring-warm", "inspiring-discovery", "warm-human-story")
+                else "0.40"
             )
             if com_efeitos and efeitos:
                 idx_ef = n
                 cmd += ["-i", str(efeitos)]
                 n += 1
-                filtros.append(f"[{idx_ef}:a]volume=0.94,asplit=2[e][e_sc]")
+                filtros.append(f"[{idx_ef}:a]volume=1.12,asplit=2[e][e_sc]")
                 filtros.append("[v_sc][e_sc]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[duck_sh]")
                 filtros.append(f"[{idx_trilha}:a]loudnorm=I=-19:TP=-2.0:LRA=7,highpass=f=45,lowpass=f=11500,equalizer=f=2400:t=q:w=1.1:g=-2.8,volume={vol_bgm}[m_pre]")
                 filtros.append("[m_pre][duck_sh]sidechaincompress=threshold=0.09:ratio=1.8:attack=25:release=160[m]")
@@ -4068,13 +4403,13 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
                 filtros.append("[m_pre][v_sc]sidechaincompress=threshold=0.09:ratio=1.8:attack=25:release=160[m]")
                 faixas.append("[m]")
             else:
-                filtros.append(f"[{idx_trilha}:a]volume=0.38[m]")
+                filtros.append(f"[{idx_trilha}:a]volume=0.42[m]")
                 faixas.append("[m]")
         elif com_efeitos and efeitos:
             idx_ef = n
             cmd += ["-i", str(efeitos)]
             n += 1
-            filtros.append(f"[{idx_ef}:a]volume=0.94[e]")
+            filtros.append(f"[{idx_ef}:a]volume=1.12[e]")
             faixas.append("[e]")
         if com_efeitos and _psico_wav and Path(_psico_wav).exists():
             idx_psico = n
@@ -4095,7 +4430,22 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             master_suf = ",loudnorm=I=-14:TP=-1.0:LRA=7,alimiter=limit=0.95" if com_efeitos else ",alimiter=limit=0.95"
             filtros.append(f"{src_a}afade=t=out:st={st_fade:.3f}:d=0.015{master_suf},aformat=sample_rates=48000:channel_layouts=stereo[a]")
             cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]"]
-        return cmd + ["-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(saida)]
+        _aud_yt_sh = (
+            _HW_SH.args_audio_youtube_master("384k")
+            if (_HW_SH is not None and hasattr(_HW_SH, "args_audio_youtube_master"))
+            else ["-c:a", "aac", "-profile:a", "aac_low", "-ar", "48000", "-ac", "2", "-b:a", "384k"]
+        )
+        _mp4_yt_sh = (
+            _HW_SH.args_mp4_youtube_flags()
+            if (_HW_SH is not None and hasattr(_HW_SH, "args_mp4_youtube_flags"))
+            else ["-use_editlist", "0", "-movflags", "+faststart"]
+        )
+        _bsf_yt_sh = (
+            _HW_SH.args_h264_bt709_bsf()
+            if (_HW_SH is not None and hasattr(_HW_SH, "args_h264_bt709_bsf"))
+            else ["-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0"]
+        )
+        return cmd + ["-c:v", "copy", *_bsf_yt_sh, *_aud_yt_sh, "-shortest", *_mp4_yt_sh, str(saida)]
 
     _fl_mux = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     r = subprocess.run(montar_cmd(True), capture_output=True, text=True, timeout=180, creationflags=_fl_mux)
@@ -4116,8 +4466,8 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
                     ffmpeg, "-y", "-loglevel", "error",
                     "-i", str(bruto), "-i", str(voz_real),
                     "-map", "0:v:0", "-map", "1:a:0",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                    "-shortest", "-movflags", "+faststart", str(saida),
+                    "-c:v", "copy", "-c:a", "aac", "-profile:a", "aac_low", "-ar", "48000", "-ac", "2", "-b:a", "384k",
+                    "-shortest", "-use_editlist", "0", "-movflags", "+faststart", str(saida),
                 ],
                 check=True,
                 timeout=120,
@@ -4125,21 +4475,6 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
             )
     if saida.exists() and saida.stat().st_size > 1000:
         bruto.unlink(missing_ok=True)
-    # SFX temáticos GTA 6 (carimbo, estrela, sirene tática, acorde Vice City) — exclusivo dossies-gta-6
-    if _cid_sr == "dossies-gta-6" and saida.exists():
-        try:
-            try:
-                from robots import gta6_engine as _G6_SH_SFX
-            except ImportError:
-                import gta6_engine as _G6_SH_SFX  # type: ignore
-            _cenas_sh_t = [
-                (float(inicios_blocos[i]) if i < len(inicios_blocos) else 0.0, str(b.get("texto") or ""))
-                for i, b in enumerate(blocos or [])
-            ]
-            if _G6_SH_SFX.mixar_sfx_gta6_em_mp4(ffmpeg, saida, _cenas_sh_t, float(duracao)):
-                print("> [gta6-sfx] 🔊 SFX temáticos GTA 6 mixados no Short.")
-        except Exception:
-            pass
     # Exporta a legenda CC oficial (.srt) apenas no idioma principal do canal
     if _cid_sr == "dossies-gta-6" and legendas:
         try:

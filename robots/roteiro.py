@@ -93,35 +93,39 @@ def _obter_nicho_canal() -> str:
     if tom:
         partes.append(f"Tom: {tom}")
     cid_cur = str(ch.get("id") or os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip().lower()
-    if cid_cur == "dossies-gta-6" or "dossies-gta" in cid_cur:
+    if cid_cur == "jhonatansatiro1":
         partes.append(
-            "REGRA ISOLADA GTA 6: Foco 100% EXCLUSIVO em GTA 6 (Grand Theft Auto VI, Vice City, Leonida, Lucia & Jason, RAGE 9) — "
-            "NUNCA confunda ou cite cenas como se fossem de GTA 5; narração carismática de gamer-investigador com ritmo imersivo. "
-            "REGRA ABSOLUTA DOS PRIMEIROS 2 SEGUNDOS: O Bloco 1 DEVE disparar um choque imediato de curiosidade no segundo zero "
-            "(ex: 'A Rockstar escondeu um segredo bizarro nesse detalhe...', 'Você notou o que confirmaram nesse veículo?'). "
-            "PROIBIDO começar com introduções calmas, saudações ou frases descritivas normais. "
-            "loops abertos de retenção a cada 20s e CTA natural para comentários e inscritos."
+            "REGRA OFICIAL JHONATAN SATIRO (PADRÃO STUDIO V4 — ZERO INTRODUÇÃO LONGA & ZERO LOOP): "
+            "Se for TESTE VISUAL / ENIGMA (~20 a 26s, 5 blocos curtos, 65-85 palavras no total): "
+            "BLOCO 1 (0-2s, <= 2s falados — GANCHO ZERO SEM PONTUAÇÃO NO MEIO): comando direto na imagem já aberta no frame 0 (ex.: 'Ache o erro nesta imagem da CIA em 5 segundos' — PROIBIDO introdução longa com 'você sabia' ou pausas '!', '?', ',', ';', ':', '...'). "
+            "BLOCO 2 (2-8s): desafio com contagem regressiva rápida ('Olhe de perto agora, cinco, quatro, três, dois, um!'). "
+            "BLOCO 3 (8-15s — REVELAÇÃO ANTECIPADA): revele EXATAMENTE o erro visual do contexto por volta de 12-15s para reter quem sai aos 16s! "
+            "BLOCO 4 (15-21s): fato real breve da CIA/Stargate/patente + valor financeiro real se houver + CTA BINÁRIO ESPECÍFICO de 2 palavras (ex.: 'Sombra ou reflexo? Comenta agora!' — PROIBIDO pedir apenas 'SIM ou NÃO'). "
+            "BLOCO 5 (21-26s): fechamento limpo com convite único de inscrição. "
+            "Se for MISTÉRIO / PATENTE / HISTÓRIA (NÃO teste visual — ~26 a 32s, 6 blocos, 75-98 palavras): PROIBIDO falar 'teste visual' ou contar 'cinco quatro três dois um'! Use Bloco 1 gancho <=2s sem pausas, Bloco 2 fato/cifra financeira chocante, Bloco 3 pergunta específica de comentário, Blocos 4-5 revelação real, Bloco 6 fechamento limpo. PROIBIDO repetir frase inicial no final!"
         )
-    elif cid_cur == "geheime-verborgene-geschichte" or "geheime" in cid_cur:
+    elif cid_cur == "jhonatan-diaadia":
         partes.append(
-            "REGRA GEHEIME GESCHICHTE (Österreich / DACH): Documentário investigativo de alta tensão sobre mistérios, "
-            "bunkers militares, Segunda Guerra, Guerra Fria e segredos nos Alpes. Tom misterioso, imersivo e factual. "
-            "O gancho inicial deve começar com uma pergunta intrigante ou revelação chocante sobre segredos guardados há décadas "
-            "(ex: 'Was die Alpen seit 80 Jahren verheimlichen...', 'Das verbotene Netzwerk unter Wien...'). "
-            "NUNCA usar analogias modernas de negócios, cripto ou carros esportivos. Foco 100% em história, arquivo e mistério."
+            "REGRA JHONATAN DIA A DIA: Vlog autêntico e direto sobre rotina, criação de conteúdo, tecnologia e bastidores reais. "
+            "Bloco 1 sem pausa de pontuação no início (<= 2s), tom natural, conversacional e próximo do público brasileiro."
+        )
+    elif cid_cur == "spot-the-glitch":
+        partes.append(
+            "REGRA SPOTTHEGLITCH (EN-US STUDIO V4 — 20-26s PUZZLE FORMULA, NO LOOP): Native American English, 5 tight blocks (65-85 words total): "
+            "Block 1 (0-2s, Frame 0 puzzle visible): <= 2s direct visual command with NO punctuation pauses ('Spot the glitch in this photo in five seconds'). "
+            "Block 2 (Challenge + Countdown): 'Look closely right now, five, four, three, two, one!' "
+            "Block 3 (Early Reveal at 12-15s): Exact visual glitch reveal matching context before viewers swipe! "
+            "Block 4 (Specific Comment CTA): Concrete two-option choice (e.g. 'Mirror or shadow? Comment what you saw first!'). "
+            "Block 5 (Clean Subscribe Ending — DO NOT repeat Block 1)."
         )
     elif cid_cur == "constelacao-sistemica-terapia" or "constelacao" in cid_cur:
         partes.append(
             "REGRA CONSTELAÇÃO & TERAPIA: Linguagem acolhedora, humana e profunda sobre padrões familiares, lealdades invisíveis "
-            "e superação de nós emocionais. O gancho inicial (0-3s) DEVE trazer um conflito emocional ou polêmica real e tangível "
-            "(ex: 'Por que certas dores da sua família parecem se repetir em você?', 'A verdade sobre o CFP nos tribunais...'). "
-            "EVITAR explicações teóricas densas aos 15s — mantenha exemplos práticos do cotidiano familiar para não perder retenção."
+            "e superação de nós emocionais. O gancho inicial (0-3s) DEVE trazer um conflito emocional ou polêmica real e tangível sem pausas artificiais no início."
         )
-    elif cid_cur == "inside-hidden-tech" or "inside" in cid_cur:
+    elif cid_cur == "drama-shorts-play" or "drama" in cid_cur:
         partes.append(
-            "REGRA INSIDE HIDDEN TECH: Fast-paced Silicon Valley & Global AI intelligence. Focus on breakthrough AI models, "
-            "chip wars (Nvidia, TSMC), confidential corporate battles and tech dominance. "
-            "Hook must be sharp and competitive in the first 2 seconds (e.g., 'Did this open weight model just destroy GPT-4?')."
+            "REGRA DRAMA SHORTS PLAY: Narrativa emocional de novela curta com conflito imediato no segundo 0, reviravolta intensa no meio e pergunta polarizadora para comentários antes do loop."
         )
     return " | ".join(partes)
 
@@ -357,7 +361,7 @@ def gerar_roteiro_short(
 
     # Fidelidade 100% a roteiro manual do usuário
     if text_file and Path(text_file).exists():
-        raw_user = Path(text_file).read_text(encoding="utf-8", errors="replace").strip()
+        raw_user = Path(text_file).read_text(encoding="utf-8-sig", errors="replace").lstrip("\ufeff").strip()
         if raw_user:
             _rate_cfg = str((_obter_canal_ativo_cfg().get("rate") or os.environ.get("VIDEO_MAKER_RATE") or "+5%"))
             _dur_est = estimar_duracao_palavras(raw_user, lang=lang_cod, rate=_rate_cfg)
@@ -410,20 +414,50 @@ def gerar_roteiro_short(
         "PROIBIDO usar estrangeirismos ou termos em inglês no meio de outro idioma (ex.: em português NUNCA use 'setting', 'bug', 'loop', 'hardware', 'debugar', 'mindset', 'insight' — use sempre palavras 100% do idioma pedido, como 'ambiente', 'falha', 'ciclo', 'estrutura'). "
         "Responda EXCLUSIVAMENTE com um objeto JSON válido, sem markdown, sem texto extra e SEM aspas duplas dentro dos valores (use aspas simples se precisar citar algo)."
     )
-    prompt = f"""Crie um roteiro completo para YouTube Short com duração FIXA de aproximadamente 50 a 58 segundos (MÁXIMO ABSOLUTO de 60 segundos — cerca de 110 a 130 palavras no total) sobre:
+    _eh_teste_enigma_r = False
+    try:
+        try:
+            from robots.gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_rot
+        except ImportError:
+            from gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_rot  # type: ignore
+        _eh_teste_enigma_r = bool(_eh_tv_rot(termo))
+    except Exception:
+        _eh_teste_enigma_r = False
+
+    if _eh_teste_enigma_r:
+        _blocos_alvo_s = "5 blocos curtos, ~12 a 18 palavras por bloco (Bloco 1 com EXATAMENTE 6 a 8 palavras), totalizando entre 66 e 82 palavras (~19 a 24s no total — fórmula campeã v06-V7!)"
+        _regra_meio_s = (
+            "3. FORMATO CAMPEÃO V7 (v06-desafio-viral — IMAGENS ABREM NO FRAME 0): "
+            "O espectador JÁ vê o desafio na tela desde 0.0s! Use tom carismático, educativo e acessível de crianças a adultos. "
+            "Bloco 1 (<= 2.5s): EXATAMENTE 6 a 8 palavras em gancho direto sem pontuação interna (ex.: 'Quase ninguém passa na CIA ache o alvo rebelde'). "
+            "Bloco 2: desafio com contagem regressiva rápida ('Olhe fixo para o centro agora cinco quatro três dois um'). "
+            "Bloco 3 (REVELAÇÃO ANTECIPADA ~10-12s): revele EXATAMENTE o detalhe visual informado no Contexto adicional do usuário ANTES dos 13s para segurar retenção! "
+            "Bloco 4: fato real breve (CIA/arquivo/patente + valor financeiro real em algarismos ex: 20 milhões de dólares) + CTA com humor/quebra-gelo leve 100% coerente pedindo comentário específico (ex.: 'Comenta ACERTEI se você viu antes do um sem roubar'; NUNCA fale sombra/reflexo se o teste não tiver espelho!). "
+            "Bloco 5: indução rápida com gancho de curiosidade para amanhã (ex.: 'Inscreva-se agora porque amanhã tem um desafio ainda mais pesado.')."
+        )
+    else:
+        _blocos_alvo_s = "6 blocos curtos, ~13 a 16 palavras por bloco, totalizando entre 75 e 98 palavras (~26 a 32s no máximo!)"
+        _regra_meio_s = (
+            "3. FORMATO INVESTIGATIVO / MISTÉRIO PURO V5 (ESTE VÍDEO NÃO É UM TESTE VISUAL!): "
+            "É ESTRITAMENTE PROIBIDO mencionar 'teste visual', 'teste da CIA', 'olhe bem para a imagem' ou contar 'cinco, quatro, três, dois, um'! "
+            "Use linguagem carismática, educativa e envolvente de crianças a adultos. "
+            "Foque 100% na história, arquivo secreto, patente, valor financeiro real ou fato do Tema: Bloco 2 traz o fato/cifra mais chocante, "
+            "Bloco 3 lança pergunta concreta de duas opções com humor quebra-gelo para comentários, Blocos 4-5 revelam o segredo real e o motivo de terem escondido, Bloco 6 encerra limpo com gancho do próximo episódio."
+        )
+
+    prompt = f"""Crie um roteiro completo para YouTube Short otimizado pelos dados reais do YouTube Studio sobre:
 Tema: "{termo}"
 Nicho do canal: "{nicho_ok}"
 Idioma ÚNICO E OBRIGATÓRIO de TODO o conteúdo (fala, título, descrição, tags, headline, comentário e titulo_card): {idioma_nome}
 País / Mercado-alvo e otimização cultural: {perfil_pais}{_seo_prompt_bloco}{parte_info}{extra_info}
 
 Regras diretas:
-1. Duração FIXA de ~50-58s (MÁXIMO ABSOLUTO 60s): gere entre 7 e 8 blocos de narração, ~13 a 16 palavras por bloco, totalizando entre 110 e 130 palavras no máximo (NUNCA passe de 135 palavras, para a fala sair natural e sem pressa dentro de 60 segundos).
-2. Bloco 1 (0–2s — GANCHO DE DISSONÂNCIA COGNITIVA & DOPAMINA IMEDIATA): deve ter EXATAMENTE 1 frase curta e explosiva de 6 a 11 palavras (máx. 2 segundos de fala!) que dispara DIRETO um erro de predição no cérebro (quebra de crença, pergunta impossível de ignorar ou contraste chocante, ex.: "Os NPCs de GTA 6 vão lembrar do seu rosto?"). PROIBIDO começar com contexto, introdução ou clichês como "Você sabia que", "Recentemente", "Hoje vamos ver", "No novo jogo", "Olá" ou explicações lentas — vá direto para a tensão no segundo zero! Use na 'busca_visual' do Bloco 1 a cena exata de maior impacto visual prometida.
-3. Meio (Arquitetura Subliminar de Dopamina em Razão Variável, Validação Emocional & Efeito Zeigarnik): explicação clara, acolhedora, humana e magnética (até uma pessoa leiga de 12 anos precisa entender de primeira e se sentir inteligente e compreendida, liberando dopamina + ocitocina de conexão). A cada 2 blocos (~10 a 14s), aplique um ciclo subliminar de neuro-retenção em 3 tempos: (A) valide uma sensação íntima do espectador ("Se você já sentiu que algo não batia nessa história, você estava certo..."); (B) plante uma micro-semente subliminar do próximo segredo antes de fechar o atual ("...mas o que descobriram logo depois mudou a regra do jogo:"); (C) entregue na frase seguinte uma recompensa sensorial concreta e visualizável (um número exato, detalhe físico ou bastidor inédito). NUNCA repita a mesma ideia em dois blocos seguidos. Troque palavras abstratas ou poéticas soltas ("sistema", "estrutura", "coletivo", "lealdade invisível") por termos sensoriais e concretos do dia a dia ("sua casa", "seus pais", "a rotina da família", "repetir o mesmo papel").
-4. Bloco 5 ou Penúltimo Bloco (GATILHO PSICOLÓGICO ÚNICO DE COMENTÁRIO & INSCRIÇÃO NATURAL SEM PARECER FIM): após entregar a revelação principal, lance uma pergunta polarizadora de identidade na fala que obrigue o espectador a se posicionar nos comentários enquanto o vídeo continua rolando e faça o convite de inscrição APENAS 1 ÚNICA VEZ em todo o roteiro (ex.: "Mas me diz nos comentários, você teria coragem de confiar nisso ou acha que foram longe demais? E já se inscreve aqui para ver o que vem a seguir"). NUNCA repita pedido de inscrição em mais de um bloco nem coloque no último bloco! Isso induz a pessoa a abrir os comentários enquanto o áudio faz o loop no fundo, multiplicando a retenção!
-5. Último Bloco (LOOP INFINITO 100% INVISÍVEL — EMENDA GRAMATICAL METADE-A-METADE COM O BLOCO 1): PROIBIDO parecer que o vídeo está terminando! NUNCA termine o último bloco com "Inscreva-se", "Obrigado", "Até o próximo vídeo" ou conclusão fechada. O último bloco DEVE revelar um detalhe chocante de última hora e terminar no meio de uma frase conectiva aberta (ex.: "...e quando você junta essa peça com o que vazou no início, percebe na hora que", "...e o motivo real de esconderem isso a sete chaves é exatamente porque") cuja continuação gramatical direta seja a PRIMEIRA PALAVRA do Bloco 1! Use na 'busca_visual' e no 'titulo_card' do último bloco os MESMOS do Bloco 1 para que o cérebro não perceba a virada e assista de novo automaticamente!
-6. Para cada bloco, forneça "busca_visual" com 2 a 5 palavras em inglês bem específicas SEMPRE incluindo o nome principal/marca/entidade do tema (ex.: para GTA, use "GTA 6 trailer city", "Grand Theft Auto gameplay" — NUNCA use buscas genéricas como "person playing game" ou "city street").
-7. Escreva datas, anos e versões em algarismos normais no padrão de {idioma_nome} (ex.: 2022, GPT-3.5) — NUNCA escreva anos por extenso. Sem emojis, sem marcações de cena, sem URLs na fala. Use pontuação natural de fala (vírgulas e pontos em frases curtas) para o narrador respirar com entonação humana.
+1. Duração enxuta e de alta retenção: gere EXATAMENTE {_blocos_alvo_s} (NUNCA passe de 98 palavras!).
+2. Bloco 1 (0–2.5s — GANCHO ZERO ULTRA CURTO): deve ter EXATAMENTE 1 frase corrida, forte e direta de 6 a 9 palavras sobre o Tema que dispara DIRETO no segundo zero e termina antes de 2.5 segundos. PROIBIDO usar '!', '?', ',', ';', ':', '...' ou travessão no meio do Bloco 1 (para a voz neural falar tudo corrido sem silêncio no início!). PROIBIDO começar com "Você sabia que", "Olá", "Se você tem" ou explicações lentas!
+{_regra_meio_s}
+4. Último Bloco (ENCERRAMENTO LIMPO — PROIBIDO LOOP/REPETIÇÃO): faça o convite único de inscrição direto (ex.: "Inscreva-se aqui no canal para o próximo arquivo secreto!") encerrando o vídeo com ponto final. É ESTRITAMENTE PROIBIDO repetir a frase do Bloco 1 ou usar pontes artificiais como "e quando você junta essa peça" ou "o motivo real de esconderem isso é exatamente porque"!
+6. Para cada bloco, forneça "busca_visual" com 3 a 6 palavras em inglês hiper-específicas SEMPRE desambiguando o sujeito real e PROIBINDO homônimos de cultura pop (ex.: para CIA Stargate use "CIA Stargate Project declassified archive" — NUNCA "Stargate SG-1"; para Nikola Tesla use "Nikola Tesla 1943 laboratory archive" — NUNCA "Tesla Model 3" ou "Elon Musk"; para Cavaleiro Negro NASA use "Black Knight satellite NASA orbit" — NUNCA "Batman"; para MKUltra use "CIA MKUltra memo" — NUNCA "Mortal Kombat").
+7. Escreva datas, anos, quantias e valores em dinheiro SEMPRE em algarismos normais no padrão de {idioma_nome} (ex.: 2022, 20 milhões de dólares, R$ 500 mil — NUNCA escreva valores ou anos por extenso!). Sem emojis, sem marcações de cena, sem URLs na fala. Use pontuação natural de fala (vírgulas e pontos em frases curtas) para o narrador respirar com entonação humana.
 
 Retorne EXATAMENTE este JSON:
 {{
@@ -431,7 +465,7 @@ Retorne EXATAMENTE este JSON:
   "descricao": "Descrição SEO completa para YouTube EXCLUSIVAMENTE em {idioma_nome} com: (1) 2 linhas iniciais fortes contendo as palavras-chave principais no idioma {idioma_nome}; (2) resumo objetivo do que o espectador descobre; (3) uma pergunta curta para gerar comentários; (4) linha final com 3 a 5 hashtags curtas e relevantes no idioma {idioma_nome} + #Shorts",
   "tags": ["10 a 12 tags naturais de alta busca no YouTube no idioma {idioma_nome} e mercado-alvo, sem repetir o título inteiro"],
   "headline_thumb": "2 A 4 PALAVRAS GIGANTES DE CHOQUE/CURIOSIDADE EM {idioma_nome} (MÁXIMO 22 CARACTERES NO TOTAL, EX.: 'SEGREDO REVELADO', 'NÃO ERA PRA VAZAR', 'O ERRO OCULTO') PARA LEITURA INSTANTÂNEA EM CELULAR",
-  "comentario_fixado": "Pergunta polarizadora binária de resposta rápida (1 vs 2 ou A vs B) EXCLUSIVAMENTE em {idioma_nome} (ex.: 'Você confia nisso ou acha que passaram do limite? Comenta 1 = Sim ou 2 = Não')",
+  "comentario_fixado": "Pergunta específica binária coerente com o enigma REAL do vídeo (PROIBIDO 'SIM ou NÃO' genérico e PROIBIDO citar sombra/reflexo se não houver espelho!) EXCLUSIVAMENTE em {idioma_nome} (ex.: 'Você achou o detalhe antes do tempo ou só na revelação? Comenta VI ou PERDI!')",
   "blocos": [
     {{
       "texto": "Fala natural para narração TTS EXCLUSIVAMENTE em {idioma_nome}.",
@@ -446,6 +480,11 @@ Retorne EXATAMENTE este JSON:
         except ImportError:
             from psicologia_avancada import construir_diretiva_psicologia_roteiro as _dir_ps_sh  # type: ignore
         prompt += _dir_ps_sh("short")
+    except Exception:
+        pass
+    try:
+        from robots import aprendizado_continuo as _AP_ROT_SH
+        prompt += _AP_ROT_SH.obter_diretivas_aprendizado(canal_id=_obter_canal_ativo_cfg().get("id", ""), formato="short")
     except Exception:
         pass
 
@@ -538,9 +577,29 @@ Retorne EXATAMENTE este JSON:
                     )
         return cand_obj, limpos
 
-    dados = None
-    blocos_limpos = []
+    # Suporte ao Motor Autônomo 100% Local (VIDEO_MAKER_OFFLINE=1 ou --offline)
+    if os.environ.get("VIDEO_MAKER_OFFLINE", "0") == "1":
+        try:
+            from robots import motor_autonomo_roteiro as _MAR
+            print("> [roteiro] Executando pelo MOTOR AUTÔNOMO 100% LOCAL (Zero API)...", flush=True)
+            res_aut = _MAR.gerar_roteiro_short_autonomo(termo, canal_id=cid_log or "jhonatan-satiro", lang=lang_cod)
+            dados = res_aut
+            blocos_limpos = [
+                {
+                    "texto": b["texto"],
+                    "busca_visual": termo,
+                    "titulo_card": b.get("fase", "").replace("_", " ").title()[:48],
+                }
+                for b in res_aut["blocos"]
+            ]
+        except Exception as _e_aut:
+            print(f"> [roteiro] Aviso: falha no gerador autônomo local ({_e_aut}); tentando API...", flush=True)
+
+    dados = dados or None
+    blocos_limpos = blocos_limpos or []
     for _tent_s in range(1, 4):
+        if dados is not None and blocos_limpos:
+            break
         try:
             # Tentativas 1 e 2 no modelo principal (Nemotron 550B); na 3ª aciona fallback dinâmico do FCC se estrutura falhou
             cand = FC.chamar_claude_json(
@@ -565,83 +624,44 @@ Retorne EXATAMENTE este JSON:
     if not isinstance(dados, dict) or not blocos_limpos:
         raise RuntimeError("Free Claude retornou estrutura inválida para o roteiro do Short.")
 
-    # Garantia de CTA ÚNICO de Comentário + Inscrição no momento estratégico e Ponte de Loop Infinito no ÚLTIMO bloco!
+    # Regra Gancho Zero (0.0s–3.0s): remove pontuações intermediárias do Bloco 0 que causam pausa no Edge-TTS
+    if blocos_limpos and blocos_limpos[0].get("texto"):
+        _t0_raw = str(blocos_limpos[0]["texto"]).strip()
+        _t0_ponto = _t0_raw.endswith(".")
+        _t0_limpo = re.sub(r"\s{2,}", " ", re.sub(r"(\.\.\.|…|[!?,;:—–]|(?<!\d)\.(?!\d))", " ", _t0_raw)).strip()
+        if _t0_ponto and _t0_limpo and not _t0_limpo.endswith("."):
+            _t0_limpo += "."
+        blocos_limpos[0]["texto"] = _t0_limpo
+
+    # Encerramento limpo em ~33s: remove qualquer frase de loop/repetição artificial do final
     _l_base_s = str(lang_cod or "pt-BR").split("-")[0].lower()
-    _cta_penultimo_fala = {
-        "en": "Tell me in the comments which side you agree with, and subscribe right now.",
-        "de": "Schreib mir in die Kommentare, wie du das siehst, und abonniere den Kanal.",
-        "es": "Dime en los comentarios tú qué opinas de esto y suscríbete ahora.",
-        "fr": "Dis-moi en commentaire ce que tu en penses et abonne-toi maintenant.",
-    }.get(_l_base_s, "Me conta aqui nos comentários qual é a sua opinião sobre isso e já se inscreva no canal.")
+    _cta_final_fala = {
+        "en": "Subscribe right now so you don't miss the next secret file.",
+        "de": "Abonniere den Kanal jetzt, um die nächste geheime Akte nicht zu verpassen.",
+        "es": "Suscríbete ahora para no perderte el próximo archivo secreto.",
+        "fr": "Abonne-toi maintenant pour ne pas manquer le prochain dossier secret.",
+    }.get(_l_base_s, "E já se inscreva aqui no canal para não perder o próximo arquivo secreto.")
 
     if len(blocos_limpos) >= 3:
-        # 1. Limpa qualquer frase de despedida/encerramento ou pedido de inscrição do último bloco (-1)
-        # para manter o loop infinito 100% invisível e emendado gramaticalmente com o Bloco 0
-        _txt_b0 = str(blocos_limpos[0].get("texto") or "").strip()
-        _eh_perg_b0 = _txt_b0.endswith("?")
-        _ponte_gramatical = {
-            "en": (
-                "And when you connect that final piece, it brings back the exact question"
-                if _eh_perg_b0
-                else "And when you connect that final piece, you immediately realize why"
-            ),
-            "de": (
-                "Und wenn man dieses letzte Puzzleteil zusammensetzt, bleibt genau eine Frage"
-                if _eh_perg_b0
-                else "Und wenn man dieses letzte Puzzleteil zusammensetzt, versteht man sofort, warum"
-            ),
-            "es": (
-                "Y cuando unes esa última pieza, todo vuelve a la pregunta exacta"
-                if _eh_perg_b0
-                else "Y cuando unes esa última pieza, entiendes al instante por qué"
-            ),
-            "fr": (
-                "Et quand on relie cette dernière pièce, tout ramène à la question exacte"
-                if _eh_perg_b0
-                else "Et quand on relie cette dernière pièce, on comprend tout de suite pourquoi"
-            ),
-        }.get(
-            _l_base_s,
-            (
-                "E quando você junta essa última peça, tudo volta para a pergunta que ninguém respondeu"
-                if _eh_perg_b0
-                else "E quando você junta essa última peça, percebe na mesma hora por que"
-            ),
-        )
-        _txt_ult = str(blocos_limpos[-1].get("texto") or "").strip()
-        _txt_ult = re.sub(
-            r"\s*(?:Inscreva-se e ative o sininho[^.!?]*[.!?]?|Subscribe and turn on the bell[^.!?]*[.!?]?|"
-            r"Abonniere den Kanal und aktiviere die Glocke[^.!?]*[.!?]?|Suscríbete y activa la campana[^.!?]*[.!?]?|"
-            r"Abonnez-vous et activez la cloche[^.!?]*[.!?]?|At[ée] o pr[óo]ximo v[íi]deo[.!?]?|Obrigado por assistir[.!?]?)\s*$",
-            "",
-            _txt_ult,
-            flags=re.I,
-        ).strip()
-        if _RE_SUB_CTA_UNI.search(_txt_ult):
-            _ult_sem_cta = _limpar_clausula_inscricao(_txt_ult)
-            _txt_ult = _ult_sem_cta if _ult_sem_cta else _ponte_gramatical
-        if not _txt_ult:
-            _txt_ult = _ponte_gramatical
-        elif not re.search(
-            r"(?:por isso|por que|porque|começ|volta|leva|pergunta|percebe|why|back|begann|führt|warum)",
-            _txt_ult,
+        _re_loop_lixo = re.compile(
+            r"(quando voc[êe] junta essa|motivo real de esconderem|exatamente porque|connect that final piece|tudo volta para a pergunta)",
             re.I,
-        ):
-            if _txt_ult[-1] not in ".!?":
-                _txt_ult += "."
-            _txt_ult = f"{_txt_ult} {_ponte_gramatical}"
-        # Deixa a pontuação final aberta/suspensa (sem ponto final pesado) para emendar a cadência de voz com o Bloco 1
-        _txt_ult = _txt_ult.rstrip(".!;:?")
+        )
+        _palavras_b0 = {w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ0-9]+", str(blocos_limpos[0].get("texto") or "")) if len(w) >= 4}
+        while len(blocos_limpos) > 5:
+            _ult_txt_c = str(blocos_limpos[-1].get("texto") or "").strip()
+            _palavras_ult = {w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ0-9]+", _ult_txt_c) if len(w) >= 4}
+            _overlap = (len(_palavras_b0 & _palavras_ult) / float(max(1, len(_palavras_b0)))) if _palavras_b0 else 0.0
+            if _re_loop_lixo.search(_ult_txt_c) or _overlap >= 0.50:
+                blocos_limpos.pop()
+            else:
+                break
+        _txt_ult = str(blocos_limpos[-1].get("texto") or "").strip()
+        if _txt_ult and _txt_ult[-1] not in ".!?":
+            _txt_ult += "!"
         blocos_limpos[-1]["texto"] = _txt_ult
-
-        # 2. Garante EXATAMENTE 1 chamada estratégica de inscrição em todo o Short (no penúltimo bloco -2)
-        _normalizar_cta_inscricao_unico(blocos_limpos, "texto", len(blocos_limpos) - 2, _cta_penultimo_fala)
-
-        # Garante que o visual e o rótulo do último bloco espelhem o Bloco 1 para match-cut invisível
-        if blocos_limpos[0].get("busca_visual"):
-            blocos_limpos[-1]["busca_visual"] = blocos_limpos[0]["busca_visual"]
-        if blocos_limpos[0].get("titulo_card"):
-            blocos_limpos[-1]["titulo_card"] = blocos_limpos[0]["titulo_card"]
+        # Garante EXATAMENTE 1 chamada limpa de inscrição no último bloco (encerramento em ~33s)
+        _normalizar_cta_inscricao_unico(blocos_limpos, "texto", len(blocos_limpos) - 1, _cta_final_fala)
 
     tit_seo, desc_seo, tags_seo = _montar_seo_final(
         str(dados.get("titulo") or termo),
@@ -705,7 +725,7 @@ def gerar_roteiro_longo(
 
     # Fidelidade 100% a roteiro manual do usuário
     if text_file and Path(text_file).exists():
-        raw_user = Path(text_file).read_text(encoding="utf-8", errors="replace").strip()
+        raw_user = Path(text_file).read_text(encoding="utf-8-sig", errors="replace").lstrip("\ufeff").strip()
         if raw_user:
             falas = _dividir_texto_manual(raw_user, max_palavras=32)
             sentences = [
@@ -777,7 +797,7 @@ Regras diretas:
    - Ato 2 (origem, bastidores e desenvolvimento — aplique reforço subliminar de dopamina em razão variável: a cada 20-30s plante uma semente de curiosidade do próximo mistério ANTES de fechar a resposta atual, seguida imediatamente por um fato concreto/número/prova visualizável sem repetir ideias; inclua 1 micro-pergunta rápida de retenção + convite de inscrição INDIRETO APENAS 1 ÚNICA VEZ em todo o vídeo logo após a primeira grande revelação — NUNCA repita pedidos de inscrição nos atos seguintes nem no desfecho —, fechando com open loop de tensão para o Ato 3)
    - Ato 3 (viradas, dados concretos, impactos reais — use aversão à perda, contraste antes/depois e lance uma pergunta polarizadora de debate para induzir o público a comentar sua escolha nos comentários enquanto assiste, fechando com gancho irreversível para a revelação final no Ato 4)
    - Ato 4 (revelação final respondendo ao gancho dos primeiros 5s + pergunta direta de debate para os comentários + ponte circular de loop contínuo que reconecta o raciocínio diretamente à abertura do vídeo e ao próximo episódio da série em {idioma_nome}, PROIBIDO usar despedidas como 'obrigado por assistir' ou 'até a próxima', fazendo o final parecer uma ligação viva com o começo)
-2. Para cada cena, forneça "visual_query" com 2 a 5 palavras em inglês bem específicas SEMPRE incluindo o nome principal/marca/entidade do tema (ex.: "GTA 6 gameplay", "Grand Theft Auto VI" — NUNCA use buscas genéricas sem o assunto principal).
+2. Para cada cena, forneça "visual_query" com 3 a 6 palavras em inglês hiper-específicas SEMPRE desambiguando o sujeito real e evitando homônimos de cultura pop/filmes/carros (ex.: "CIA Stargate Project declassified document" — NUNCA "Stargate SG-1"; "Nikola Tesla 1943 laboratory archive" — NUNCA "Tesla Model 3"; "Black Knight satellite NASA orbit" — NUNCA "Batman"; "CIA MKUltra declassified memo" — NUNCA "Mortal Kombat").
 3. Sem emojis, sem URLs, sem marcações de cena no texto falado. Escreva datas e números em algarismos normais no padrão de {idioma_nome}. Use linguagem direta e humana de conversa de café: qualquer pessoa leiga precisa entender de primeira com exemplos concretos do dia a dia (troque palavras abstratas ou jargões técnicos por termos simples e explique qualquer termo difícil na hora), mantendo conteúdo sólido para quem já domina o tema. PROIBIDO misturar estrangeirismos em inglês no meio de outro idioma. Escreva com ritmo de fala humana (frases curtas e pontuação respirável, sem períodos longos e cansativos).
 
 Retorne EXATAMENTE este JSON:
@@ -802,6 +822,11 @@ Retorne EXATAMENTE este JSON:
         prompt += _dir_ps_lg("longo")
     except Exception:
         pass
+    try:
+        from robots import aprendizado_continuo as _AP_ROT_LG
+        prompt += _AP_ROT_LG.obter_diretivas_aprendizado(canal_id=_obter_canal_ativo_cfg().get("id", ""), formato="longo")
+    except Exception:
+        pass
 
     dados = None
     for _tent_l in range(1, 4):
@@ -814,27 +839,21 @@ Retorne EXATAMENTE este JSON:
             )
             if isinstance(dados, dict) and dados.get("sentences"):
                 break
-        except Exception as _err_lg:
+        except Exception:
             if _tent_l == 3:
-                # Fallback estruturado de emergência garantindo continuidade do canal
+                # Fallback estruturado dinâmico usando o tema real para garantir continuidade do canal
+                _t_fb = termo.strip() or "Mistério Investigativo"
                 dados = {
-                    "title": f"Agentes Autônomos de IA em 2026: O Que Já Funciona e O Que É Hype",
-                    "description": f"Análise aprofundada sobre a revolução dos agentes autônomos de IA em 2026. Descubra o que já está funcionando no mercado real e o que ainda é promessa exagerada.\n\n#InteligenciaArtificial #AgentesIA #Tecnologia #Inovacao",
-                    "tags": ["agentes de ia", "inteligencia artificial 2026", "agentes autonomos", "ia no brasil", "automacao com ia", "futuro da tecnologia", "modelos locais", "chatgpt"],
-                    "headlineThumb": "AGENTES IA: O QUE FUNCIONA",
+                    "title": f"{_t_fb}: Os Documentos e Detalhes Que Quase Ninguém Viu",
+                    "description": f"Análise completa e investigativa sobre {_t_fb}. Descubra os bastidores, provas e detalhes ocultos revelados na história.\n\n#Misterios #Investigacao #FatosReais",
+                    "tags": [_t_fb.lower(), f"{_t_fb.lower()} historia", "misterios reais", "arquivos secretos", "fatos ocultos", "curiosidades"],
+                    "headlineThumb": f"{_t_fb.upper()[:18]} OCULTO",
                     "sentences": [
-                        {"text": "Se você acompanha tecnologia, certamente já ouviu que 2026 seria o ano dos agentes autônomos de inteligência artificial. Mas quanto disso é realidade prática e quanto é apenas marketing exagerado das grandes empresas?", "visual_query": "AI artificial intelligence future tech", "chapter": "Ato 1: A Promessa dos Agentes"},
-                        {"text": "Diferente de um modelo de linguagem tradicional que apenas responde perguntas em um chat, um agente autônomo foi projetado para executar ações sequenciais no mundo real, conectando bancos de dados, navegadores e APIs corporativas.", "visual_query": "AI automation data computer code", "chapter": ""},
-                        {"text": "Na teoria, isso significa que um único comando seu poderia delegar a compra de uma passagem aérea, o preenchimento de planilhas fiscais ou o desenvolvimento de um software completo sem intervenção humana.", "visual_query": "automated software workflow enterprise", "chapter": ""},
-                        {"text": "Porém, quando colocamos esses agentes para operar no mercado brasileiro em ambientes de produção com dados desorganizados, as falhas de raciocínio em múltiplos passos ainda geram custos imprevisíveis.", "visual_query": "cloud computing server dashboard technology", "chapter": "Ato 2: Onde a Realidade Encontra o Hype"},
-                        {"text": "O que realmente funciona hoje com alta confiabilidade são os fluxos híbridos e supervisionados, onde a IA orquestra tarefas repetitivas, mas a aprovação crítica permanece nas mãos de um especialista humano.", "visual_query": "cybersecurity AI workflow developer", "chapter": ""},
-                        {"text": "Empresas que tentaram substituir equipes inteiras por agentes 100% autônomos enfrentaram alucinações de modelos e problemas de segurança que custaram caro aos seus orçamentos de computação em nuvem.", "visual_query": "cloud infrastructure data center network", "chapter": ""},
-                        {"text": "Por outro lado, modelos open-source locais rodando diretamente no hardware da empresa revolucionaram setores que exigem privacidade total de dados e conformidade com a LGPD.", "visual_query": "GPU cluster hardware machine learning", "chapter": "Ato 3: O Impacto Real no Mercado"},
-                        {"text": "A verdadeira vantagem competitiva em 2026 não é delegar cegamente para a máquina, mas dominar a engenharia de contexto e a arquitetura de ferramentas que alimentam esses agentes.", "visual_query": "neural network deep learning technology", "chapter": ""},
-                        {"text": "Profissionais e desenvolvedores que aprenderam a integrar agentes em pipelines estruturados estão entregando resultados dez vezes mais rápidos do que aqueles que apenas usam chatbots comuns.", "visual_query": "developer coding dual monitor future tech", "chapter": ""},
-                        {"text": "Nos próximos anos, a barreira entre software tradicional e agentes inteligentes vai desaparecer completamente, transformando todo sistema operacional em um ecossistema cooperativo.", "visual_query": "digital futuristic holographic interface", "chapter": "Ato 4: O Próximo Salto"},
-                        {"text": "Mas me diz nos comentários: você já confia em agentes de IA para tomar decisões financeiras ou de trabalho na sua rotina, ou ainda prefere controle total manual? Inscreva-se no canal para acompanhar os próximos dossiês de IA.", "visual_query": "AI technology innovation future vision", "chapter": ""}
-                    ]
+                        {"text": f"Quase ninguém percebeu o detalhe central por trás de {_t_fb}, mas os registros oficiais mostram uma história bem diferente do que foi divulgado.", "visual_query": f"{_t_fb} archive document mystery", "chapter": f"Ato 1: O Caso {_t_fb[:28]}"},
+                        {"text": f"Quando pesquisadores analisaram os arquivos relacionados a {_t_fb}, surgiu uma sequência de pistas que mudou completamente a interpretação inicial do público.", "visual_query": f"{_t_fb} historical file research", "chapter": "Ato 2: Os Registros Ocultos"},
+                        {"text": f"Nos bastidores desse episódio envolvendo {_t_fb}, decisões estratégicas e números expressivos permaneceram fora dos holofotes por anos antes de virem à tona.", "visual_query": f"{_t_fb} declassified evidence folder", "chapter": "Ato 3: A Virada dos Fatos"},
+                        {"text": f"Agora que você conhece os detalhes reais de {_t_fb}, me conta nos comentários qual ponto chamou mais a sua atenção e inscreva-se para o próximo dossiê.", "visual_query": f"{_t_fb} investigation reveal conclusion", "chapter": "Ato 4: O Que Ficou Escondido"},
+                    ],
                 }
                 break
 
@@ -885,11 +904,13 @@ Retorne EXATAMENTE este JSON:
     # Se o roteiro longo ficar abaixo do piso mínimo (~8 min ou meta curta), faz 1 chamada de aprofundamento ao Free Claude
     total_pal_l = sum(len(s["text"].split()) for s in sentences)
     _piso_pal_l = min(1250, int(float(max_minutos) * 115)) if _modo_curto else 1250
-    if total_pal_l < _piso_pal_l and len(sentences) >= 6:
-        faltam_cenas = max(6, min(14, int((1650 - total_pal_l) / 55)))
+    if total_pal_l < _piso_pal_l and len(sentences) >= 6 and (not _modo_curto or len(sentences) < cenas_n + 2):
+        _alvo_pal_ext = int(float(max_minutos) * 140) if _modo_curto else 1650
+        _teto_faltam = max(2, min(14, (cenas_n + 2) - len(sentences))) if _modo_curto else 14
+        faltam_cenas = max(2, min(_teto_faltam, int(max(110, _alvo_pal_ext - total_pal_l) / 55)))
         resumo_ja = "; ".join(s["text"][:70] for s in sentences[:10])
         prompt_ext = f"""Continue aprofundando este vídeo sobre "{termo}" EXCLUSIVAMENTE em {idioma_nome} para o público de {perfil_pais}.
-O roteiro atual tem {total_pal_l} palavras e precisa de mais {faltam_cenas} cenas inéditas (45 a 60 palavras cada) com casos reais, bastidores, números simples e impactos práticos para atingir ~10 a 12 minutos (entre 8 e 14 min) SEM repetir o que já foi dito ({resumo_ja[:500]}).
+O roteiro atual tem {total_pal_l} palavras e precisa de mais {faltam_cenas} cenas inéditas (45 a 60 palavras cada) com casos reais, bastidores, números simples e impactos práticos {_meta_cenas_prompt} SEM repetir o que já foi dito ({resumo_ja[:500]}).
 Retorne APENAS um JSON com a chave "sentences":
 {{"sentences": [{{"text": "...", "visual_query": "english query", "chapter": ""}}]}}"""
         try:
