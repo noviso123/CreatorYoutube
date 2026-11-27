@@ -408,7 +408,9 @@ def buscar_imagens_ddgs(
     for idx_q, q in enumerate(consultas or []):
         cq = _desambiguar_consulta(q, ancora_base)
         if len(cq) >= 3:
-            consultas_indexadas.append((idx_q, cq))
+            # Adiciona operadores negativos no DuckDuckGo para bloquear screenshots de texto, PDFs, slides e fundo branco
+            cq_limpa = f"{cq} -diagram -chart -infographic -screenshot -text -pdf -slide -whiteboard"
+            consultas_indexadas.append((idx_q, cq_limpa))
 
     if not consultas_indexadas:
         return []
@@ -426,7 +428,7 @@ def buscar_imagens_ddgs(
                 itens = cache_q[q_low]
             else:
                 try:
-                    itens = list(ddgs.images(q, max_results=por_consulta + 3, safesearch="strict"))
+                    itens = list(ddgs.images(q, max_results=por_consulta + 5, safesearch="strict", type_image="photo"))
                 except Exception:
                     itens = []
                 cache_q[q_low] = itens
