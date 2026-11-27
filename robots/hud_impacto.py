@@ -565,7 +565,7 @@ def planejar_momentos_hud_gta(
     like_cands = [
         x for x in cands
         if (not x["ocultar"]) and x["idx"] > 0
-        and (_RE_LIKE_GATILHO.search(x["txt"]) or x["humor_hit"] or x["din"] is not None)
+        and (_RE_LIKE_GATILHO.search(x["txt"]) or x["humor_hit"] or x["din"] is not None or "like" in x["txt"].lower())
     ]
     if not like_cands and conq_selecionadas:
         like_cands = [conq_selecionadas[0]]

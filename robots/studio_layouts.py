@@ -2160,51 +2160,77 @@ def render_hybrid_shorts_frame(
         d.ellipse((98, 321, 110, 333), fill=_dot_h2)
         d.text((122, 317), _tag_h2[:24], font=_get_font(font_fn, 15, True), fill=(248, 250, 252, 255))
 
-        # Bento Inferior: Esquerda (Personagem ajustado dentro do card) + Centro-Direita (Síntese completa fora dos botões Shorts)
+        # Bento Inferior: Esquerda (Apresentador Oficial) + Direita (Dossiê / Pontos-Chave com Tipografia Executiva)
         _dy_b2 = 44
         if show_presenter:
             dy_p = _dy_b2
-            card_av = (42, 1126 + dy_p, 488, 1672 + dy_p)
-            _AVATAR_STAR_ANCHOR["9x16"] = (265, 1084 + dy_p, 20, 52)
-            d.rounded_rectangle(card_av, radius=28, fill=card_fill + (240,), outline=card_border + (175,), width=2)
-            inner_av = (60, 1144 + dy_p, 470, 1492 + dy_p)
-            d.rounded_rectangle(inner_av, radius=20, fill=card_inner + (255,))
+            card_av = (42, 1126 + dy_p, 478, 1672 + dy_p)
+            _AVATAR_STAR_ANCHOR["9x16"] = (260, 1084 + dy_p, 20, 52)
+            d.rounded_rectangle(card_av, radius=24, fill=card_fill + (245,), outline=cyan + (140,), width=2)
+            inner_av = (58, 1142 + dy_p, 462, 1496 + dy_p)
+            d.rounded_rectangle(inner_av, radius=18, fill=card_inner + (255,))
             if avatar_talking is not None:
                 encaixar_personagem_no_card(
-                    canvas, avatar_talking, inner_av, radius=20, glow_rgb=accent,
-                    top_headroom_px=12, bottom_fade_px=18, allow_top_popout_px=6,
+                    canvas, avatar_talking, inner_av, radius=18, glow_rgb=accent,
+                    top_headroom_px=10, bottom_fade_px=18, allow_top_popout_px=6,
                 )
                 d = ImageDraw.Draw(canvas, "RGBA")
-            d.rounded_rectangle(card_av, radius=28, outline=card_border + (175,), width=2)
-            _draw_centered_xy(d, (60, 1510 + dy_p, 470, 1554 + dy_p), presenter_name.upper()[:20], _get_font(font_fn, 22, True, black=True), (255, 255, 255, 255))
-            _draw_centered_xy(d, (60, 1552 + dy_p, 470, 1584 + dy_p), _truncar_palavras(presenter_sub, 24), _get_font(font_fn, 15, True), cyan + (255,))
-            for bi in range(8):
-                mod = 0.4 + 0.6 * abs(math.sin(t_sec * 11.5 + bi * 0.8))
-                bh = int(5 + 18 * max(0.2, v_energy) * mod)
-                bx = 166 + bi * 22
-                d.rounded_rectangle((bx, 1624 + dy_p - bh, bx + 8, 1624 + dy_p + bh), radius=4, fill=accent + (245,) if bi in (2, 4) else cyan + (230,))
+            d.rounded_rectangle(card_av, radius=24, outline=card_border + (180,), width=2)
+            _draw_centered_xy(d, (58, 1512 + dy_p, 462, 1548 + dy_p), presenter_name.upper()[:22], _get_font(font_fn, 20, True, black=True), (255, 255, 255, 255))
+            _draw_centered_xy(d, (58, 1550 + dy_p, 462, 1578 + dy_p), _truncar_palavras(presenter_sub, 24), _get_font(font_fn, 13, True), cyan + (255,))
+            # Equalizador de áudio estilizado e sutil
+            for bi in range(9):
+                mod = 0.35 + 0.65 * abs(math.sin(t_sec * 10.0 + bi * 0.7))
+                bh = int(4 + 14 * max(0.2, v_energy) * mod)
+                bx = 172 + bi * 18
+                d.rounded_rectangle((bx, 1618 + dy_p - bh, bx + 6, 1618 + dy_p + bh), radius=3, fill=accent + (255,) if bi in (2, 5) else cyan + (230,))
 
-        # Card Pontos-Chave (x=508..914 para manter coluna de ícones x>915 100% livre, sem cortar palavras ao meio!)
+        # Card Pontos-Chave / Dossiê (x=500..914)
         if not show_presenter:
-            d.rounded_rectangle((72, 1126 + _dy_b2, 294, 1672 + _dy_b2), radius=28, fill=card_fill + (240,), outline=card_border + (185,), width=3)
+            d.rounded_rectangle((72, 1126 + _dy_b2, 294, 1672 + _dy_b2), radius=24, fill=card_fill + (245,), outline=card_border + (185,), width=2)
             _desenhar_grafo_constelacao_sistemica(d, 183, 1399 + _dy_b2, 86, 224, t_sec, v_energy, accent=accent, cyan=cyan)
-        bx_k1 = 508 if show_presenter else 312
-        bx_k2 = 914 if show_presenter else 914
-        d.rounded_rectangle((bx_k1, 1126 + _dy_b2, bx_k2, 1672 + _dy_b2), radius=28, fill=card_fill + (240,), outline=card_border + (185,), width=3)
-        d.text((bx_k1 + 28, 1152 + _dy_b2), _T("hud_pontos_chave", l_code)[:20], font=_get_font(font_fn, 16, True), fill=cyan + (255,))
+        
+        bx_k1 = 498 if show_presenter else 312
+        bx_k2 = 918 if show_presenter else 918
+        # Container principal com gradiente de borda suave
+        d.rounded_rectangle((bx_k1, 1126 + _dy_b2, bx_k2, 1672 + _dy_b2), radius=24, fill=card_fill + (248,), outline=cyan + (150,), width=2)
+        
+        # Header do Card: Tag "PONTOS-CHAVE" com badge estilo terminal
+        _tag_pt = _T("hud_pontos_chave", l_code)[:18].upper()
+        _f_tag = _get_font(font_fn, 13, True)
+        _w_tag = d.textbbox((0, 0), _tag_pt, font=_f_tag)[2] - d.textbbox((0, 0), _tag_pt, font=_f_tag)[0]
+        d.rounded_rectangle((bx_k1 + 24, 1146 + _dy_b2, bx_k1 + 38 + _w_tag, 1176 + _dy_b2), radius=6, fill=cyan + (35,), outline=cyan + (110,), width=1)
+        d.text((bx_k1 + 31, 1152 + _dy_b2), _tag_pt, font=_f_tag, fill=cyan + (255,))
+        
+        # Valor de Destaque / Cifra Heroica com glow elegante
         _fb_hm = {"pt": "FOCO", "en": "FOCUS", "de": "FOKUS", "es": "ENFOQUE", "fr": "FOCUS"}.get(l_code, "FOCUS")
-        _hm_h2 = str(hero_metric or _fb_hm).strip()
-        _f_hm2 = _fit_text_font(d, _hm_h2, max(200, bx_k2 - bx_k1 - 56), font_fn, 48, min_sz=22, bold=True, black=True)
-        d.text((bx_k1 + 28, 1184 + _dy_b2), _hm_h2, font=_f_hm2, fill=accent + (255,))
-        _ms_h2 = str(metric_sub or "").strip()
-        _f_ms2 = _fit_text_font(d, _ms_h2, max(200, bx_k2 - bx_k1 - 56), font_fn, 17, min_sz=12, bold=False)
-        d.text((bx_k1 + 28, 1250 + _dy_b2), _ms_h2, font=_f_ms2, fill=(186, 204, 230, 240))
-        d.line([(bx_k1 + 28, 1296 + _dy_b2), (bx_k2 - 28, 1296 + _dy_b2)], fill=card_border + (75,), width=1)
-        d.rounded_rectangle((bx_k1 + 22, 1318 + _dy_b2, bx_k2 - 22, 1644 + _dy_b2), radius=18, fill=card_inner + (225,), outline=card_border + (125,), width=2)
-        d.rounded_rectangle((bx_k1 + 36, 1340 + _dy_b2, bx_k1 + 42, 1622 + _dy_b2), radius=3, fill=accent + (255,))
+        _hm_h2 = str(hero_metric or _fb_hm).strip().upper()
+        _f_hm2 = _fit_text_font(d, _hm_h2, max(200, bx_k2 - bx_k1 - 48), font_fn, 44, min_sz=22, bold=True, black=True)
+        d.text((bx_k1 + 24, 1188 + _dy_b2), _hm_h2, font=_f_hm2, fill=(255, 204, 0, 255))
+        
+        # Subtítulo da Métrica
+        _ms_h2 = str(metric_sub or "FATO CONFIRMADO").strip().upper()
+        _f_ms2 = _fit_text_font(d, _ms_h2, max(200, bx_k2 - bx_k1 - 48), font_fn, 13, min_sz=11, bold=True)
+        d.text((bx_k1 + 24, 1248 + _dy_b2), _ms_h2, font=_f_ms2, fill=(160, 185, 220, 240))
+        
+        # Divisor sutil de dados
+        d.line([(bx_k1 + 24, 1276 + _dy_b2), (bx_k2 - 24, 1276 + _dy_b2)], fill=card_border + (90,), width=1)
+        
+        # Caixa de texto interna (estilo dossiê confidencial moderno com barra de destaque)
+        inner_box = (bx_k1 + 18, 1292 + _dy_b2, bx_k2 - 18, 1648 + _dy_b2)
+        d.rounded_rectangle(inner_box, radius=16, fill=card_inner + (240,), outline=card_border + (120,), width=1)
+        d.rounded_rectangle((bx_k1 + 28, 1312 + _dy_b2, bx_k1 + 33, 1628 + _dy_b2), radius=3, fill=(255, 180, 0, 255))
+        
+        # Formatação gramatical e quebra de linhas inteligente com espaçamento respirável
         _full_sh_txt = " ".join(str(t_b).strip() for _, t_b, _ in (bullets or []) if str(t_b).strip()) or headline
-        _f_sh_ctx = _get_font(font_fn, 22, True)
-        _max_sh_w = max(180, (bx_k2 - bx_k1) - 78)
+        # Corrige siglas como CIA para maiúsculas e capitaliza início de frase
+        _full_sh_txt = re.sub(r"\bcia\b", "CIA", _full_sh_txt, flags=re.I)
+        _full_sh_txt = re.sub(r"\br\$\s*", "R$ ", _full_sh_txt, flags=re.I)
+        if _full_sh_txt:
+            _full_sh_txt = _full_sh_txt[0].upper() + _full_sh_txt[1:]
+            
+        _f_sh_ctx = _get_font(font_fn, 23, True)
+        _max_sh_w = max(180, (bx_k2 - bx_k1) - 76)
         _sh_lines: list[str] = []
         _cur_sh = ""
         for _w_sh in _full_sh_txt.split():
@@ -2218,9 +2244,14 @@ def render_hybrid_shorts_frame(
         if _cur_sh:
             _sh_lines.append(_cur_sh)
         _sh_lines = _sh_lines[:6]
-        _sy_start = 1340 + _dy_b2 + max(0, (280 - len(_sh_lines) * 38) // 2)
+        
+        # Centralização vertical dinâmica dentro da caixa de texto
+        _line_h = 42
+        _sy_start = 1308 + _dy_b2 + max(0, (320 - len(_sh_lines) * _line_h) // 2)
         for _li_s, _ln_s in enumerate(_sh_lines):
-            d.text((bx_k1 + 56, _sy_start + _li_s * 38), _ln_s, font=_f_sh_ctx, fill=(244, 248, 255, 255))
+            # Se a linha for o CTA de comentário, destaca em amarelo ouro
+            _cor_ln = (255, 215, 0, 255) if re.search(r"\b(comenta|acertei|confessa|duvido)\b", _ln_s, re.I) else (245, 250, 255, 255)
+            d.text((bx_k1 + 46, _sy_start + _li_s * _line_h), _ln_s, font=_f_sh_ctx, fill=_cor_ln)
 
     elif mode == "h3_broadcast":
         _compose_viewport_card(

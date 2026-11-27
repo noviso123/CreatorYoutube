@@ -3425,10 +3425,10 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
                 _txt_hp, re.I,
             ))
             _eh_rev_hp = bool(_tem_rev_pl and _bi_hp == 2 and len(blocos) >= 5)
+            # No Bloco 3 (revelação / transição para Bloco 4), permitimos o HUD se houver estrelas militares ou dinheiro
             _oc_hp = bool(
                 (_bi_hp == 0 and _tem_en_pl)
                 or _eh_cont_hp
-                or _eh_rev_hp
                 or (_bi_hp == len(blocos) - 1)
             )
             _wt_hp = [

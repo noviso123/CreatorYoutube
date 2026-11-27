@@ -9,7 +9,7 @@ Arquitetura dinâmica de testes de alta cognição e percepção militar:
      Radar Tático Satelital, Grade Relógios Sincronizados, Câmeras CCTV Anomalia,
      Código Cripto Espelho, Cadeados Monocromáticos, Bunker 4 Portas, Ilusões).
   2. Anti-Repetição Estrita: NUNCA repete a posição (linha, coluna ou quadrante)
-     nem o arquétipo utilizado nos últimos vídeos (integrado a aprendizado_continuo).
+     nem o arquétipo utilizado nos últimos vídeos (rotação dinâmica permanente).
   3. Dificuldade Progressiva (normal -> dificil -> extremo -> impossivel) com grades
      até 10x9, micro-ruído tático, telemetria detalhada e alvos quase imperceptíveis.
   4. 100% Full HD Vertical (1080x1920) nítido, frame 0 garantido e revelação exata.
@@ -763,21 +763,14 @@ def preparar_enigma_para_tema(
     p_rev = p_saida / "enigma_revelacao_tema.png"
 
     cid = (canal_id or os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro").strip()
-    ctx_aprend = {}
-    try:
-        from robots import aprendizado_continuo as _AP_CONT
-        ctx_aprend = _AP_CONT.obter_contexto_enigma(cid)
-    except Exception:
-        pass
-
-    tipos_recentes = ctx_aprend.get("tipos_recentes") or []
-    pos_bloqueadas = ctx_aprend.get("posicoes_recentes") or []
-    dif_sugerida = ctx_aprend.get("dificuldade_sugerida") or "normal"
+    tipos_recentes: list[str] = []
+    pos_bloqueadas: list[str] = []
+    dif_sugerida = "extremo"
 
     env_dif = os.environ.get("VIDEO_MAKER_ENIGMA_DIFICULDADE", "").strip().lower()
     dif_ativa = dificuldade_forcada or env_dif or dif_sugerida
     if dif_ativa not in ("normal", "dificil", "extremo", "impossivel"):
-        dif_ativa = dif_sugerida
+        dif_ativa = "extremo"
 
     env_tipo = os.environ.get("VIDEO_MAKER_ENIGMA_TIPO", "").strip().lower()
     tipo_ativo = tipo_forcado or env_tipo or "auto"
@@ -903,12 +896,5 @@ def preparar_enigma_para_tema(
         "enigma_dificuldade": dif_ativa,
         "badge_txt": badge_txt_usado,
     }
-
-    if registrar_aprendizado:
-        try:
-            from robots import aprendizado_continuo as _AP_REG
-            _AP_REG.registrar_uso_enigma(cid, termo, res_info)
-        except Exception:
-            pass
 
     return res_info

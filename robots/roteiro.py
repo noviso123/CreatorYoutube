@@ -482,11 +482,6 @@ Retorne EXATAMENTE este JSON:
         prompt += _dir_ps_sh("short")
     except Exception:
         pass
-    try:
-        from robots import aprendizado_continuo as _AP_ROT_SH
-        prompt += _AP_ROT_SH.obter_diretivas_aprendizado(canal_id=_obter_canal_ativo_cfg().get("id", ""), formato="short")
-    except Exception:
-        pass
 
     def _extrair_blocos_short(cand_raw):
         """Extrai (dados_dict, blocos_limpos) tolerando aliases PT/EN/DE, caixa e wrappers."""
@@ -577,12 +572,16 @@ Retorne EXATAMENTE este JSON:
                     )
         return cand_obj, limpos
 
-    # Suporte ao Motor Autônomo 100% Local (VIDEO_MAKER_OFFLINE=1 ou --offline)
-    if os.environ.get("VIDEO_MAKER_OFFLINE", "0") == "1":
+    dados = None
+    blocos_limpos = []
+
+    # Suporte ao Motor Autônomo 100% Local (VIDEO_MAKER_OFFLINE=1 ou default quando consolidado)
+    if os.environ.get("VIDEO_MAKER_OFFLINE", "1") == "1":
         try:
             from robots import motor_autonomo_roteiro as _MAR
-            print("> [roteiro] Executando pelo MOTOR AUTÔNOMO 100% LOCAL (Zero API)...", flush=True)
-            res_aut = _MAR.gerar_roteiro_short_autonomo(termo, canal_id=cid_log or "jhonatan-satiro", lang=lang_cod)
+            cid_canal = str(os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro").strip()
+            print(f"> [roteiro] Executando pelo MOTOR AUTÔNOMO 100% LOCAL (Canal: {cid_canal})...", flush=True)
+            res_aut = _MAR.gerar_roteiro_short_autonomo(termo, canal_id=cid_canal, lang=lang_cod)
             dados = res_aut
             blocos_limpos = [
                 {
@@ -594,9 +593,6 @@ Retorne EXATAMENTE este JSON:
             ]
         except Exception as _e_aut:
             print(f"> [roteiro] Aviso: falha no gerador autônomo local ({_e_aut}); tentando API...", flush=True)
-
-    dados = dados or None
-    blocos_limpos = blocos_limpos or []
     for _tent_s in range(1, 4):
         if dados is not None and blocos_limpos:
             break
@@ -820,11 +816,6 @@ Retorne EXATAMENTE este JSON:
         except ImportError:
             from psicologia_avancada import construir_diretiva_psicologia_roteiro as _dir_ps_lg  # type: ignore
         prompt += _dir_ps_lg("longo")
-    except Exception:
-        pass
-    try:
-        from robots import aprendizado_continuo as _AP_ROT_LG
-        prompt += _AP_ROT_LG.obter_diretivas_aprendizado(canal_id=_obter_canal_ativo_cfg().get("id", ""), formato="longo")
     except Exception:
         pass
 

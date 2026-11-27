@@ -659,14 +659,12 @@ class CreatorApp(tk.Tk):
         self.tab_massa = tk.Frame(self.nb, bg=BG)
         self.tab_canais = tk.Frame(self.nb, bg=BG)
         self.tab_videos = tk.Frame(self.nb, bg=BG)
-        self.tab_aprendizado = tk.Frame(self.nb, bg=BG)
         self.tab_hist = tk.Frame(self.nb, bg=BG)
 
         self.nb.add(self.tab_prod, text="  🎬 Produção & Radar  ")
         self.nb.add(self.tab_massa, text="  🚀 Programação em Massa  ")
         self.nb.add(self.tab_canais, text="  📺 Canais, YouTube & SEO  ")
         self.nb.add(self.tab_videos, text="  📂 Vídeos Prontos & Limpeza  ")
-        self.nb.add(self.tab_aprendizado, text="  🧠 Qualidade V7 & Aprendizado  ")
         self.nb.add(self.tab_hist, text="  📊 Histórico & Sistema  ")
         self.tab_novela = tk.Frame(self.nb, bg=BG)
         self.nb.add(self.tab_novela, text="  🎭 Estúdio Novela 2D  ")
@@ -677,7 +675,7 @@ class CreatorApp(tk.Tk):
         self._montar_aba_programacao_massa()
         self._montar_aba_canais()
         self._montar_aba_videos()
-        self._montar_aba_aprendizado()
+        # Aprendizado temporário concluído e removido com sucesso
         self._montar_aba_historico()
         self.nb.bind("<<NotebookTabChanged>>", lambda _e: self.after(15, self._ao_redimensionar_janela), add="+")
 
@@ -1367,162 +1365,13 @@ class CreatorApp(tk.Tk):
     # ==========================================================================
     # ABA 5: QUALIDADE V7 & APRENDIZADO CONTÍNUO
     # ==========================================================================
-    def _montar_aba_aprendizado(self) -> None:
-        self.aprend_canvas, aprend_inner = self._criar_container_rolavel(self.tab_aprendizado)
-        wrap = tk.Frame(aprend_inner, bg=BG)
-        wrap.pack(fill="both", expand=True, padx=4, pady=6)
-
-        # 4 KPI Cards
-        kpi_row = tk.Frame(wrap, bg=BG)
-        kpi_row.pack(fill="x", pady=(0, 8))
-        for i in range(4):
-            kpi_row.columnconfigure(i, weight=1)
-
-        self.lbl_aprend_kpis: dict[str, tk.Label] = {}
-        defs = [
-            ("nota_media", "🏆 NOTA MÉDIA V7", ACCENT),
-            ("hook_3s", "⚡ HOOK 3s MÉDIO", GREEN),
-            ("taxa_ouro", "👑 TAXA OURO (≥94)", AMBER),
-            ("nivel_enigma", "🧩 NÍVEL ENIGMA", PURPLE),
-        ]
-        for idx, (k, tit, cor_k) in enumerate(defs):
-            c = self._card(kpi_row)
-            c.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 5, 0 if idx == 3 else 5))
-            tk.Label(c, text=tit, bg=CARD, fg=MUTED, font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=14, pady=(10, 2))
-            val_lbl = tk.Label(c, text="--", bg=CARD, fg=cor_k, font=("Segoe UI", 14, "bold"))
-            val_lbl.pack(anchor="w", padx=14, pady=(0, 10))
-            self.lbl_aprend_kpis[k] = val_lbl
-
-        # Barra de Ações
-        bar_act = tk.Frame(wrap, bg=BG)
-        bar_act.pack(fill="x", pady=(0, 6))
-        self._btn(bar_act, "🔄 Atualizar Painel", self._atualizar_aba_aprendizado, cor=BLUE, padx=10).pack(side="left", padx=(0, 5))
-        self._btn(bar_act, "📥 Sincronizar Vídeos do Disco", self._sincronizar_aprendizado_disco, cor="#0E7490", padx=10).pack(side="left", padx=(0, 5))
-        self._btn(bar_act, "🧪 Gerar Preview de Enigma", self._gerar_preview_enigma_gui, cor=PURPLE, padx=10).pack(side="left", padx=(0, 5))
-        self._btn(bar_act, "🧹 Resetar Memória", self._resetar_memoria_aprendizado, cor="#991B1B", padx=10).pack(side="right")
-
-        # Tabela de Histórico de Avaliações
-        card_hist = self._card(wrap)
-        card_hist.pack(fill="both", expand=True, pady=(0, 8))
-        tk.Label(card_hist, text="HISTÓRICO RECENTE DE AVALIAÇÕES CIENTÍFICAS V7", bg=CARD, fg=ACCENT, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
-
-        cols_ap = ("data", "canal", "tema", "nota", "hook3s", "enigma", "status")
-        self.tree_aprendizado = ttk.Treeview(card_hist, columns=cols_ap, show="headings", height=6, selectmode="browse")
-        for col, tit, w in [
-            ("data", "Data/Hora", 130),
-            ("canal", "Canal", 140),
-            ("tema", "Tema do Vídeo", 340),
-            ("nota", "Nota", 85),
-            ("hook3s", "Hook 3s", 85),
-            ("enigma", "Enigma / Pos", 180),
-            ("status", "Status", 95),
-        ]:
-            self.tree_aprendizado.heading(col, text=tit)
-            self.tree_aprendizado.column(col, width=w)
-        sc_ap = ttk.Scrollbar(card_hist, orient="vertical", command=self.tree_aprendizado.yview)
-        self.tree_aprendizado.configure(yscrollcommand=sc_ap.set)
-        self.tree_aprendizado.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=(0, 8))
-        sc_ap.pack(side="right", fill="y", padx=(0, 8), pady=(0, 8))
-
-        # Painel Inferior: Diretivas Aprendidas + Anti-Repetição
-        low_row = tk.Frame(wrap, bg=BG)
-        low_row.pack(fill="both", expand=True)
-        low_row.columnconfigure(0, weight=1)
-        low_row.columnconfigure(1, weight=1)
-
-        c_esq = self._card(low_row)
-        c_esq.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
-        tk.Label(c_esq, text="DIRETIVAS APRENDIDAS & FORBID VISUAL", bg=CARD, fg=GREEN, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
-        self.txt_diretivas_aprend = tk.Text(c_esq, height=7, bg=INPUT_BG, fg=FG, font=("Consolas", 8), relief="flat")
-        self.txt_diretivas_aprend.pack(fill="both", expand=True, padx=10, pady=(0, 8))
-
-        c_dir = self._card(low_row)
-        c_dir.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
-        tk.Label(c_dir, text="HISTÓRICO ANTI-REPETIÇÃO DE ENIGMAS", bg=CARD, fg=AMBER, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
-        self.txt_enigmas_rec = tk.Text(c_dir, height=7, bg=INPUT_BG, fg=FG, font=("Consolas", 8), relief="flat")
-        self.txt_enigmas_rec.pack(fill="both", expand=True, padx=10, pady=(0, 8))
-
-    def _atualizar_aba_aprendizado(self) -> None:
-        try:
-            from robots import aprendizado_continuo as _AP_PAINEL
-            cid = str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
-            resumo = _AP_PAINEL.resumo_painel_aprendizado(cid)
-
-            if hasattr(self, "lbl_aprend_kpis"):
-                self.lbl_aprend_kpis["nota_media"].configure(text=f"{resumo.get('nota_media', 0.0):.1f}")
-                self.lbl_aprend_kpis["hook_3s"].configure(text=f"{resumo.get('hook_3s_medio', 0.0):.1f}/25")
-                self.lbl_aprend_kpis["taxa_ouro"].configure(text=f"{resumo.get('taxa_ouro_pct', 0.0):.1f}%")
-                self.lbl_aprend_kpis["nivel_enigma"].configure(text=str(resumo.get("nivel_enigma_atual", "normal")).upper())
-
-            if hasattr(self, "tree_aprendizado"):
-                for it in self.tree_aprendizado.get_children():
-                    self.tree_aprendizado.delete(it)
-                for h in resumo.get("historico_recente") or []:
-                    ts_curto = str(h.get("ts") or "")[:16].replace("T", " ")
-                    enigma_tag = f"{h.get('enigma_tipo') or '-'} ({h.get('enigma_pos') or '-'})"
-                    self.tree_aprendizado.insert(
-                        "",
-                        "end",
-                        values=(
-                            ts_curto,
-                            h.get("canal_id") or "-",
-                            h.get("tema") or "-",
-                            f"{float(h.get('nota_total') or 0.0):.1f}",
-                            f"{float(h.get('hook_3s') or 0.0):.1f}",
-                            enigma_tag,
-                            h.get("status") or "-",
-                        ),
-                    )
-
-            if hasattr(self, "txt_diretivas_aprend"):
-                self.txt_diretivas_aprend.delete("1.0", "end")
-                dir_txt = resumo.get("diretivas_ativas") or "(Nenhuma diretiva especial registrada ainda)"
-                fb_list = resumo.get("forbid_aprendidos") or []
-                self.txt_diretivas_aprend.insert("1.0", f"{dir_txt}\n\nBloqueios Visuais Ativos ({len(fb_list)}):\n{', '.join(fb_list) if fb_list else 'Nenhum'}")
-
-            if hasattr(self, "txt_enigmas_rec"):
-                self.txt_enigmas_rec.delete("1.0", "end")
-                e_list = resumo.get("enigmas_recentes") or []
-                linhas_e = [f"• [{x.get('tipo')}] Pos: {x.get('posicao')} | Dif: {x.get('dificuldade')} | {x.get('tema')[:32]}" for x in reversed(e_list)]
-                self.txt_enigmas_rec.insert("1.0", "\n".join(linhas_e) if linhas_e else "(Nenhum enigma registrado ainda)")
-        except Exception:
-            pass
-
-    def _sincronizar_aprendizado_disco(self) -> None:
-        def _th():
-            try:
-                from robots import aprendizado_continuo as _AP_SYNC
-                res = _AP_SYNC.sincronizar_avaliacoes_disco()
-                self.after(0, lambda: (self._atualizar_aba_aprendizado(), self._atualizar_lista_videos()))
-                if not self._test_mode:
-                    messagebox.showinfo("Sincronizado", f"Sincronização concluída!\n{res['importados']} avaliações importadas.")
-            except Exception as e:
-                if not self._test_mode:
-                    messagebox.showerror("Erro", f"Falha na sincronização: {e}")
-
-        threading.Thread(target=_th, daemon=True).start()
-
-    def _resetar_memoria_aprendizado(self) -> None:
-        if not self._test_mode:
-            if not messagebox.askyesno("Confirmar", "Deseja realmente reiniciar a memória de aprendizado contínuo?"):
-                return
-        try:
-            from robots import aprendizado_continuo as _AP_RST
-            _AP_RST.limpar_memoria()
-            self._atualizar_aba_aprendizado()
-            if not self._test_mode:
-                messagebox.showinfo("Sucesso", "Memória de aprendizado limpa com sucesso!")
-        except Exception as e:
-            if not self._test_mode:
-                messagebox.showerror("Erro", str(e))
-
     def _gerar_preview_enigma_gui(self) -> None:
         def _th():
             try:
                 from robots import gerador_enigma_visual as _GEV_PREV
                 prev_dir = CONTENT_DIR / "preview_enigma"
                 tipo = self.var_enigma_tipo.get() if hasattr(self, "var_enigma_tipo") else "auto"
-                dif = self.var_enigma_dif.get() if hasattr(self, "var_enigma_dif") else "normal"
+                dif = self.var_enigma_dif.get() if hasattr(self, "var_enigma_dif") else "extremo"
                 cid = str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
                 info = _GEV_PREV.preparar_enigma_para_tema(
                     "Teste de Percepção Visual Preview",
@@ -1530,7 +1379,6 @@ class CreatorApp(tk.Tk):
                     tipo_forcado=None if tipo == "auto" else tipo,
                     dificuldade_forcada=None if dif == "auto" else dif,
                     canal_id=cid,
-                    registrar_aprendizado=False,
                 )
                 if info and info.get("enigma_img"):
                     p_img = Path(info["enigma_img"])
