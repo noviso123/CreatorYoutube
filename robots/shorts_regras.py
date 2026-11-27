@@ -4456,7 +4456,7 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
             if (_HW_SH is not None and hasattr(_HW_SH, "args_h264_bt709_bsf"))
             else ["-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0"]
         )
-        return cmd + ["-c:v", "copy", *_bsf_yt_sh, *_aud_yt_sh, "-shortest", *_mp4_yt_sh, str(saida)]
+        return cmd + ["-c:v", "copy", *_bsf_yt_sh, *_aud_yt_sh, "-avoid_negative_ts", "make_zero", "-shortest", *_mp4_yt_sh, str(saida)]
 
     _fl_mux = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     r = subprocess.run(montar_cmd(True), capture_output=True, text=True, timeout=180, creationflags=_fl_mux)
