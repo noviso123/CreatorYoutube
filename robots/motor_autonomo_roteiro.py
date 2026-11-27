@@ -21,64 +21,64 @@ from pathlib import Path
 from typing import Any
 
 # ==============================================================================
-# 1. BANCO DE PADRÕES PSICOLÓGICOS E GATILHOS SUBLIMINARES (V7/V8)
+# 1. BANCO DE PADRÕES PSICOLÓGICOS E GATILHOS SUBLIMINARES (V9 - RETENÇÃO EXTREMA)
+# Calibrado com dados reais do YouTube Analytics:
+# - Gancho imediato em 0s com promessa "O erro que 99% ignoram" (maior largada de views)
+# - Duração ultra-direta entre 15s e 20s (92%+ de retenção média)
+# - CTA de comentário ANTECIPADO no momento exato do fim do timer (0:10 a 0:13)
+# - Comentário específico sobre o local do erro em vez de palavra solta
 # ==============================================================================
 
 _GANCHOS_ZERO_SHORT: list[dict[str, str]] = [
     {
-        "texto": "Ache o erro neste radar em cinco segundos.",
-        "pergunta_comentario": "Você notou o detalhe no topo ou na base?",
+        "texto": "O erro que noventa e nove por cento ignora nesta imagem.",
+        "titulo_molde": "O erro que 99% das pessoas ignoram 🤯 ({tema})",
+        "pergunta_comentario": "Você achou o erro no topo ou na base?",
         "opcao_a": "topo",
         "opcao_b": "base",
-        "cta_comentario": "Topo ou base? Comenta aí sem colar se você acertou de primeira!",
-        "tom": "urgencia_investigativa",
+        "cta_comentario": "Achou antes do tempo? Comenta exatamente onde estava o erro!",
+        "tom": "desafio_urgente",
     },
     {
-        "texto": "Apenas um por cento acha esta falha.",
-        "pergunta_comentario": "O erro estava na data ou no carimbo oficial?",
-        "opcao_a": "data",
-        "opcao_b": "carimbo",
-        "cta_comentario": "Data ou carimbo? Comenta e confessa aqui embaixo quem pausou a tela!",
+        "texto": "Apenas um por cento acha a falha oculta neste teste.",
+        "titulo_molde": "Apenas 1% Acha a Falha em 5 Segundos! 😱 ({tema})",
+        "pergunta_comentario": "O erro estava na esquerda ou na direita?",
+        "opcao_a": "esquerda",
+        "opcao_b": "direita",
+        "cta_comentario": "Viu em três segundos? Comenta aqui embaixo sem olhar as respostas!",
         "tom": "desafio_intelectual",
     },
     {
-        "texto": "Encontre o símbolo intruso antes do alarme.",
-        "pergunta_comentario": "O alvo falso estava no topo ou na base?",
+        "texto": "Encontre a anomalia secreta antes do alarme soar.",
+        "titulo_molde": "Teste de Atenção Extrema: Você Vê o Erro? 👁️ ({tema})",
+        "pergunta_comentario": "O detalhe proibido estava no topo ou na base?",
         "opcao_a": "topo",
         "opcao_b": "base",
-        "cta_comentario": "Topo ou base? Quem tiver olhos de águia comenta aí sem roubar!",
-        "tom": "tensao_militar",
+        "cta_comentario": "Quem achou sem pausar comenta agora onde está a anomalia!",
+        "tom": "tensao_investigativa",
     },
     {
-        "texto": "Descubra a anomalia oculta nesta gravação.",
-        "pergunta_comentario": "Você achou o código falso na esquerda ou na direita?",
-        "opcao_a": "esquerda",
-        "opcao_b": "direita",
-        "cta_comentario": "Esquerda ou direita? Comenta aí quem duvida acertar sem pausar!",
-        "tom": "misterio_cyber",
-    },
-    {
-        "texto": "Ache o elemento proibido em tempo recorde.",
-        "pergunta_comentario": "O objeto estranho era a chave ou o código?",
-        "opcao_a": "chave",
-        "opcao_b": "código",
-        "cta_comentario": "Chave ou código? Comenta aqui sem dar spoiler pros outros!",
-        "tom": "segredo_governo",
+        "texto": "Seu cérebro consegue ver o que foi alterado aqui?",
+        "titulo_molde": "O Detalhe Oculto que Quase Ninguém Vê ⚡ ({tema})",
+        "pergunta_comentario": "O código falso estava no centro ou no canto?",
+        "opcao_a": "centro",
+        "opcao_b": "canto",
+        "cta_comentario": "Comenta se você precisou pausar o vídeo para enxergar!",
+        "tom": "curiosidade_hipnotica",
     },
 ]
 
 _CONTAGENS_REGRESSIVAS: list[str] = [
-    "Olhe com atenção e já bate no like cinco quatro três dois um tempo esgotado.",
-    "Foque nos mínimos detalhes e deixa o like cinco quatro três dois um tempo esgotado.",
-    "Seus olhos conseguem ver? Deixa o like cinco quatro três dois um tempo esgotado.",
-    "Analise cada ponto e já dá o like cinco quatro três dois um tempo esgotado.",
+    "Foque nos detalhes e já bate no like cinco quatro três dois um tempo esgotado comente onde está o erro.",
+    "Olhe com atenção máxima cinco quatro três dois um tempo esgotado comente onde você viu.",
+    "Seus olhos conseguem achar? Deixa o like cinco quatro três dois um tempo esgotado comente o local.",
+    "Analise cada canto agora cinco quatro três dois um tempo esgotado confessa se você achou nos comentários.",
 ]
 
 _INSCRICOES_PERPETUAS: list[str] = [
-    "Deixa o like agora e se inscreve no canal para o arquivo secreto de amanhã.",
-    "Bate no like e se inscreve aqui no canal para o próximo mistério de amanhã.",
-    "Já deixa o seu like e se inscreve no canal para o teste confidencial de amanhã.",
-    "Deixa o like e se inscreve no canal para ver o caso ultra secreto de amanhã.",
+    "Deixa o like e se inscreve no canal para o enigma confidencial de amanhã.",
+    "Bate no like e se inscreve aqui no canal para o próximo desafio secreto de amanhã.",
+    "Já deixa o like e se inscreve no canal para não perder o teste de amanhã.",
 ]
 
 # ==============================================================================
@@ -177,7 +177,7 @@ def gerar_roteiro_short_autonomo(
     
     palavras_totais = sum(len(b["texto"].split()) for b in blocos)
     
-    # 4. Metadados SEO de Alta Conversão
+    # 4. Metadados SEO de Alta Conversão (Variando promessa nos moldes validados de 99% e 1%)
     tags_base = [
         "teste visual",
         "desafio mental",
@@ -189,10 +189,11 @@ def gerar_roteiro_short_autonomo(
         "viral",
     ]
     
-    titulo_otimizado = f"Apenas 1% Acha o Erro em 5s! ({tema_clean[:35]})"
+    molde_tit = template.get("titulo_molde") or "O erro que 99% das pessoas ignoram 🤯 ({tema})"
+    titulo_otimizado = molde_tit.format(tema=tema_clean[:32])
     descricao_otimizada = (
-        f"Você consegue encontrar a falha oculta neste teste de percepção extrema? "
-        f"Comente se você viu a anomalia antes da revelação! Deixe o like e se inscreva no canal para não perder o próximo mistério.\n\n"
+        f"Você consegue encontrar o erro oculto nesta imagem em 5 segundos? "
+        f"Comente exatamente onde você viu a anomalia! Deixe o like e se inscreva no canal para não perder o desafio de amanhã.\n\n"
         f"#shorts #enigma #curiosidades #teste"
     )
     
