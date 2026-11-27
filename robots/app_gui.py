@@ -1010,7 +1010,7 @@ class CreatorApp(tk.Tk):
         chips_m = tk.Frame(top_m, bg=CARD)
         chips_m.pack(side="right")
         self._btn(chips_m, "Todos", lambda: self._selecionar_canais_rodada("todos"), cor=NEUTRO, size=8, padx=7, pady=2).pack(side="left", padx=2)
-        self._btn(chips_m, "Sem GTA 6", lambda: self._selecionar_canais_rodada("sem_gta6"), cor=NEUTRO, size=8, padx=7, pady=2).pack(side="left", padx=2)
+        self._btn(chips_m, "Sem Drama", lambda: self._selecionar_canais_rodada("sem_drama"), cor=NEUTRO, size=8, padx=7, pady=2).pack(side="left", padx=2)
         self._btn(chips_m, "Só Ativo", lambda: self._selecionar_canais_rodada("ativo"), cor=NEUTRO, size=8, padx=7, pady=2).pack(side="left", padx=2)
 
         self.frm_rodada_checks = tk.Frame(multi_body, bg=INPUT_BG, highlightthickness=1, highlightbackground=BORDA, padx=8, pady=6)
@@ -1659,6 +1659,9 @@ class CreatorApp(tk.Tk):
         # Reconstrói checklist multi-canal na Aba 1
         self._reconstruir_checklist_rodada()
 
+        # Reconstrói checkboxes na Aba Programação em Massa
+        self._reconstruir_canais_massa()
+
         # Atualiza tabela de canais na Aba 2
         for item in self.tree_canais.get_children():
             self.tree_canais.delete(item)
@@ -1753,8 +1756,8 @@ class CreatorApp(tk.Tk):
         for cid, v in self.vars_rodada_canais.items():
             if modo == "todos":
                 v.set(True)
-            elif modo == "sem_gta6":
-                v.set(cid != "dossies-gta-6")
+            elif modo == "sem_drama":
+                v.set(cid != "drama-shorts-play")
             elif modo == "ativo":
                 v.set(cid == ativo_id)
         self._atualizar_rotulo_rodada()
@@ -4150,26 +4153,11 @@ class CreatorApp(tk.Tk):
             muted=True, size=9,
         ).pack(anchor="w")
 
-        # Checkboxes dos 5 canais ativos
-        linha_canais = tk.Frame(card_cfg, bg=CARD)
-        linha_canais.pack(fill="x", padx=14, pady=(2, 8))
+        # Container dinâmico de checkboxes dos canais carregados de canais.json
+        self.frm_canais_massa = tk.Frame(card_cfg, bg=CARD)
+        self.frm_canais_massa.pack(fill="x", padx=14, pady=(2, 8))
         self._vars_canais_massa: dict[str, tk.BooleanVar] = {}
-        canais_ativos_massa = [
-            ("jhonatan-satiro", "Jhonatan Satiro (IA/Tech BR)"),
-            ("dossies-gta-6", "Dossiês GTA 6 (BR)"),
-            ("inside-hidden-tech", "Inside Hidden Tech (US)"),
-            ("geheime-verborgene-geschichte", "Geheime Geschichte (DE/AT)"),
-            ("constelacao-sistemica-terapia", "Constelação Sistêmica (BR)"),
-        ]
-        for cid, rotulo in canais_ativos_massa:
-            v = tk.BooleanVar(value=True)
-            self._vars_canais_massa[cid] = v
-            cb = tk.Checkbutton(
-                linha_canais, text=rotulo, variable=v,
-                bg=CARD, fg=FG, selectcolor=BG, activebackground=CARD, activeforeground=FG,
-                font=("Segoe UI", 9, "bold"),
-            )
-            cb.pack(side="left", padx=(0, 12))
+        self._reconstruir_canais_massa()
 
         # Parâmetros de Data e Botões de Ação
         linha_acoes = tk.Frame(card_cfg, bg=CARD)
@@ -4235,6 +4223,33 @@ class CreatorApp(tk.Tk):
         self.txt_log_massa.configure(yscrollcommand=sb_m.set)
         sb_m.pack(side="right", fill="y", padx=(0, 10), pady=(0, 10))
         self.txt_log_massa.pack(fill="both", expand=True, padx=(14, 0), pady=(0, 10))
+
+    def _reconstruir_canais_massa(self) -> None:
+        if not hasattr(self, "frm_canais_massa"):
+            return
+        prev_states = {cid: v.get() for cid, v in getattr(self, "_vars_canais_massa", {}).items()}
+        for child in self.frm_canais_massa.winfo_children():
+            child.destroy()
+        self._vars_canais_massa.clear()
+
+        for c in self.canais_lista:
+            cid = str(c.get("id") or "")
+            if not cid:
+                continue
+            nome = str(c.get("nome") or cid)
+            idioma = str(c.get("idioma") or "pt-BR")
+            bloqueado = cid == "drama-shorts-play"
+            rotulo = f"{nome} ({idioma})" + (" [Manual]" if bloqueado else "")
+            v = tk.BooleanVar(value=prev_states.get(cid, not bloqueado))
+            self._vars_canais_massa[cid] = v
+            cb = tk.Checkbutton(
+                self.frm_canais_massa, text=rotulo, variable=v,
+                bg=CARD, fg=FG if not bloqueado else MUTED, selectcolor=BG, activebackground=CARD, activeforeground=FG,
+                font=("Segoe UI", 9, "bold"),
+            )
+            if bloqueado:
+                cb.configure(state="disabled")
+            cb.pack(side="left", padx=(0, 12))
 
     def _log_massa(self, linha: str) -> None:
         def _append():
