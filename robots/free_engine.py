@@ -8786,19 +8786,43 @@ def render_video_headless(content: dict) -> str:
     Se a gravação direta pelo FFmpeg falhar (visto no Windows: "[Errno 22] Invalid argument" no 1º quadro),
     refaz o vídeo inteiro com o gravador OpenCV, que é o caminho que já funcionava antes. Demora mais,
     mas o vídeo sai completo em vez de parar no meio.
+    Protegido com TravaEnergiaWindows para impedir suspensão/downclock do Windows durante a renderização.
     """
     try:
-        return _render_video_headless_core(content)
-    except RuntimeError as err:
-        if "FFmpeg" not in str(err) or not GravadorDeVideo.usar_ffmpeg:
-            raise
-        print(f"> [video-robot] ⚠ Gravação direta pelo FFmpeg falhou nesta máquina. Refazendo o vídeo com o "
-              f"gravador OpenCV. Motivo: {err}", flush=True)
-        GravadorDeVideo.usar_ffmpeg = False
+        from robots.hw_accel import TravaEnergiaWindows
+    except ImportError:
+        try:
+            from hw_accel import TravaEnergiaWindows  # type: ignore
+        except ImportError:
+            TravaEnergiaWindows = None
+
+    if TravaEnergiaWindows is not None:
+        with TravaEnergiaWindows():
+            try:
+                return _render_video_headless_core(content)
+            except RuntimeError as err:
+                if "FFmpeg" not in str(err) or not GravadorDeVideo.usar_ffmpeg:
+                    raise
+                print(f"> [video-robot] ⚠ Gravação direta pelo FFmpeg falhou nesta máquina. Refazendo o vídeo com o "
+                      f"gravador OpenCV. Motivo: {err}", flush=True)
+                GravadorDeVideo.usar_ffmpeg = False
+                try:
+                    return _render_video_headless_core(content)
+                finally:
+                    GravadorDeVideo.usar_ffmpeg = True
+    else:
         try:
             return _render_video_headless_core(content)
-        finally:
-            GravadorDeVideo.usar_ffmpeg = True
+        except RuntimeError as err:
+            if "FFmpeg" not in str(err) or not GravadorDeVideo.usar_ffmpeg:
+                raise
+            print(f"> [video-robot] ⚠ Gravação direta pelo FFmpeg falhou nesta máquina. Refazendo o vídeo com o "
+                  f"gravador OpenCV. Motivo: {err}", flush=True)
+            GravadorDeVideo.usar_ffmpeg = False
+            try:
+                return _render_video_headless_core(content)
+            finally:
+                GravadorDeVideo.usar_ffmpeg = True
 
 
 def _aplicar_color_grade_emocional_dorama(vp_bgr: np.ndarray, emocao_dorama: str, intensidade: float = 1.0, estilo_arco: str = "investigativo_alerta") -> np.ndarray:

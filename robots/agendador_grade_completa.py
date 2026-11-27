@@ -430,6 +430,18 @@ def executar_rodada_completa(
         sys.exit(2)
 
     try:
+        from robots.hw_accel import TravaEnergiaWindows
+    except ImportError:
+        try:
+            from hw_accel import TravaEnergiaWindows  # type: ignore
+        except ImportError:
+            TravaEnergiaWindows = None
+
+    trava_ctx = TravaEnergiaWindows() if TravaEnergiaWindows is not None else None
+    if trava_ctx is not None:
+        trava_ctx.__enter__()
+
+    try:
         lista_canais = [c for c in (canais_alvo or CANAIS_ORDEM) if c not in CANAIS_BLOQUEADOS]
         print(f"=== GRADE MULTI-CANAL ({data_inicio} até {data_fim}) ===", flush=True)
 
@@ -515,6 +527,11 @@ def executar_rodada_completa(
 
         print(f"\n=== ESTEIRA FINALIZADA | Sucessos: {total_sucesso} | Falhas: {total_falhas} ===", flush=True)
     finally:
+        if trava_ctx is not None:
+            try:
+                trava_ctx.__exit__(None, None, None)
+            except Exception:
+                pass
         _liberar_lock()
 
 

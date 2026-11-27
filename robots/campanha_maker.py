@@ -393,6 +393,29 @@ def _injetar_link_longo_desc(desc: str, url_longo: str, idioma: str, canal_h_ati
 
 
 def main():
+    try:
+        from robots.hw_accel import TravaEnergiaWindows
+    except ImportError:
+        try:
+            from hw_accel import TravaEnergiaWindows  # type: ignore
+        except ImportError:
+            TravaEnergiaWindows = None
+
+    _trava_camp = TravaEnergiaWindows() if TravaEnergiaWindows is not None else None
+    if _trava_camp is not None:
+        _trava_camp.__enter__()
+
+    try:
+        _main_exec()
+    finally:
+        if _trava_camp is not None:
+            try:
+                _trava_camp.__exit__(None, None, None)
+            except Exception:
+                pass
+
+
+def _main_exec():
     parser = argparse.ArgumentParser(description="Gerador de Campanha Completa: Vídeo Longo (15-40 min) + Série de Shorts")
     parser.add_argument("--term", default="", help="Tema da campanha (ex: Dólar Alto e IA no Brasil)")
     parser.add_argument("--prefix", default="", help="Prefixo do título longo (vazio = automático no idioma do canal)")

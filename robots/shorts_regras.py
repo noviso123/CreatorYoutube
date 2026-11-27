@@ -2760,6 +2760,35 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
     """midias (opcional, de robots/materiais.py ou midia_segura.py):
     {"fotos": [...], "clipes": [...], "cartoes": [...], "prints_x": [...], "prints_reddit": [...],
      "thumbnail_frame0": Path, "parte": int, "total_partes": int, "gancho_capa": str}."""
+    try:
+        from robots.hw_accel import TravaEnergiaWindows
+    except ImportError:
+        try:
+            from hw_accel import TravaEnergiaWindows  # type: ignore
+        except ImportError:
+            TravaEnergiaWindows = None
+
+    _trava_sh = TravaEnergiaWindows() if TravaEnergiaWindows is not None else None
+    if _trava_sh is not None:
+        _trava_sh.__enter__()
+
+    try:
+        return _renderizar_short_exec(
+            fe, ffmpeg, pasta, termo, blocos, legendas,
+            inicios_blocos, fotos, avatar_mp4, voz_mp3,
+            duracao, saida, trilha=trilha, midias=midias
+        )
+    finally:
+        if _trava_sh is not None:
+            try:
+                _trava_sh.__exit__(None, None, None)
+            except Exception:
+                pass
+
+
+def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict], legendas: list[dict],
+                           inicios_blocos: list[float], fotos: list[Path], avatar_mp4: Path | None, voz_mp3: Path,
+                           duracao: float, saida: Path, trilha: Path | None = None, midias: dict | None = None) -> Path:
     import cv2
     from PIL import Image, ImageDraw
 

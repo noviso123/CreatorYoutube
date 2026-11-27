@@ -113,18 +113,95 @@ def _ram_windows_gb() -> tuple[float, float]:
     return 0.0, 0.0
 
 
-def ativar_modo_alto_desempenho_windows() -> bool:
-    """Impede suspensão/downclock ocioso do sistema durante renderizações longas no Windows."""
+# Constantes oficiais da Win32 Power Management API
+ES_CONTINUOUS: int = 0x80000000
+ES_SYSTEM_REQUIRED: int = 0x00000001
+ES_DISPLAY_REQUIRED: int = 0x00000002
+ES_AWAYMODE_REQUIRED: int = 0x00000040
+ABOVE_NORMAL_PRIORITY_CLASS: int = 0x00008000
+
+
+def ativar_modo_alto_desempenho_windows(manter_display: bool = False) -> bool:
+    """
+    Impede suspensão do sistema, corte de clock de CPU/GPU e economia de energia ociosa do Windows
+    durante a renderização e processamento dos vídeos em notebooks e PCs Windows 11.
+    Utiliza SetThreadExecutionState com ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_AWAYMODE_REQUIRED
+    e eleva a classe de prioridade do processo para ABOVE_NORMAL.
+    """
     if os.name != "nt":
         return False
     try:
         import ctypes
 
-        # ES_CONTINUOUS (0x80000000) | ES_SYSTEM_REQUIRED (0x00000001)
-        res = ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+        kernel32 = ctypes.windll.kernel32
+        kernel32.SetThreadExecutionState.argtypes = [ctypes.c_uint32]
+        kernel32.SetThreadExecutionState.restype = ctypes.c_uint32
+
+        flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_AWAYMODE_REQUIRED
+        if manter_display:
+            flags |= ES_DISPLAY_REQUIRED
+
+        res = kernel32.SetThreadExecutionState(flags)
+
+        # Ajusta prioridade do processo para evitar throttling em segundo plano
+        try:
+            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+            kernel32.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            kernel32.SetPriorityClass.restype = ctypes.c_bool
+            kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS)
+        except Exception:
+            pass
+
         return bool(res)
     except Exception:
         return False
+
+
+def desativar_modo_alto_desempenho_windows() -> bool:
+    """
+    Restaura o estado normal de gerenciamento de energia do Windows após o término das renderizações.
+    """
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        kernel32.SetThreadExecutionState.argtypes = [ctypes.c_uint32]
+        kernel32.SetThreadExecutionState.restype = ctypes.c_uint32
+
+        res = kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+
+        # Restaura prioridade NORMAL_PRIORITY_CLASS = 0x00000020
+        try:
+            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+            kernel32.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            kernel32.SetPriorityClass.restype = ctypes.c_bool
+            kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000020)
+        except Exception:
+            pass
+
+        return bool(res)
+    except Exception:
+        return False
+
+
+class TravaEnergiaWindows:
+    """
+    Context manager seguro para garantir que a trava de energia do Windows
+    fique ativa durante toda a execução de um bloco de renderização e seja
+    restaurada automaticamente ao final (mesmo em caso de erro).
+    """
+
+    def __init__(self, manter_display: bool = False):
+        self.manter_display = manter_display
+
+    def __enter__(self):
+        ativar_modo_alto_desempenho_windows(manter_display=self.manter_display)
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        desativar_modo_alto_desempenho_windows()
 
 
 def liberar_memoria_entre_etapas() -> None:

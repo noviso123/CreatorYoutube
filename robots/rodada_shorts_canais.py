@@ -98,6 +98,39 @@ def executar_rodada(
     privacy: str = "public",
     usar_avatar: bool | None = None,
 ) -> list[dict]:
+    try:
+        from robots.hw_accel import TravaEnergiaWindows
+    except ImportError:
+        try:
+            from hw_accel import TravaEnergiaWindows  # type: ignore
+        except ImportError:
+            TravaEnergiaWindows = None
+
+    _trava_rodada = TravaEnergiaWindows() if TravaEnergiaWindows is not None else None
+    if _trava_rodada is not None:
+        _trava_rodada.__enter__()
+
+    try:
+        return _executar_rodada_core(
+            canais_ids=canais_ids,
+            publicar=publicar,
+            privacy=privacy,
+            usar_avatar=usar_avatar,
+        )
+    finally:
+        if _trava_rodada is not None:
+            try:
+                _trava_rodada.__exit__(None, None, None)
+            except Exception:
+                pass
+
+
+def _executar_rodada_core(
+    canais_ids: list[str] | None = None,
+    publicar: bool = True,
+    privacy: str = "public",
+    usar_avatar: bool | None = None,
+) -> list[dict]:
     reg = CANAIS.carregar_registro()
     todos_ids = list((reg.get("canais") or {}).keys())
     if canais_ids:
