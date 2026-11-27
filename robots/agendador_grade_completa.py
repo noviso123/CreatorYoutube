@@ -67,38 +67,41 @@ SLOTS_PRE_AGENDADOS = {
     }
 }
 
+# Rotação estrita de 26 enigmas visuais 100% únicos e distintos (sem repetição de arquétipo em sequência)
+ENIGMAS_ROSTER_JHONATANSATIRO1 = [
+    {"tipo": "grade_relogios", "dif": "dificil", "tema": "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (O Erro no Relógio)"},
+    {"tipo": "codigo_cripto", "dif": "extremo", "tema": "A Patente Secreta de Criptografia Confiscada em 1943: Decifre o Código em 5s"},
+    {"tipo": "radar_tatico", "dif": "extremo", "tema": "Radar Tático da Força Aérea: Encontre o Caça Invertido em 5 Segundos"},
+    {"tipo": "cadeados_biometria", "dif": "dificil", "tema": "O Lacre Militar do Bunker: Ache o Cadeado Aberto na Matriz em 5s"},
+    {"tipo": "cameras_cctv", "dif": "dificil", "tema": "Câmeras de Segurança da Área 51: Qual Monitor Tem a Anomalia em 5 Segundos"},
+    {"tipo": "dossie_erro_logico", "dif": "extremo", "tema": "Dossiê Desclassificado da CIA: Ache a Data Impossível no Documento em 5s"},
+    {"tipo": "portas_bunker", "dif": "normal", "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s"},
+    {"tipo": "relogio_reflexo", "dif": "dificil", "tema": "O Mistério do Espelho Forense: Encontre o Ponteiro Incompatível no Reflexo"},
+    {"tipo": "ilusao_linhas", "dif": "extremo", "tema": "A Ilusão de Ótica que Engana Pilotos: Qual Linha É Curva em 5 Segundos"},
+    {"tipo": "matriz_confusao", "dif": "extremo", "tema": "Teste de Foco Extremo: Encontre o Caractere Intruso na Matriz em 5s"},
+    # Ciclo 2 com variações e dificuldades aumentadas
+    {"tipo": "grade_relogios", "dif": "extremo", "tema": "Desafio dos Relógios Sincronizados da Marinha: Qual Está Fora de Fase em 5s"},
+    {"tipo": "codigo_cripto", "dif": "impossivel", "tema": "O Código Indecifrável de Langley: Descubra o Hexadecimal Falso em 5s"},
+    {"tipo": "radar_tatico", "dif": "impossivel", "tema": "Interceptação Satelital: Identifique o Sinal Não Identificado no Radar em 5s"},
+    {"tipo": "cadeados_biometria", "dif": "extremo", "tema": "Teste Biométrico da CIA: Ache o Sensor Invadido na Grade em 5 Segundos"},
+    {"tipo": "cameras_cctv", "dif": "extremo", "tema": "Monitoramento CCTV de Alta Resolução: Encontre a Sombra Invertida em 5s"},
+    {"tipo": "dossie_erro_logico", "dif": "impossivel", "tema": "Planilha Confidencial do Pentágono: O Erro de Cálculo que Revelou o Esquema"},
+    {"tipo": "portas_bunker", "dif": "dificil", "tema": "Quarentena Subterrânea: Qual Válvula de Pressão Está Desregulada em 5s"},
+    {"tipo": "relogio_reflexo", "dif": "extremo", "tema": "Ilusão Temporal Óptica: Descubra Qual Mostrador Quebra a Simetria em 5s"},
+    {"tipo": "ilusao_linhas", "dif": "impossivel", "tema": "Teste de Percepção Espacial: Qual Feixe Laser Não É Paralelo em 5s"},
+    {"tipo": "matriz_confusao", "dif": "impossivel", "tema": "Teste de Atenção Extrema: Encontre o Símbolo Invertido em 5 Segundos"},
+    # Ciclo 3 (reta final até 10/12)
+    {"tipo": "grade_relogios", "dif": "impossivel", "tema": "O Relógio Atômico Sabotado: Qual Fuso Horário Está Atrasado em 5 Segundos"},
+    {"tipo": "codigo_cripto", "dif": "extremo", "tema": "Criptoanálise da Guerra Fria: Ache a Sequência Alfanumérica Intruso em 5s"},
+    {"tipo": "radar_tatico", "dif": "extremo", "tema": "Varredura de Sonar Naval: Qual Alvo Submarino Está em Direção Oposta em 5s"},
+    {"tipo": "cadeados_biometria", "dif": "impossivel", "tema": "Cofre Militar Nível 5: Descubra o Fecho com Pino Desalinhado em 5s"},
+    {"tipo": "cameras_cctv", "dif": "impossivel", "tema": "Vigilância Urbana em Tempo Real: Encontre o Frame Congelado na Grade em 5s"},
+    {"tipo": "dossie_erro_logico", "dif": "impossivel", "tema": "Arquivo Final do Projeto MKUltra: O Carimbo que Entrega a Falsificação"},
+]
+
 # 28 temas virais únicos e 100% seguros para jhonatansatiro1 (27/11 a 10/12 — 2/dia)
 TEMAS_CANAL = {
-    "jhonatansatiro1": [
-        "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (O Erro no Relógio)",
-        "A Patente Secreta de Energia Infinita que o Governo Confiscou em 1943",
-        "O Teste da CIA de 1962: Encontre a Letra Escondida Antes do Tempo Acabar",
-        "O Que Acontece com o Seu Cérebro Após 45 Minutos em Silêncio Absoluto",
-        "O Arquivo Desclassificado da NASA Sobre o Satélite Cavaleiro Negro",
-        "Desafio Visual Nível Impossível: Qual Objeto Está Fora de Lugar em 5 Segundos",
-        "O Experimento Secreto de MKUltra com Ondas Sonoras Que Foi Vazado",
-        "Teste Psicológico da CIA: O Que Você Vê Primeiro Revela Como Pensa",
-        "A Cidade Subterrânea Descoberta por Acidente que Ninguém Pode Visitar",
-        "Desafio de Percepção: Encontre a Sombra Que Não Faz Sentido em 5 Segundos",
-        "O Projeto Secreto do Pentágono Sobre Sinais de Rádio Vindos do Oceano",
-        "A Ilusão de Ótica que Prova Como Seu Cérebro Engana Seus Próprios Olhos",
-        "O Dispositivo de Nikola Tesla que Sumiu do Cofre Logo Após 1943",
-        "Teste de Foco Extremo: Ache o Número Diferente na Matriz em 5 Segundos",
-        "Por Que Aviões São Proibidos de Sobrevoar Esta Ilha Misteriosa até Hoje",
-        "O Teste Visual de Memória Fotográfica Aplicado em Pilotos de Caça",
-        "A Anomalia no Mapa da Antártida que a NASA Tentou Explicar em 2024",
-        "Desafio Cognitivo: Qual Porta Leva à Saída Certa em Apenas 5 Segundos",
-        "O Bunker Secreto Sob o Aeroporto que Continua Fechado ao Público",
-        "Teste de Atenção da CIA: Quantos Erros Ocultos Você Encontra Nesta Cena",
-        "A Tecnologia Antiga de 2000 Anos Que Funcionava Como Computador Mecânico",
-        "Desafio dos 1%: Descubra O Que Está Invertido Nesta Foto em 5 Segundos",
-        "O Código Indecifrável Deixado no Memorial da Sede da CIA em Langley",
-        "Teste de QI Rápido: Qual Linha É Maior Nesta Ilusão Clássica",
-        "Os 3 Segundos Que Separaram a Terra de Um Apagão Solar Global",
-        "Desafio Visual Final: Encontre o Símbolo Repetido Antes do Relógio Zerar",
-        "A Patente Militar de Camuflagem Óptica Que Deixa Objetos Invisíveis",
-        "O Enigma da Câmara Ressonante de 5 Mil Anos que Amplifica a Voz",
-    ],
+    "jhonatansatiro1": [item["tema"] for item in ENIGMAS_ROSTER_JHONATANSATIRO1],
     "jhonatan-diaadia": [
         "Bastidores Reais da Minha Rotina Criando Canais com Inteligência Artificial",
         "O Que Aprendi Analisando Retenção nos Primeiros 3 Segundos de Shorts",
@@ -185,6 +188,9 @@ def _carregar_ou_criar_grade(canal_id: str, data_inicio: str, data_fim: str) -> 
                 idx_tema += 1
             else:
                 tema = temas[idx_tema % len(temas)] if temas else f"Mistério {ds} {h[:5]}"
+                enigma_meta = {}
+                if canal_id == "jhonatansatiro1":
+                    enigma_meta = ENIGMAS_ROSTER_JHONATANSATIRO1[idx_tema % len(ENIGMAS_ROSTER_JHONATANSATIRO1)]
                 idx_tema += 1
                 novos_slots.append({
                     "slot": f"{ds}_{h[:5].replace(':', '')}",
@@ -192,6 +198,8 @@ def _carregar_ou_criar_grade(canal_id: str, data_inicio: str, data_fim: str) -> 
                     "hora_brt": h[:5],
                     "publish_at": pub_at,
                     "tema": tema,
+                    "enigma_tipo": enigma_meta.get("tipo", ""),
+                    "enigma_dif": enigma_meta.get("dif", ""),
                     "title": "",
                     "status": "pendente",
                     "video_id": "",
@@ -246,6 +254,10 @@ def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
     ]
     if canal_id == "jhonatansatiro1":
         cmd.append("--usar-avatar")
+        if slot.get("enigma_tipo"):
+            cmd.extend(["--enigma-tipo", slot["enigma_tipo"]])
+        if slot.get("enigma_dif"):
+            cmd.extend(["--enigma-dif", slot["enigma_dif"]])
     else:
         cmd.append("--sem-avatar")
 
