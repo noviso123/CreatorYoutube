@@ -451,10 +451,27 @@ def buscar_imagens_ddgs(
                         pass
                     return out_b
 
-                with ThreadPoolExecutor(max_workers=2) as _pool_img:
+                def _fetch_nasa():
+                    out_n = []
+                    try:
+                        import json as _json_n
+                        _n_url = f"https://images-api.nasa.gov/search?q={_q_enc}&media_type=image"
+                        with urllib.request.urlopen(urllib.request.Request(_n_url, headers=_hdr_web), timeout=5) as _n_resp:
+                            _n_data = _json_n.loads(_n_resp.read().decode("utf-8", errors="ignore"))
+                        for _ni in (_n_data.get("collection", {}).get("items", []) or [])[:por_consulta]:
+                            _links = _ni.get("links") or []
+                            _tit_n = ((_ni.get("data") or [{}])[0]).get("title") or q
+                            if _links and _links[0].get("href"):
+                                out_n.append({"image": _links[0]["href"], "title": _tit_n, "source": "nasa_images"})
+                    except Exception:
+                        pass
+                    return out_n
+
+                with ThreadPoolExecutor(max_workers=3) as _pool_img:
                     _fut_d = _pool_img.submit(_fetch_ddgs)
                     _fut_b = _pool_img.submit(_fetch_bing)
-                    itens = _fut_d.result() + _fut_b.result()
+                    _fut_n = _pool_img.submit(_fetch_nasa)
+                    itens = _fut_d.result() + _fut_b.result() + _fut_n.result()
 
                 # Ranqueamento de relevância semântica: prioriza fotos cujo título/URL contém mais palavras-chave do tema/query
                 _kws_rank = [w for w in re.findall(r"[a-zA-ZÀ-ÿ0-9]{3,}", f"{termo_tema} {q}".lower()) if w not in ("diagram", "chart", "infographic", "screenshot", "text", "pdf", "slide", "whiteboard")]
