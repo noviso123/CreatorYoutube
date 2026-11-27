@@ -1361,9 +1361,9 @@ def _prosodia_bloco(texto: str, tipo: str = "", badge: str = "", rate_base: str 
             return f"{min(13, base_pct + 6):+d}%", "+3Hz"
         return f"{min(13, base_pct + 6):+d}%", "+2Hz"
 
-    # Contagem regressiva / foco de enigma: ritmo natural e firme
-    if re.search(r"cinco[\s,]+quatro[\s,]+tr[eê]s|olhe\s+fixo|olhe\s+bem|teste\s+visual|5[\s,]+4[\s,]+3|five[\s,]+four[\s,]+three", t, re.I):
-        return f"{max(-4, base_pct - 1):+d}%", "-2Hz"
+    # Contagem regressiva / foco de enigma: SEMPRE ritmo natural e justo (ignora aceleração global de Hook/auto-cura)
+    if re.search(r"cinco[\s,]+quatro[\s,]+tr[eê]s|tr[eê]s[\s,]+dois[\s,]+um|olhe\s+fixo|olhe\s+bem|teste\s+visual|5[\s,]+4[\s,]+3|3[\s,]+2[\s,]+1|five[\s,]+four[\s,]+three|three[\s,]+two[\s,]+one", t, re.I):
+        return "+0%", "-2Hz"
 
     # Quebra-gelo bem-humorado / convite ao comentário: tom caloroso, divertido e cúmplice
     if re.search(r"sem\s+roubar|sem\s+colar|duvido|confessa|comenta|acertei|achei|vi\s+ou\s+perdi|valendo", t, re.I):
