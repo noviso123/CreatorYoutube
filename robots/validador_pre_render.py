@@ -258,7 +258,7 @@ def validar_material_pre_render(
     nota_prevista = max(0.0, min(100.0, round(nota_prevista, 1)))
 
     return {
-        "aprovado": len(erros) == 0 and nota_prevista >= 88.0,
+        "aprovado": len(erros) == 0 and nota_prevista >= 95.0,
         "nota_prevista": nota_prevista,
         "tipo_enigma_esperado": tipo_esperado,
         "fotos_validas": fotos_validas,

@@ -1357,7 +1357,7 @@ def main():
             _en_qg = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
             _rv_qg = str(os.environ.get("VIDEO_MAKER_REVEAL_IMG") or "").strip()
             av_qg = _AV_QG.avaliar_short(t_dir, enigma_ref_path=_en_qg, reveal_ref_path=_rv_qg, registrar_aprendizado=False)
-            _nota_min_qg = float(getattr(args, "nota_minima", 90.0) or 90.0)
+            _nota_min_qg = float(getattr(args, "nota_minima", 95.0) or 95.0)
             _hk_pts = float((av_qg.get("detalhes") or {}).get("hook_3s") or 0.0)
             _fc_qg = list(av_qg.get("falhas_criticas") or [])
             print(
