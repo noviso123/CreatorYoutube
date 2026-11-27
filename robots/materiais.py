@@ -427,24 +427,43 @@ def buscar_imagens_ddgs(
             if q_low in cache_q:
                 itens = cache_q[q_low]
             else:
-                # Cascata limpa e ultra-rápida (testada em benchmark massivo): 1º DuckDuckGo (0.78s/tema) -> 2º Bing Images (HD)
+                # Busca PARALELA simultânea (DuckDuckGo + Bing Images) para depois ranquear e selecionar apenas as melhores fotos
                 _hdr_web = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"}
                 import urllib.request, urllib.parse
+                from concurrent.futures import ThreadPoolExecutor
                 _q_enc = urllib.parse.quote(q)
-                try:
-                    itens = list(ddgs.images(q, max_results=por_consulta + 5, safesearch="strict", type_image="photo"))
-                except Exception:
-                    itens = []
-                # 2º Bing Images (somente fotos HD, acionado como complemento/fallback)
-                if len(itens) < por_consulta + 4:
+
+                def _fetch_ddgs():
+                    try:
+                        return list(ddgs.images(q, max_results=por_consulta + 6, safesearch="strict", type_image="photo"))
+                    except Exception:
+                        return []
+
+                def _fetch_bing():
+                    out_b = []
                     try:
                         _b_url = f"https://www.bing.com/images/search?q={_q_enc}&qft=+filterui:photo-photo&FORM=IRFLTR"
                         with urllib.request.urlopen(urllib.request.Request(_b_url, headers=_hdr_web), timeout=5) as _b_resp:
                             _b_html = _b_resp.read().decode("utf-8", errors="ignore")
-                        for _bu in re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', _b_html)[:por_consulta]:
-                            itens.append({"image": _bu, "title": q, "source": "bing_images"})
+                        for _bu in re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', _b_html)[:por_consulta + 4]:
+                            out_b.append({"image": _bu, "title": q, "source": "bing_images"})
                     except Exception:
                         pass
+                    return out_b
+
+                with ThreadPoolExecutor(max_workers=2) as _pool_img:
+                    _fut_d = _pool_img.submit(_fetch_ddgs)
+                    _fut_b = _pool_img.submit(_fetch_bing)
+                    itens = _fut_d.result() + _fut_b.result()
+
+                # Ranqueamento de relevância semântica: prioriza fotos cujo título/URL contém mais palavras-chave do tema/query
+                _kws_rank = [w for w in re.findall(r"[a-zA-ZÀ-ÿ0-9]{3,}", f"{termo_tema} {q}".lower()) if w not in ("diagram", "chart", "infographic", "screenshot", "text", "pdf", "slide", "whiteboard")]
+                def _score_candidato(item_c: dict) -> tuple[int, int]:
+                    _txt_c = f"{item_c.get('title', '')} {item_c.get('image', '')}".lower()
+                    _hits = sum(1 for kw in _kws_rank if kw in _txt_c)
+                    _res_px = int(item_c.get("width") or 0) * int(item_c.get("height") or 0)
+                    return (_hits, _res_px)
+                itens.sort(key=_score_candidato, reverse=True)
                 cache_q[q_low] = itens
             for it in itens:
                 url = str(it.get("image") or it.get("thumbnail") or "").strip()
