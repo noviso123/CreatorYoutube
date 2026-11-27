@@ -8,7 +8,7 @@ const youtubeRobot = require('./robots/youtube.js')
 
 const args = process.argv.slice(2)
 const privIdx = args.indexOf('--privacy')
-const privacyStatus = privIdx !== -1 && args[privIdx + 1] ? args[privIdx + 1] : 'public'
+const privacyStatus = privIdx !== -1 && args[privIdx + 1] ? args[privIdx + 1] : 'unlisted'
 
 const dirIdx = args.indexOf('--dir')
 const targetDir = dirIdx !== -1 && args[dirIdx + 1] ? args[dirIdx + 1] : null

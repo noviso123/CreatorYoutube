@@ -81,6 +81,28 @@ PALETA_CANONICA = {
         "camisa": (245, 248, 252),
         "gravata": (195, 155, 55), # Gravata dourada champagne
         "tipo": "masculino",
+    },
+    "kenji": { # O Líder Oculto do Cartel em Tóquio (Temporada Final)
+        "pele": (235, 198, 168),
+        "pele_sombra": (198, 160, 132),
+        "cabelo": (18, 18, 22), # Preto obsidiana
+        "olhos": (35, 35, 45), # Olhar frio e calculista
+        "terno": (18, 18, 24), # Terno Yakuza preto absoluto
+        "terno_gola": (10, 10, 14),
+        "camisa": (235, 238, 244),
+        "gravata": (180, 20, 35), # Gravata carmesim sangue
+        "tipo": "masculino",
+    },
+    "ricardo": { # O Pai Fundador (Flashbacks e Legado)
+        "pele": (232, 192, 162),
+        "pele_sombra": (196, 156, 128),
+        "cabelo": (165, 170, 180), # Cabelo prateado nobre
+        "olhos": (40, 135, 90), # Mesmos olhos verdes de Helena e Camille
+        "terno": (22, 28, 42),
+        "terno_gola": (14, 18, 28),
+        "camisa": (245, 248, 252),
+        "gravata": (185, 145, 45), # Gravata dourada do Fundador
+        "tipo": "masculino",
     }
 }
 
@@ -547,6 +569,182 @@ def desenhar_cenario_jato_luxo(frame_idx: int = 0) -> Image.Image:
 
     return bg
 
+
+def desenhar_cenario_toquio_neon(frame_idx: int = 0) -> Image.Image:
+    """
+    Cobertura VIP em Tóquio (Shinjuku/Roppongi) à noite:
+    - Céu noturno profundo com névoa neon roxa/ciano,
+    - Tokyo Tower iluminada em laranja/dourado ao fundo,
+    - Arranha-céus com letreiros neon cintilantes e reflexos bokeh,
+    - Chuva fina diagonal com brilho neon e peitoril panorâmico de vidro e aço escuro.
+    """
+    bg = Image.new("RGB", (W, H), (8, 10, 22))
+    d = ImageDraw.Draw(bg, "RGBA")
+
+    # 1. Céu noturno com gradiente atmosférico cyberpunk sutil
+    for y in range(0, 1200, 10):
+        t = y / 1200.0
+        r = int(8 + 26 * t)
+        g = int(10 + 18 * t)
+        b = int(24 + 42 * t)
+        d.rectangle([0, y, W, y + 10], fill=(r, g, b))
+
+    # 2. Halo lunar e névoa urbana
+    d.ellipse([660, 140, 940, 420], fill=(160, 210, 255, 28))
+    d.ellipse([700, 180, 900, 380], fill=(225, 240, 255, 220))
+
+    # 3. Tokyo Tower estilizada ao fundo (esquerda-centro)
+    tx = 290
+    pulse_t = 0.85 + 0.15 * math.sin(frame_idx * 0.15)
+    t_col = (int(255 * pulse_t), int(110 * pulse_t), int(45 * pulse_t), 220)
+    d.polygon([(tx, 210), (tx - 16, 460), (tx + 16, 460)], outline=t_col, width=3)
+    d.polygon([(tx - 16, 460), (tx - 48, 760), (tx + 48, 760), (tx + 16, 460)], outline=t_col, width=4)
+    d.polygon([(tx - 48, 760), (tx - 105, 1060), (tx + 105, 1060), (tx + 48, 760)], outline=t_col, width=5)
+    # Mirantes iluminados da torre
+    d.rectangle([tx - 30, 455, tx + 30, 472], fill=(255, 210, 110, 230))
+    d.rectangle([tx - 58, 748, tx + 58, 772], fill=(255, 180, 80, 230))
+
+    # 4. Arranha-céus de Tóquio com letreiros neon
+    predios = [
+        (0, 420, 165, (12, 14, 28), (0, 220, 255)),
+        (150, 520, 130, (16, 18, 34), (255, 45, 120)),
+        (410, 380, 175, (10, 12, 24), (255, 185, 40)),
+        (575, 460, 155, (14, 16, 32), (0, 240, 190)),
+        (720, 340, 190, (11, 13, 26), (255, 60, 95)),
+        (900, 430, 180, (15, 17, 33), (120, 140, 255)),
+    ]
+    for px, py, pw, pcor, neon in predios:
+        d.rectangle([px, py, px + pw, 1080], fill=pcor)
+        # Friso neon vertical
+        flicker = 230 if ((frame_idx + px) % 47 > 2) else 110
+        d.rectangle([px + 10, py + 24, px + 18, py + 220], fill=(neon[0], neon[1], neon[2], flicker))
+        # Janelas iluminadas
+        for wy in range(py + 35, 1030, 34):
+            for wx in range(px + 28, px + pw - 22, 26):
+                if (wx * 13 + wy * 7) % 5 != 0:
+                    wcol = (255, 220, 130, 165) if (wx + wy) % 3 == 0 else (110, 210, 255, 145)
+                    d.rectangle([wx, wy, wx + 12, wy + 16], fill=wcol)
+
+    # 5. Chuva fina diagonal com reflexo neon
+    for i in range(65):
+        rx = (i * 47 + frame_idx * 14) % W
+        ry = (i * 83 + frame_idx * 34) % 1070
+        rc = (180, 235, 255, 110) if i % 2 == 0 else (255, 160, 220, 85)
+        d.line([(rx, ry), (rx - 6, ry + 26)], fill=rc, width=2)
+
+    # 6. Vigas panorâmicas escuras e peitoril de aço/mármore preto
+    for vx in [270, 540, 810]:
+        d.rectangle([vx - 6, 0, vx + 6, 1070], fill=(10, 12, 18, 230))
+    d.rectangle([0, 1065, W, H], fill=(14, 16, 24))
+    d.line([(0, 1065), (W, 1065)], fill=(0, 215, 255), width=4)
+    d.line([(0, 1072), (W, 1072)], fill=(255, 50, 120), width=2)
+
+    # Botão oval amarelo canônico
+    d.ellipse([45, 1240, 205, 1325], fill=(251, 194, 80))
+    return bg
+
+
+def desenhar_cenario_shinkansen(frame_idx: int = 0) -> Image.Image:
+    """
+    Interior VIP do Trem-Bala Shinkansen cruzando o Japão em alta velocidade à noite:
+    - Janela panorâmica larga com luzes de Tóquio passando em rastro de velocidade (motion blur),
+    - Teto futurista com LED azul/dourado suave,
+    - Poltronas executivas escuras.
+    """
+    bg = Image.new("RGB", (W, H), (20, 24, 34))
+    d = ImageDraw.Draw(bg, "RGBA")
+
+    # 1. Janela panorâmica externa (visão noturna em alta velocidade)
+    d.rectangle([40, 180, W - 40, 940], fill=(8, 12, 26), outline=(55, 65, 85), width=12)
+    # Rastros de luz em alta velocidade passando pela janela
+    for i in range(28):
+        ly = 210 + (i * 25) % 700
+        speed_offset = (frame_idx * 95 + i * 173) % (W + 400)
+        lx1 = W - speed_offset
+        lx2 = lx1 + 180 + (i % 4) * 60
+        if i % 3 == 0:
+            lcol = (255, 200, 90, 180)
+        elif i % 3 == 1:
+            lcol = (0, 220, 255, 160)
+        else:
+            lcol = (255, 60, 110, 150)
+        d.line([(max(52, lx1), ly), (min(W - 52, lx2), ly)], fill=lcol, width=4)
+
+    # 2. Teto curvo e iluminação LED da cabine
+    d.rectangle([0, 0, W, 180], fill=(28, 34, 48))
+    d.line([(40, 175), (W - 40, 175)], fill=(100, 210, 255), width=5)
+
+    # 3. Painel lateral e poltronas executivas
+    d.rectangle([0, 940, W, H], fill=(18, 20, 28))
+    d.line([(0, 940), (W, 940)], fill=(215, 175, 75), width=5)
+    d.rounded_rectangle([60, 980, 320, 1450], radius=32, fill=(32, 36, 48))
+    d.rounded_rectangle([W - 320, 980, W - 60, 1450], radius=32, fill=(32, 36, 48))
+
+    d.ellipse([45, 1240, 205, 1325], fill=(251, 194, 80))
+    return bg
+
+
+def desenhar_cenario_bunker_yakuza(frame_idx: int = 0) -> Image.Image:
+    """
+    Bunker Subterrâneo de Segurança Máxima do Cartel em Tóquio:
+    - Paredes de aço blindado,
+    - Telas holográficas de monitoramento financeiro,
+    - Feixes de laser vermelho pulsantes e holofote dramático central.
+    """
+    bg = Image.new("RGB", (W, H), (12, 12, 16))
+    d = ImageDraw.Draw(bg, "RGBA")
+
+    # 1. Painéis de aço blindado ao fundo
+    for x in range(0, W, 180):
+        d.rectangle([x, 0, x + 176, 1080], fill=(20, 22, 28), outline=(34, 38, 46), width=3)
+
+    # 2. Telas holográficas de dados financeiros (esquerda e direita)
+    pulse = int(180 + 55 * math.sin(frame_idx * 0.12))
+    d.rectangle([70, 280, 370, 560], fill=(10, 28, 42, 210), outline=(0, 210, 255, pulse), width=3)
+    for row in range(310, 540, 28):
+        bw = 80 + ((row * 17 + frame_idx * 5) % 180)
+        d.rectangle([95, row, 95 + bw, row + 12], fill=(0, 210, 255, 150))
+
+    d.rectangle([W - 370, 280, W - 70, 560], fill=(38, 12, 18, 210), outline=(255, 50, 70, pulse), width=3)
+    for row in range(310, 540, 28):
+        bw = 70 + ((row * 23 + frame_idx * 7) % 190)
+        d.rectangle([W - 345, row, W - 345 + bw, row + 12], fill=(255, 65, 85, 160))
+
+    # 3. Porta circular de cofre blindado no centro
+    d.ellipse([360, 220, 720, 580], fill=(28, 30, 38), outline=(85, 92, 108), width=12)
+    d.ellipse([420, 280, 660, 520], fill=(18, 20, 26), outline=(185, 45, 55), width=4)
+
+    # 4. Holofote dramático de cima
+    d.polygon([(380, 0), (700, 0), (960, 1200), (120, 1200)], fill=(255, 240, 210, 18))
+
+    # 5. Base metálica
+    d.rectangle([0, 1060, W, H], fill=(14, 15, 20))
+    d.line([(0, 1060), (W, 1060)], fill=(200, 40, 55), width=5)
+
+    d.ellipse([45, 1240, 205, 1325], fill=(251, 194, 80))
+    return bg
+
+
+def desenhar_badge_temporada(img_pil: Image.Image, texto_badge: str) -> Image.Image:
+    """Desenha um selo cinematográfico discreto no topo da tela (Safe Zone superior)."""
+    if not texto_badge:
+        return img_pil
+    d = ImageDraw.Draw(img_pil, "RGBA")
+    fonte = obter_fonte(28)
+    bbox = d.textbbox((0, 0), texto_badge, font=fonte)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    px, py = (W - tw) // 2, 105
+    d.rounded_rectangle(
+        [px - 26, py - 12, px + tw + 26, py + th + 16],
+        radius=24,
+        fill=(12, 14, 22, 205),
+        outline=(245, 195, 65, 230),
+        width=2,
+    )
+    d.text((px, py), texto_badge, font=fonte, fill=(255, 220, 110, 255))
+    return img_pil
+
 def aplicar_punch_in_zoom(
     img_pil: Image.Image,
     zoom_factor: float = 1.25,
@@ -594,7 +792,8 @@ def desenhar_personagem(
     pos_y: int = 1530,
     piscar: bool = False,
     respira_offset: float = 0.0,
-    inclinacao_deg: float = 0.0
+    inclinacao_deg: float = 0.0,
+    segurando_bebe: bool = False
 ) -> Image.Image:
     """Desenha o personagem 2D fiel ao print com piscar, respiração e rotação/inclinação sutil da cabeça."""
     cfg = PALETA_CANONICA.get(char_id, PALETA_CANONICA["gabriel"])
@@ -711,7 +910,76 @@ def desenhar_personagem(
         d.chord([cx - 155, cy - 225, cx + 155, cy + 45], 180, 360, fill=cfg["cabelo"])
         d.polygon([(cx - 150, cy - 100), (cx, cy - 30), (cx + 150, cy - 100), (cx + 120, cy - 170), (cx - 120, cy - 170)], fill=cfg["cabelo"])
 
-    # 9. Rotação sutil da cabeça / inclinação dramática
+    # 9. Casal de Gêmeos nos braços/colo (bem abaixo do queixo, na altura do peito/colo)
+    if segurando_bebe:
+        by = cy + 410
+        # Braços de Helena saindo dos ombros e envolvendo o colo
+        d.line([(cx - 210, cy + 250), (cx - 235, by - 10), (cx - 110, by + 45)], fill=cfg["pele"], width=42)
+        d.line([(cx + 210, cy + 250), (cx + 235, by - 10), (cx + 110, by + 45)], fill=cfg["pele"], width=42)
+
+        def _desenhar_bebe(bx: int, b_y: int, cor_manta: tuple, cor_borda: tuple, menina: bool = False):
+            # Manta arredondada fofa
+            d.rounded_rectangle([bx - 88, b_y - 45, bx + 88, b_y + 72], radius=46, fill=cor_manta, outline=cor_borda, width=4)
+            d.line([(bx - 52, b_y - 30), (bx + 52, b_y + 52)], fill=(255, 255, 255, 190), width=4)
+            # Cabecinha proporcionada de bebê
+            d.ellipse([bx - 50, b_y - 78, bx + 50, b_y + 18], fill=(248, 214, 190), outline=(215, 175, 150), width=3)
+            # Orelhinhas
+            d.ellipse([bx - 56, b_y - 42, bx - 44, b_y - 22], fill=(244, 200, 175))
+            d.ellipse([bx + 44, b_y - 42, bx + 56, b_y - 22], fill=(244, 200, 175))
+            # Bochechas rosadas
+            d.ellipse([bx - 36, b_y - 22, bx - 18, b_y - 10], fill=(248, 150, 155, 170))
+            d.ellipse([bx + 18, b_y - 22, bx + 36, b_y - 10], fill=(248, 150, 155, 170))
+            # Olhinhos fechados dormindo em paz
+            d.arc([bx - 32, b_y - 42, bx - 10, b_y - 24], 0, 180, fill=(45, 35, 35), width=3)
+            d.arc([bx + 10, b_y - 42, bx + 32, b_y - 24], 0, 180, fill=(45, 35, 35), width=3)
+            # Boquinha serena
+            d.arc([bx - 10, b_y - 10, bx + 10, b_y + 2], 15, 165, fill=(190, 95, 95), width=3)
+            if menina:
+                # Lacinho rosa no topo da cabeça
+                d.polygon([(bx - 18, b_y - 76), (bx, b_y - 68), (bx - 18, b_y - 60)], fill=(245, 95, 145))
+                d.polygon([(bx + 18, b_y - 76), (bx, b_y - 68), (bx + 18, b_y - 60)], fill=(245, 95, 145))
+                d.ellipse([bx - 5, b_y - 73, bx + 5, b_y - 63], fill=(255, 140, 180))
+            else:
+                # Fiozinho de cabelo do menino
+                d.arc([bx - 14, b_y - 90, bx + 10, b_y - 68], 180, 330, fill=(65, 40, 25), width=4)
+
+        # Menino (esquerda) e Menina (direita) no colo
+        _desenhar_bebe(cx - 98, by, (125, 190, 240), (80, 145, 200), menina=False)
+        _desenhar_bebe(cx + 98, by, (245, 165, 195), (205, 115, 150), menina=True)
+
+        # Mãos de Helena segurando os dois bebês com carinho
+        d.ellipse([cx - 125, by + 26, cx - 65, by + 70], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+        d.ellipse([cx + 65, by + 26, cx + 125, by + 70], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+    else:
+        # Braços e mãos expressivos com micro-gesto sutil na fala (sem balançar o corpo)
+        gy = int(abertura_boca * 4.0)
+        cor_manga = cfg.get("terno") or cfg.get("vestido") or cfg["pele"]
+        cor_manga_borda = cfg.get("terno_gola") or cfg.get("vestido_detalhe") or cfg["pele_sombra"]
+        if emocao == "choque":
+            # Mãos erguidas próximas ao peito em reação de choque
+            d.line([(cx - 210, cy + 250), (cx - 235, cy + 365), (cx - 120, cy + 330 - gy)], fill=cor_manga, width=42)
+            d.line([(cx + 210, cy + 250), (cx + 235, cy + 365), (cx + 120, cy + 330 - gy)], fill=cor_manga, width=42)
+            d.ellipse([cx - 145, cy + 305 - gy, cx - 95, cy + 355 - gy], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+            d.ellipse([cx + 95, cy + 305 - gy, cx + 145, cy + 355 - gy], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+        elif emocao == "raiva":
+            # Braços firmes com punho direito cerrado em tensão
+            d.line([(cx - 210, cy + 250), (cx - 230, cy + 390), (cx - 140, cy + 430 - gy)], fill=cor_manga, width=42)
+            d.line([(cx + 210, cy + 250), (cx + 245, cy + 355), (cx + 150, cy + 345 - gy)], fill=cor_manga, width=42)
+            d.ellipse([cx - 165, cy + 408 - gy, cx - 115, cy + 455 - gy], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+            d.rounded_rectangle([cx + 125, cy + 320 - gy, cx + 178, cy + 370 - gy], radius=14, fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+        elif emocao in ("desafio", "desdem"):
+            # Pose de poder: braços cruzados na altura do peito com mãos aparentes
+            d.rounded_rectangle([cx - 215, cy + 330 - gy // 2, cx + 215, cy + 382 - gy // 2], radius=22, fill=cor_manga, outline=cor_manga_borda, width=3)
+            d.ellipse([cx - 195, cy + 334 - gy // 2, cx - 145, cy + 378 - gy // 2], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+            d.ellipse([cx + 145, cy + 334 - gy // 2, cx + 195, cy + 378 - gy // 2], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+        else:
+            # Postura natural elegante com braços e mãos relaxados
+            d.line([(cx - 210, cy + 250), (cx - 235, cy + 385), (cx - 175, cy + 455 - gy)], fill=cor_manga, width=40)
+            d.line([(cx + 210, cy + 250), (cx + 235, cy + 385), (cx + 175, cy + 455 - gy)], fill=cor_manga, width=40)
+            d.ellipse([cx - 200, cy + 435 - gy, cx - 150, cy + 482 - gy], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+            d.ellipse([cx + 150, cy + 435 - gy, cx + 200, cy + 482 - gy], fill=cfg["pele"], outline=cfg["pele_sombra"], width=3)
+
+    # 10. Rotação sutil da cabeça / inclinação dramática
     if abs(inclinacao_deg) > 0.05:
         img = img.rotate(inclinacao_deg, resample=Image.Resampling.BILINEAR, center=(cx, cy + 180))
 
@@ -754,3 +1022,90 @@ def desenhar_legenda(img_base: Image.Image, texto: str, palavra_chave: str = "")
         y_atual += 70
 
     return img_base
+
+
+def desenhar_legenda_karaoke(img_base: Image.Image, texto_fala: str, progresso: float) -> Image.Image:
+    """
+    Legenda dinâmica estilo Karaokê:
+    Divide a fala em blocos curtos (4 palavras) e destaca em amarelo vivo a palavra falada no momento.
+    """
+    palavras = str(texto_fala or "").strip().split()
+    if not palavras:
+        return img_base
+
+    progresso = max(0.0, min(0.999, float(progresso)))
+    idx_ativa = min(len(palavras) - 1, int(progresso * len(palavras)))
+
+    tam_bloco = 4
+    bloco_idx = idx_ativa // tam_bloco
+    ini = bloco_idx * tam_bloco
+    fim = min(len(palavras), ini + tam_bloco)
+    bloco = palavras[ini:fim]
+    ativa_no_bloco = idx_ativa - ini
+
+    d = ImageDraw.Draw(img_base, "RGBA")
+    fonte = obter_fonte(52)
+    espaco = 16
+
+    larguras = []
+    for p in bloco:
+        bb = d.textbbox((0, 0), p, font=fonte)
+        larguras.append(bb[2] - bb[0])
+    total_w = sum(larguras) + espaco * (len(bloco) - 1)
+    x_cur = (W - total_w) // 2
+    y_pos = 1590
+
+    d.rounded_rectangle(
+        [x_cur - 28, y_pos - 16, x_cur + total_w + 28, y_pos + 70],
+        radius=20,
+        fill=(8, 10, 18, 165),
+    )
+
+    for i, p in enumerate(bloco):
+        cor = (254, 222, 45) if i == ativa_no_bloco else (255, 255, 255)
+        for ox, oy in [(-3, -3), (-3, 3), (3, -3), (3, 3), (0, 4), (0, -4)]:
+            d.text((x_cur + ox, y_pos + oy), p, font=fonte, fill=(0, 0, 0))
+        d.text((x_cur, y_pos), p, font=fonte, fill=cor)
+        x_cur += larguras[i] + espaco
+
+    return img_base
+
+
+def desenhar_festa_elenco(frame_idx: int = 0) -> Image.Image:
+    """
+    Grande Festa de Encerramento da Temporada Final:
+    - Cobertura iluminada com confetes dourados e luzes festivas,
+    - Elenco reunido (Helena, Camille e Clara) dançando e comemorando juntos!
+    """
+    bg = desenhar_cenario_cobertura(frame_idx=frame_idx).convert("RGBA")
+    d = ImageDraw.Draw(bg, "RGBA")
+
+    # Luzes festivas e confetes coloridos caindo
+    cores_confete = [(255, 215, 65, 220), (255, 85, 135, 220), (85, 225, 255, 220), (140, 255, 140, 220)]
+    for i in range(45):
+        cx_c = (i * 73 + frame_idx * 7) % W
+        cy_c = (i * 97 + frame_idx * 16) % (H - 300)
+        cor_c = cores_confete[i % len(cores_confete)]
+        d.rectangle([cx_c, cy_c, cx_c + 12, cy_c + 18], fill=cor_c)
+
+    # Elenco dançando junto (Camille à esquerda, Helena no centro, Clara à direita)
+    elenco = [
+        ("camille", 240, 0),
+        ("helena", 540, 2),
+        ("clara", 840, 4),
+    ]
+    for cid, px, fase in elenco:
+        pulo = abs(math.sin((frame_idx + fase * 5) * 0.25)) * 22.0
+        pers = desenhar_personagem(
+            char_id=cid,
+            abertura_boca=0.35 if (frame_idx % 12 < 6) else 0.1,
+            emocao="choque", # Braços erguidos comemorando!
+            pos_x=px,
+            pos_y=int(1560 - pulo),
+            piscar=((frame_idx + fase * 10) % 75 < 3),
+            respira_offset=0.0,
+            inclinacao_deg=0.0,
+        )
+        bg = Image.alpha_composite(bg, pers)
+
+    return bg
