@@ -3824,6 +3824,18 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                         _txt_b, re.I,
                     )
                 )
+                # Assim que a palavra "um" (1) termina no bloco de contagem, encerra a tela cheia do cronômetro para o Avatar aparecer na hora!
+                if _eh_contagem_enigma:
+                    _tb_i = inicios_blocos[_bi_vis] if _bi_vis < len(inicios_blocos) else t
+                    _tb_f = inicios_blocos[_bi_vis + 1] if (_bi_vis + 1) < len(inicios_blocos) else duracao
+                    _t_fim_um = _tb_f
+                    for _pw_c in (tempos or []):
+                        _pwt_c = float(_pw_c.get("start") or 0.0)
+                        if _tb_i - 0.1 <= _pwt_c <= _tb_f + 0.1:
+                            if str(_pw_c.get("txt") or "").lower().strip(",.!?:;") in ("um", "1", "one"):
+                                _t_fim_um = float(_pw_c.get("end") or _pwt_c + 0.35)
+                    if t >= _t_fim_um:
+                        _eh_contagem_enigma = False
                 # Abre o enigma já no Frame 0 (_bi_vis == 0) quando o teste visual estiver ativo, antes do deslizamento!
                 _eh_enigma_fs = bool(not _eh_revelacao_fs and ((_bi_vis == 0 and _tem_enigma_ativo) or _eh_contagem_enigma))
                 if _eh_revelacao_fs:
