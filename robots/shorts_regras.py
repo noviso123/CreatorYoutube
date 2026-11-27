@@ -1361,9 +1361,9 @@ def _prosodia_bloco(texto: str, tipo: str = "", badge: str = "", rate_base: str 
             return f"{min(13, base_pct + 6):+d}%", "+3Hz"
         return f"{min(13, base_pct + 6):+d}%", "+2Hz"
 
-    # Contagem regressiva / foco de enigma: ritmo pausado e preciso (1s por número)
+    # Contagem regressiva / foco de enigma: ritmo natural e firme
     if re.search(r"cinco[\s,]+quatro[\s,]+tr[eê]s|olhe\s+fixo|olhe\s+bem|teste\s+visual|5[\s,]+4[\s,]+3|five[\s,]+four[\s,]+three", t, re.I):
-        return "-18%", "-2Hz"
+        return f"{max(-4, base_pct - 1):+d}%", "-2Hz"
 
     # Quebra-gelo bem-humorado / convite ao comentário: tom caloroso, divertido e cúmplice
     if re.search(r"sem\s+roubar|sem\s+colar|duvido|confessa|comenta|acertei|achei|vi\s+ou\s+perdi|valendo", t, re.I):
@@ -3874,30 +3874,40 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                         _fnt_num = _IF_SH.load_default()
                         _fnt_lbl = _IF_SH.load_default()
                     if _eh_contagem_enigma:
-                        # Cronômetro regressivo de 5 segundos sincronizado EXATAMENTE com a fala de "cinco, quatro, três, dois, um"
+                        # Cronômetro regressivo de 5 segundos sincronizado EXATAMENTE com cada número falado (cinco, quatro, três, dois, um)
                         _t_b_ini = inicios_blocos[_bi_vis] if _bi_vis < len(inicios_blocos) else t
                         _t_b_fim = inicios_blocos[_bi_vis + 1] if (_bi_vis + 1) < len(inicios_blocos) else min(duracao, _t_b_ini + 5.5)
-                        # Busca os timestamps falados de "cinco" e "um" dentro do bloco
-                        _t_cinco = _t_b_ini
-                        _t_um = _t_b_fim
+                        _ts_nums: dict[int, float] = {}
+                        _t_um_fim = _t_b_fim
                         for _pw in (tempos or []):
                             _pw_t = float(_pw.get("start") or 0.0)
                             if _t_b_ini - 0.1 <= _pw_t <= _t_b_fim + 0.1:
                                 _w_txt = str(_pw.get("txt") or "").lower().strip(",.!?:;")
                                 if _w_txt in ("cinco", "5", "five"):
-                                    _t_cinco = _pw_t
+                                    _ts_nums[5] = _pw_t
+                                elif _w_txt in ("quatro", "4", "four"):
+                                    _ts_nums[4] = _pw_t
+                                elif _w_txt in ("três", "tres", "3", "three"):
+                                    _ts_nums[3] = _pw_t
+                                elif _w_txt in ("dois", "2", "two"):
+                                    _ts_nums[2] = _pw_t
                                 elif _w_txt in ("um", "1", "one"):
-                                    _t_um = float(_pw.get("end") or _pw_t + 0.4)
-                        _dur_cnt = max(1.0, _t_um - _t_cinco)
+                                    _ts_nums[1] = _pw_t
+                                    _t_um_fim = float(_pw.get("end") or _pw_t + 0.4)
+                        _t_cinco = _ts_nums.get(5, _t_b_ini)
+                        _dur_cnt = max(0.8, _t_um_fim - _t_cinco)
                         if t < _t_cinco:
                             _frac_rest = 1.0
                             _seg_disp = 5
-                        elif t >= _t_um:
+                        elif t >= _t_um_fim:
                             _frac_rest = 0.0
                             _seg_disp = 1
                         else:
-                            _frac_rest = max(0.0, min(1.0, (_t_um - t) / _dur_cnt))
-                            _seg_disp = max(1, min(5, int(np.ceil(_frac_rest * 5.0))))
+                            _frac_rest = max(0.0, min(1.0, (_t_um_fim - t) / _dur_cnt))
+                            _seg_disp = 5
+                            for _n_v in (4, 3, 2, 1):
+                                if _n_v in _ts_nums and t >= _ts_nums[_n_v]:
+                                    _seg_disp = _n_v
                         _cx_t, _cy_t, _r_t = W // 2, 195, 76
                         _drw_fs.ellipse((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), fill=(8, 12, 22, 215), outline=(6, 182, 212, 255), width=6)
                         _drw_fs.arc((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), start=-90, end=-90 + int(360 * _frac_rest), fill=(245, 158, 11, 255), width=9)
