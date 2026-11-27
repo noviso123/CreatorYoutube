@@ -66,8 +66,8 @@ def detectar_tipo_enigma_esperado(termo: str, texto_roteiro: str) -> str | None:
     return None
 
 
-def _imagem_valida(caminho: str | Path | None) -> tuple[bool, str]:
-    """Verifica se a imagem existe, tem tamanho > 5KB, abre no OpenCV e não é tela sólida/preta."""
+def _imagem_valida(caminho: str | Path | None, rejeitar_fundo_branco: bool = False) -> tuple[bool, str]:
+    """Verifica se a imagem existe, tem tamanho > 5KB, abre no OpenCV, não é monocromática e não tem excesso de fundo branco/UI."""
     if not caminho:
         return False, "caminho vazio"
     p = Path(caminho)
@@ -82,6 +82,12 @@ def _imagem_valida(caminho: str | Path | None) -> tuple[bool, str]:
     std_val = float(np.std(img))
     if std_val < 5.0:
         return False, f"imagem monocromática/vazia (desvio padrão={std_val:.2f})"
+    if rejeitar_fundo_branco:
+        # Calcula proporção de pixels muito claros (>235 em RGB) que indicam screenshot de navegador/UI branca
+        cinza = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        prop_branco = float(np.mean(cinza > 235))
+        if prop_branco > 0.42:
+            return False, f"excesso de fundo branco/UI ({prop_branco*100:.1f}%)"
     return True, "OK"
 
 
@@ -157,15 +163,15 @@ def validar_material_pre_render(
     fotos_limpas = []
     for f in fotos_originais:
         arq = f.get("arquivo") if isinstance(f, dict) else f
-        ok_f, msg_f = _imagem_valida(arq)
+        ok_f, msg_f = _imagem_valida(arq, rejeitar_fundo_branco=True)
         if ok_f:
             fotos_limpas.append(f)
         else:
-            avisos.append(f"Foto removida antes do render (corrompida/inválida): {Path(str(arq)).name if arq else '?'} ({msg_f})")
+            avisos.append(f"Foto removida antes do render (inválida/fundo branco): {Path(str(arq)).name if arq else '?'} ({msg_f})")
 
     if len(fotos_limpas) < len(fotos_originais) and auto_corrigir:
         midias["fotos"] = fotos_limpas
-        correcoes.append(f"Removidas {len(fotos_originais) - len(fotos_limpas)} foto(s) corrompida(s) da lista de render.")
+        correcoes.append(f"Expurgadas {len(fotos_originais) - len(fotos_limpas)} foto(s) com fundo branco ou corrompida(s) antes do render.")
 
     fotos_validas = len(fotos_limpas)
 
