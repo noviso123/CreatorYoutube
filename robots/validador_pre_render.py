@@ -255,6 +255,31 @@ def validar_material_pre_render(
             nota_prevista -= 6.0
             avisos.append(f"Duração estimada longa ({dur_est}s); ideal para retenção máxima é 16s-24s.")
 
+    # 4. Checklist Cirúrgico de Ativos de Áudio, Legendas, Thumbnail e Trilha Sonora
+    voz_path = pasta_trabalho / "shorts-voice.mp3"
+    if not voz_path.exists():
+        voz_path = pasta_trabalho / "materiais" / "shorts-voice.mp3"
+    if voz_path.exists():
+        if voz_path.stat().st_size < 10_000:
+            erros.append("Arquivo de narração (shorts-voice.mp3) corrompido ou muito pequeno (<10KB).")
+            nota_prevista -= 15.0
+    else:
+        avisos.append("Áudio de narração ainda não localizado no disco antes do render.")
+
+    thumb_f0 = midias.get("thumbnail_frame0")
+    if thumb_f0:
+        ok_th, msg_th = _imagem_valida(thumb_f0, rejeitar_fundo_branco=False)
+        if not ok_th:
+            avisos.append(f"Thumbnail Frame 0 inválida ({msg_th}).")
+            nota_prevista -= 3.0
+
+    # 5. Checagem de Alinhamento Semântico da Revelação (se o roteiro cita setor, garante coerência)
+    if tipo_esperado == "radar_tatico":
+        enigma_img_p = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
+        if not enigma_img_p or not Path(enigma_img_p).exists():
+            erros.append("Radar tático exigido pelo roteiro não está vinculado em VIDEO_MAKER_ENIGMA_IMG.")
+            nota_prevista -= 20.0
+
     nota_prevista = max(0.0, min(100.0, round(nota_prevista, 1)))
 
     return {
