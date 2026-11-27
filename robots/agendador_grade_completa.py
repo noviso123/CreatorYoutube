@@ -46,9 +46,9 @@ CANAIS_ORDEM = [
 # Canais bloqueados da automação em massa padrão (curadoria manual)
 CANAIS_BLOQUEADOS = {"drama-shorts-play"}
 
-# Horários em BRT (-03:00): jhonatansatiro1 com 2 Shorts/dia (12:00 e 18:15)
+# Horários em BRT (-03:00): jhonatansatiro1 com 2 Shorts/dia (09:00 e 18:00)
 HORARIOS_POR_CANAL = {
-    "jhonatansatiro1": ["12:00:00", "18:15:00"],
+    "jhonatansatiro1": ["09:00:00", "18:00:00"],
     "jhonatan-diaadia": ["19:30:00"],
     "spot-the-glitch": ["14:00:00", "20:00:00"],
     "constelacao-sistemica-terapia": ["08:30:00"],

@@ -144,7 +144,7 @@
       "avatar": "assets/jhonatan-avatar-preparado.png",
       "tokens_path": "credentials/youtube-tokens-jhonatansatiro1.json",
       "credentials_path": "credentials/google-youtube.json",
-      "horarios": "09:00,12:00,18:00",
+      "horarios": "09:00,18:00",
       "privacidade_padrao": "unlisted",
       "politica_seguranca_algoritmo": {
         "proibido": [
