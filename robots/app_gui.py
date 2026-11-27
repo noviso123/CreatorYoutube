@@ -2928,6 +2928,12 @@ class CreatorApp(tk.Tk):
         def _worker():
             code = -1
             try:
+                try:
+                    from robots.hw_accel import ativar_modo_alto_desempenho_windows, desativar_modo_alto_desempenho_windows
+                    ativar_modo_alto_desempenho_windows()
+                except Exception:
+                    desativar_modo_alto_desempenho_windows = None
+
                 self.proc_atual = subprocess.Popen(
                     cmd,
                     cwd=str(ROOT_DIR),
@@ -2949,6 +2955,11 @@ class CreatorApp(tk.Tk):
             except Exception as err:
                 self._log(f"[ERRO] {err}")
             finally:
+                try:
+                    if desativar_modo_alto_desempenho_windows is not None:
+                        desativar_modo_alto_desempenho_windows()
+                except Exception:
+                    pass
                 self.proc_atual = None
 
                 def _fim():
@@ -4300,6 +4311,12 @@ class CreatorApp(tk.Tk):
 
         def _runner():
             try:
+                try:
+                    from robots.hw_accel import ativar_modo_alto_desempenho_windows, desativar_modo_alto_desempenho_windows
+                    ativar_modo_alto_desempenho_windows()
+                except Exception:
+                    desativar_modo_alto_desempenho_windows = None
+
                 flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
                 env = os.environ.copy()
                 env["PYTHONIOENCODING"] = "utf-8"
@@ -4318,6 +4335,11 @@ class CreatorApp(tk.Tk):
                 self._log_massa(f"❌ Erro ao executar esteira: {exc}")
                 self.after(0, lambda: self.lbl_massa_status.configure(text="❌ Erro na execução.", fg=RED))
             finally:
+                try:
+                    if desativar_modo_alto_desempenho_windows is not None:
+                        desativar_modo_alto_desempenho_windows()
+                except Exception:
+                    pass
                 self._proc_massa = None
                 self.after(0, lambda: self.btn_massa_iniciar.configure(state="normal"))
                 self.after(0, lambda: self.btn_massa_simular.configure(state="normal"))
