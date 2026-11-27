@@ -459,6 +459,8 @@ def main():
     ap.add_argument("--sem-avatar", action="store_true", help="Gera em modo faceless/dark sem avatar")
     ap.add_argument("--text-file", default="", help="Arquivo .txt com roteiro personalizado para seguir fielmente")
     ap.add_argument("--descricao", default="", help="Descrição personalizada do tema para orientar/narrar o Short")
+    ap.add_argument("--nota-minima", type=float, default=90.0, help="Nota mínima do Quality Gate V6 (0-100)")
+    ap.add_argument("--sem-auto-melhorar", action="store_true", help="Desativa auto-cura do Quality Gate V6")
     args = ap.parse_args()
     if getattr(args, "publish_at", ""):
         os.environ["YOUTUBE_PUBLISH_AT"] = str(args.publish_at).strip()
@@ -553,7 +555,7 @@ def main():
     termo_midia = termo
     texto_custom = ""
     if getattr(args, "text_file", "") and Path(args.text_file).exists():
-        _tf_txt = Path(args.text_file).read_text(encoding="utf-8", errors="ignore").strip()
+        _tf_txt = Path(args.text_file).read_text(encoding="utf-8-sig", errors="ignore").lstrip("\ufeff").strip()
         if _tf_txt:
             texto_custom = _tf_txt
     elif getattr(args, "descricao", "").strip():
@@ -776,15 +778,45 @@ def main():
         except ImportError:
             import roteiro as _ROT_DIRECT  # type: ignore
 
-        print("PROGRESSO: 8 | Gerando roteiro Short (Free Claude)", flush=True)
-        pacote_rot = _ROT_DIRECT.gerar_roteiro_short(
-            termo=termo_fala or termo,
-            lang=lang_ativo or "pt-BR",
-            parte=p_num,
-            total_partes=total_p,
-            text_file=getattr(args, "text_file", "") or "",
-            descricao_extra=getattr(args, "descricao", "") or "",
-        )
+        _desc_extra_sh = getattr(args, "descricao", "") or ""
+        try:
+            try:
+                from robots.gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_sm, preparar_enigma_para_tema as _prep_tv_sm
+            except ImportError:
+                from gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_sm, preparar_enigma_para_tema as _prep_tv_sm  # type: ignore
+            if _eh_tv_sm(termo):
+                if not os.environ.get("VIDEO_MAKER_ENIGMA_IMG"):
+                    _enigma_info = _prep_tv_sm(termo, t_dir, canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""))
+                    if _enigma_info:
+                        os.environ["VIDEO_MAKER_ENIGMA_IMG"] = _enigma_info["enigma_img"]
+                        os.environ["VIDEO_MAKER_REVEAL_IMG"] = _enigma_info["reveal_img"]
+                        _pista = _enigma_info["pista_exata"]
+                        _desc_extra_sh = f"{_desc_extra_sh}\nREVELACAO EXATA DA IMAGEM DO TESTE (OBRIGATORIO USAR NO BLOCO 3): {_pista}".strip()
+                        print(f"> [shorts-maker] 🧩 Enigma visual gerado para o tema ({_enigma_info.get('enigma_tipo')} / {_enigma_info.get('enigma_pos')}) -> pista: {_pista}", flush=True)
+            else:
+                os.environ.pop("VIDEO_MAKER_ENIGMA_IMG", None)
+                os.environ.pop("VIDEO_MAKER_REVEAL_IMG", None)
+        except Exception as _err_ev:
+            print(f"> [shorts-maker] Aviso gerador de enigma: {_err_ev}", flush=True)
+
+        if texto_custom:
+            print("PROGRESSO: 8 | Usando roteiro literal (--text-file) sem IA", flush=True)
+            _linhas_lit = [ln.strip() for ln in texto_custom.splitlines() if ln.strip()]
+            pacote_rot = {
+                "titulo": termo_fala or termo,
+                "blocos": [{"texto": ln, "narracao": ln, "fala": ln, "titulo_card": ""} for ln in _linhas_lit],
+                "consultas_visuais": [],
+            }
+        else:
+            print("PROGRESSO: 8 | Gerando roteiro Short (Free Claude)", flush=True)
+            pacote_rot = _ROT_DIRECT.gerar_roteiro_short(
+                termo=termo_fala or termo,
+                lang=lang_ativo or "pt-BR",
+                parte=p_num,
+                total_partes=total_p,
+                text_file=getattr(args, "text_file", "") or "",
+                descricao_extra=_desc_extra_sh,
+            )
         blocos = []
         consultas_visuais_rot = []
         raw_blocos = pacote_rot.get("blocos") or []
@@ -799,6 +831,13 @@ def main():
             tipo_b = "gancho" if idx_b == 0 else ("cta" if idx_b == len(raw_blocos) - 1 else "fato")
             badge_b = (b.get("titulo_card") or "").strip().upper() or (_fb_dest if idx_b == 0 else _fb_fato)
             txt_b = str(b.get("texto") or "").strip()
+            if idx_b == 0 and txt_b:
+                # Regra Gancho Zero (0.0s–3.0s): remove pontuações que causam pausas/silêncios no Edge-TTS
+                _final_ponto = txt_b.endswith(".")
+                _corpo_g = re.sub(r"(\.\.\.|…|[!?,;:—–]|(?<!\d)\.(?!\d))", " ", txt_b)
+                txt_b = re.sub(r"\s{2,}", " ", _corpo_g).strip()
+                if _final_ponto and txt_b and not txt_b.endswith("."):
+                    txt_b += "."
             vq_b = str(b.get("busca_visual") or termo).strip()
             if vq_b and vq_b not in consultas_visuais_rot:
                 consultas_visuais_rot.append(vq_b)
@@ -811,6 +850,32 @@ def main():
                 "destaque": badge_b,
                 "busca_visual": vq_b,
             })
+        plano_vis_sh = None
+        try:
+            from robots import diretor_visual as _DV_SH
+            plano_vis_sh = _DV_SH.gerar_plano_visual(
+                termo_midia,
+                blocos,
+                canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+                out_path=t_dir / "plano_visual.json",
+                formato="9:16",
+            )
+            _cenas_pv_sh = {
+                int(c.get("indice")): c
+                for c in (plano_vis_sh.get("cenas") or [])
+                if isinstance(c, dict) and c.get("indice") is not None
+            }
+            consultas_visuais_rot.clear()
+            for _bi_pv, _blk_pv in enumerate(blocos):
+                _cpv = _cenas_pv_sh.get(_bi_pv)
+                if _cpv and _cpv.get("busca_visual"):
+                    _blk_pv["busca_visual"] = str(_cpv["busca_visual"]).strip()
+                _vqp = str(_blk_pv.get("busca_visual") or "").strip()
+                if _vqp and _vqp not in consultas_visuais_rot:
+                    consultas_visuais_rot.append(_vqp)
+            print(f"> [diretor-visual] Plano visual 9:16 gerado ({len(consultas_visuais_rot)} queries desambiguadas).", flush=True)
+        except Exception as _err_dv_sh:
+            print(f"> [diretor-visual] Aviso no plano 9:16 ({_err_dv_sh}); seguindo com queries do roteiro.", flush=True)
         info_viral = {
             "titulo_viral": pacote_rot.get("titulo") or termo,
             "descricao": pacote_rot.get("descricao") or "",
@@ -845,6 +910,7 @@ def main():
             n_clipes=mix_sh["clipes"],
             vertical=True,
             consultas_visuais=consultas_visuais_rot,
+            plano_visual=plano_vis_sh,
         )
 
         print("PROGRESSO: 20 | Gerando narração neural (TTS) + coletando mídia em paralelo", flush=True)
@@ -961,18 +1027,59 @@ def main():
         creditos = pacote.get("creditos", [])
         print(f"> [shorts-maker] Imagens coletadas: {len(pacote.get('fotos', []))} fotos + {len(pacote.get('cartoes', []))} cartões.")
 
+        pacote["plano_visual"] = plano_vis_sh
         pacote["parte"] = p_num if total_p > 1 else 0
         pacote["total_partes"] = total_p if p_num > 0 and total_p > 1 else 0
         _hook_b0 = str((blocos[0].get("texto") if blocos else "") or "").strip()
+        _txt_todos_sh = " ".join(str(b.get("texto") or "") for b in (blocos or []))
+        _enigma_env_sh = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
         _hook_curto = str(info_viral.get("headline_thumb") or "").strip()
-        if _hook_b0:
-            _stop_th = {"qual", "quais", "por", "que", "todo", "mundo", "está", "falando", "sobre", "agora", "neste", "episódio", "como", "para", "com", "uma", "uns", "das", "dos", "nos", "nas"}
+
+        def _nucleo_entidade_sh(t_raw: str) -> str:
+            _base = re.split(r"[:—–|]", str(t_raw or "").strip())[0].strip()
+            _ign = {"o", "a", "os", "as", "um", "uma", "de", "da", "do", "das", "dos", "que", "em", "no", "na", "teste", "visual", "desafio", "encontre", "ache"}
+            _ws_n = [re.sub(r"[^\wÀ-ÿ]", "", w) for w in _base.split()]
+            _ws_f = [w for w in _ws_n if len(w) >= 2 and w.lower() not in _ign]
+            return (" ".join(_ws_f[:2]) if _ws_f else "SEGREDO").upper()
+
+        _prova_sh = ""
+        _m_money = re.search(r"((?:US\$|R\$|\$)?\s*\d+(?:[.,]\d+)?\s*(?:milh[õo]es|bilh[õo]es|trilh[õo]es|mil))", _txt_todos_sh, re.I)
+        _m_ano = re.search(r"\b(19\d\d|20[0-2]\d)\b", f"{termo} {_txt_todos_sh}")
+        if _m_money:
+            _prova_sh = _m_money.group(1).strip().upper()
+            if _m_ano:
+                _prova_sh = f"{_prova_sh} • {_m_ano.group(1)}"
+        elif _enigma_env_sh and Path(_enigma_env_sh).exists():
+            _prova_sh = "5 SEGUNDOS • SÓ 3% ACERTAM"
+        elif _m_ano:
+            _prova_sh = f"ARQUIVO REAL • {_m_ano.group(1)}"
+        elif re.search(r"\b(cia|fbi|nasa|pent[áa]gono|desclassificad|secreto)\b", f"{termo} {_txt_todos_sh}", re.I):
+            _prova_sh = "DOCUMENTO OFICIAL"
+        pacote["subtitulo_prova"] = _prova_sh
+
+        if _enigma_env_sh and Path(_enigma_env_sh).exists():
+            _nuc_en = _nucleo_entidade_sh(termo)
+            if "cia" in f"{termo} {_txt_todos_sh}".lower():
+                _hook_curto = "TESTE DA CIA|ACHE O ERRO!"
+            elif _nuc_en and _nuc_en not in ("TESTE", "VISUAL", "ENIGMA"):
+                _hook_curto = f"{_nuc_en}|VOCÊ VÊ O ERRO?"
+            else:
+                _hook_curto = "TESTE VISUAL|ACHE O ERRO!"
+        elif _hook_b0:
+            _stop_th = {"qual", "quais", "por", "que", "todo", "mundo", "está", "falando", "sobre", "agora", "neste", "episódio", "como", "para", "com", "uma", "uns", "das", "dos", "nos", "nas", "o", "a", "os", "as", "um"}
             _pals_h = [p.strip(",;:!?") for p in _hook_b0.split() if p.strip(",;:!?")]
             _fortes = [p for p in _pals_h if p.lower() not in _stop_th and len(p) >= 2]
-            _escolhidas = (_fortes[:5] if len(_fortes) >= 2 else _pals_h[:5])
-            _hook_curto = " ".join(_escolhidas).rstrip(".,;:")
-            if _hook_b0.rstrip().endswith("?") and not _hook_curto.endswith("?"):
-                _hook_curto += "?"
+            _nuc_t = _nucleo_entidade_sh(termo)
+            if len(_fortes) >= 4:
+                _hook_curto = f"{' '.join(_fortes[:2])}|{' '.join(_fortes[2:4])}"
+            elif len(_fortes) >= 2:
+                _l2 = " ".join(_fortes[:2]).upper()
+                if _nuc_t and _nuc_t.split()[0] not in _l2:
+                    _hook_curto = f"{_nuc_t}|{_l2}"
+                else:
+                    _hook_curto = " ".join(_pals_h[:4])
+            else:
+                _hook_curto = " ".join(_pals_h[:4])
         _gancho_raw = _hook_curto or (info_viral or {}).get("capa") or (manchete if 0 < len(manchete.split()) <= 9 else termo)
         try:
             from robots.idioma_textos import rotulo as _rot_capa
@@ -1148,7 +1255,26 @@ def main():
             if not _fotos_th:
                 _fotos_th = [Path(p) for p in imagens if p and Path(p).exists()]
             _prints_th = [Path(p) for p in list(pacote.get("prints_x") or []) + list(pacote.get("prints_reddit") or []) if p and Path(p).exists()]
-            _th_idx = (max(1, int(p_num or 1)) - 1) % len(_fotos_th) if _fotos_th else 0
+            _foto_escolhida_th = None
+            if _fotos_th:
+                try:
+                    import cv2 as _cv_th, numpy as _np_th
+                    from PIL import Image as _PIL_TH
+                    _best_sc_th = -1e9
+                    for _cand_th in _fotos_th:
+                        with _PIL_TH.open(_cand_th) as _im_th:
+                            _sm_th = _np_th.asarray(_im_th.convert("RGB").resize((160, 90)))
+                        _g_th = _cv_th.cvtColor(_sm_th, _cv_th.COLOR_RGB2GRAY)
+                        _wh_th = float(_np_th.mean(_g_th > 235))
+                        _sc_th = float(_np_th.std(_g_th)) - (_wh_th * 180.0)
+                        if _sc_th > _best_sc_th:
+                            _best_sc_th = _sc_th
+                            _foto_escolhida_th = _cand_th
+                except Exception:
+                    _th_idx = (max(1, int(p_num or 1)) - 1) % len(_fotos_th)
+                    _foto_escolhida_th = _fotos_th[_th_idx]
+            _enigma_env_th = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
+            _enigma_p_th = Path(_enigma_env_th) if (_enigma_env_th and Path(_enigma_env_th).exists()) else None
             _th_p = _MS_TH.gerar_thumbnail_viral(
                 termo=termo,
                 parte=int(pacote.get("parte") or 0),
@@ -1157,8 +1283,10 @@ def main():
                 pasta=t_dir,
                 fe=fe,
                 avatar_path=Path(avatar_src) if (usar_avatar and avatar_src and Path(avatar_src).exists()) else None,
-                fundo_path=_fotos_th[_th_idx] if _fotos_th else None,
-                print_social_path=_prints_th[_th_idx % len(_prints_th)] if _prints_th else None,
+                fundo_path=_foto_escolhida_th,
+                print_social_path=_prints_th[0] if _prints_th else None,
+                enigma_path=_enigma_p_th,
+                subtitulo_prova=str(pacote.get("subtitulo_prova") or ""),
             )
             if _th_p and Path(_th_p).exists():
                 pacote["thumbnail_frame0"] = str(_th_p)
@@ -1166,7 +1294,7 @@ def main():
         except Exception as _err_th:
             print(f"> [shorts-maker] (pré-geração de thumbnail: {_err_th})")
 
-        # 5. render
+        # 5. render + Quality Gate científico V6 (com auto-cura quando abaixo da meta)
         saida = t_dir / "shorts.mp4"
         if not a_path.exists() or a_path.stat().st_size < 1000:
             print(f"> [shorts-maker] ⚠️ Áudio {a_path.name} ausente antes do render! Regenerando...", flush=True)
@@ -1177,6 +1305,87 @@ def main():
         if not saida.exists() or saida.stat().st_size < 50_000:
             print(f"> [shorts-maker] ❌ O vídeo do Short{tag_parte} não foi gerado ({saida}). Veja o erro acima.")
             sys.exit(5)
+
+        av_qg = None
+        try:
+            from robots import avaliador_shorts as _AV_QG
+            _en_qg = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
+            _rv_qg = str(os.environ.get("VIDEO_MAKER_REVEAL_IMG") or "").strip()
+            av_qg = _AV_QG.avaliar_short(t_dir, enigma_ref_path=_en_qg, reveal_ref_path=_rv_qg, registrar_aprendizado=False)
+            _nota_min_qg = float(getattr(args, "nota_minima", 90.0) or 90.0)
+            _hk_pts = float((av_qg.get("detalhes") or {}).get("hook_3s") or 0.0)
+            _fc_qg = list(av_qg.get("falhas_criticas") or [])
+            print(
+                f"> [quality-gate] Nota: {av_qg.get('nota_total')}/100 ({av_qg.get('status')}) | "
+                f"Hook 3s: {_hk_pts}/25 | críticas={_fc_qg} | motivos={av_qg.get('motivos_ajuste')}",
+                flush=True,
+            )
+            if (not getattr(args, "sem_auto_melhorar", False)) and (
+                float(av_qg.get("nota_total") or 0.0) < _nota_min_qg or _hk_pts < 23.0 or bool(_fc_qg)
+            ):
+                _re_render_qg = False
+                _mt_qg = av_qg.get("metricas_tecnicas") or {}
+                # Cura 1: Hook 3s acima de 2.75s -> acelera rate e enxuga Bloco 0 se IA
+                if _hk_pts < 23.0 or float(_mt_qg.get("bloco1_dur_s") or 0.0) > 2.75:
+                    _m_rt = re.match(r"([+-]?\d+)%", str(args.rate or "+5%").strip())
+                    _r_num = int(_m_rt.group(1)) if _m_rt else 5
+                    _rate_cura = f"+{min(10, _r_num + 3)}%"
+                    if (not texto_custom) and blocos and len(blocos[0]["texto"].split()) > 9:
+                        _b0_clean = re.sub(r"\s+em\s+(5|cinco)\s+segundos\b", "", blocos[0]["texto"], flags=re.I).strip()
+                        _b0_ws = _b0_clean.split()[:9]
+                        _stops_fim = {"da", "do", "de", "na", "no", "em", "para", "com", "por", "a", "o", "e", "que", "um", "uma", "das", "dos", "the", "of", "in", "on", "at", "to", "for", "an"}
+                        while len(_b0_ws) > 5 and _b0_ws[-1].lower().strip(",.;:!?") in _stops_fim:
+                            _b0_ws.pop()
+                        blocos[0]["texto"] = " ".join(_b0_ws).rstrip(",.;:!?")
+                        blocos[0]["text"] = blocos[0]["texto"]
+                    texto = " ".join(b["texto"] for b in blocos)
+                    print(f"> [quality-gate] 🔧 Auto-cura Hook 3s: rate {_rate_cura}, re-gerando narração...", flush=True)
+                    dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=_rate_cura, blocos=blocos)
+                    legendas = R.montar_legendas(tempos, blocos)
+                    inicios = R.tempos_dos_blocos(tempos, blocos)
+                    _re_render_qg = True
+                # Cura 2: Contaminação visual branca / UI -> re-sanitiza plano_visual e re-coleta mídias
+                if int(_mt_qg.get("white_ui_frames") or 0) > 0 or any("UI" in x for x in _fc_qg):
+                    print("> [quality-gate] 🔧 Auto-cura visual: re-sanitizando plano_visual e mídias...", flush=True)
+                    from robots import diretor_visual as _DV_CURA
+                    plano_vis_sh = _DV_CURA.gerar_plano_visual(
+                        termo_midia, blocos, canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+                        out_path=t_dir / "plano_visual.json", formato="9:16",
+                    )
+                    consultas_visuais_rot = [str(c.get("busca_visual") or termo).strip() for c in (plano_vis_sh.get("cenas") or [])]
+                    pacote = MAT.coletar(
+                        termo_midia, t_dir, fe, FFMPEG, [b["texto"] for b in blocos],
+                        total_fotos=meta_fotos, n_clipes=mix_sh["clipes"], vertical=True,
+                        consultas_visuais=consultas_visuais_rot, plano_visual=plano_vis_sh,
+                    )
+                    imagens = [str(m.get("arquivo")) for m in (pacote.get("fotos") or []) if m.get("arquivo")]
+                    _re_render_qg = True
+                if _re_render_qg:
+                    R.renderizar_short(fe, FFMPEG, t_dir, termo, blocos, legendas, inicios, imagens, avatar_video,
+                                       a_path, dur, saida, trilha, midias=pacote)
+                    av_qg2 = _AV_QG.avaliar_short(t_dir, enigma_ref_path=_en_qg, reveal_ref_path=_rv_qg, registrar_aprendizado=False)
+                    print(
+                        f"> [quality-gate] Pós-cura: {av_qg2.get('nota_total')}/100 ({av_qg2.get('status')}) | "
+                        f"Hook 3s: {(av_qg2.get('detalhes') or {}).get('hook_3s')}/25",
+                        flush=True,
+                    )
+                    if float(av_qg2.get("nota_total") or 0.0) >= float(av_qg.get("nota_total") or 0.0):
+                        av_qg = av_qg2
+            if isinstance(av_qg, dict):
+                (t_dir / "avaliacao_qualidade.json").write_text(json.dumps(av_qg, ensure_ascii=False, indent=2), encoding="utf-8")
+                try:
+                    from robots import aprendizado_continuo as _AP_REG_SM
+                    _cid_sm = os.environ.get("VIDEO_MAKER_CHANNEL", "") or canal_ativo
+                    _meta_e_sm = {
+                        "enigma_tipo": (_enigma_info or {}).get("enigma_tipo") if '_enigma_info' in locals() and _enigma_info else "",
+                        "enigma_pos": (_enigma_info or {}).get("enigma_pos") if '_enigma_info' in locals() and _enigma_info else "",
+                        "enigma_dificuldade": (_enigma_info or {}).get("enigma_dificuldade") if '_enigma_info' in locals() and _enigma_info else "",
+                    }
+                    _AP_REG_SM.registrar_avaliacao(_cid_sm, termo, av_qg, pasta=str(t_dir), meta_extra=_meta_e_sm)
+                except Exception as _err_ap:
+                    print(f"> [shorts-maker] (aprendizado contínuo: {_err_ap})", flush=True)
+        except Exception as _err_qg:
+            print(f"> [quality-gate] Aviso na auditoria automática: {_err_qg}", flush=True)
 
         # 6. metadados
         url_longo = args.url_longo or next((h.get("url", "") for h in reversed(hist) if h.get("tipo") == "longo"
@@ -1310,6 +1519,7 @@ def main():
             "totalParts": total_p if p_num > 0 else 0,
             "roteiro": "free_claude",
             "duracao": round(dur, 1),
+            "avaliacao_qualidade": av_qg,
         }
         (t_dir / "youtube-metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         (t_dir / "content.json").write_text(json.dumps({"searchTerm": termo, "prefix": "Quem é", "tipo": "shorts",

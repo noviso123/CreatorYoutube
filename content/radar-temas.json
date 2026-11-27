@@ -1,160 +1,43 @@
 {
-  "atualizadoEm": "2026-11-26T10:08:52",
-  "canal": "Jhonatan Satiro",
-  "pais": "BR",
-  "idioma": "pt-BR",
-  "nicho": "Inteligência Artificial, Agentes Autônomos & Tecnologia",
-  "contagem_fontes": {
-    "youtube": 20,
-    "google_trends": 10,
-    "reddit": 0,
-    "google_news": 20,
-    "x": 22
-  },
-  "temas": [
-    {
-      "tema": "Agentes de IA mudam mercado de software",
-      "prefixo": "URGENTE BR",
-      "gancho": "Seu trabalho vai mudar com agentes de IA até 2029?",
-      "angulo": "Análise de como agentes de IA estão redefinindo o desenvolvimento de software no Brasil.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "Como criar agente de IA para tarefas",
-      "prefixo": "PASSO A PASSO",
-      "gancho": "Você consegue automatizar tarefas repetitivas em 25 minutos sem código?",
-      "angulo": "Tutorial prático de como construir seu primeiro agente de IA do zero.",
-      "fonte": "YouTube + Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA e finanças: riscos e oportunidades",
-      "prefixo": "ALERTA FINANCEIRO",
-      "gancho": "Agentes de IA podem criar novas fraudes financeiras no Brasil? Saiba como se proteger.",
-      "angulo": "Discussão sobre os riscos de fraude e a adoção de IA em bancos e pagamentos no Brasil.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA na prática: exemplos reais",
-      "prefixo": "CASO REAL",
-      "gancho": "O que acontece quando 1000 IAs criam uma civilização no Minecraft?",
-      "angulo": "Análise de experimentos de IA autônoma e suas implicações no futuro da computação.",
-      "fonte": "YouTube",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "Automação de vendas com IA no varejo",
-      "prefixo": "NEGÓCIOS BR",
-      "gancho": "Agentes de IA estão transformando o atendimento e vendas na Black Friday?",
-      "angulo": "Estratégias de varejo usando agentes de IA para otimizar vendas no mercado brasileiro.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA no trabalho: novas competências 2027",
-      "prefixo": "CARREIRA BR",
-      "gancho": "Quais competências você precisa para sobreviver ao mercado de trabalho com IA em 2027?",
-      "angulo": "Guia sobre a nova cultura de trabalho e habilidades necessárias com a ascensão dos agentes de IA.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "Limites éticos dos agentes de IA",
-      "prefixo": "DEBATE ÉTICO",
-      "gancho": "Quando a IA age sozinha, quem é o responsável pelas falhas no Brasil?",
-      "angulo": "Discussão sobre responsabilidade legal e limites de controle em sistemas autônomos de IA.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA e pagamentos: Visa e stablecoins",
-      "prefixo": "FINTECH BR",
-      "gancho": "A IA já pode fazer compras por você? Testes de pagamento agêntico no Brasil.",
-      "angulo": "Como as grandes fintechs e bancos estão integrando IA em transações financeiras no Brasil.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "Adoção desigual de IA por PMEs",
-      "prefixo": "EMPREENDEDOR BR",
-      "gancho": "PMEs brasileiras estão ficando para trás na adoção de agentes de IA? Como mudar isso?",
-      "angulo": "Análise da disparidade na implementação de IA em pequenas e médias empresas no Brasil.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "Agentes de IA vs Automação tradicional",
-      "prefixo": "ENTENDA A DIFERENÇA",
-      "gancho": "Qual a diferença real entre um agente de IA e uma automação simples?",
-      "angulo": "Esclarecimento técnico sobre a evolução de automações para sistemas autônomos de IA.",
-      "fonte": "YouTube",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "LLMs e Agentes: Componentes essenciais",
-      "prefixo": "TECNOLOGIA DESCOMPLICADA",
-      "gancho": "Quais são os 3 componentes chave para construir um agente de IA funcional?",
-      "angulo": "Explicação técnica simplificada sobre memória, APIs e estrutura de um agente de IA.",
-      "fonte": "YouTube",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA e o futuro do trabalho brasileiro",
-      "prefixo": "VISÃO BRASIL",
-      "gancho": "Líderes brasileiros preveem que agentes de IA superarão humanos até 2029? O que esperar?",
-      "angulo": "Projeções de mercado e impacto da IA no cenário profissional brasileiro.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA na comunicação e vendas no Brasil",
-      "prefixo": "MARKETING BR",
-      "gancho": "Como agentes de IA estão dobrando o uso na comunicação e vendas brasileiras?",
-      "angulo": "Estudo de caso sobre a aplicação de IA em estratégias de comunicação e varejo no Brasil.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "Infraestrutura de IA: Chips e Big Techs",
-      "prefixo": "HARDWARE IA",
-      "gancho": "Como Nvidia, Google e Microsoft estão moldando a infraestrutura de IA global?",
-      "angulo": "Análise dos lançamentos de chips e infraestrutura que sustentam a revolução da IA.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA e o cotidiano brasileiro",
-      "prefixo": "NOVIDADE BR",
-      "gancho": "O brasileiro confia na IA para compras, mas não para gastar dinheiro? Por quê?",
-      "angulo": "Pesquisa de confiança do consumidor brasileiro em relação ao uso financeiro de agentes de IA.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA: do zero ao primeiro agente",
-      "prefixo": "DESAFIO RÁPIDO",
-      "gancho": "Construa seu primeiro agente de IA em menos de 25 minutos sem precisar programar?",
-      "angulo": "Guia rápido e acessível para iniciantes criarem agentes de IA práticos.",
-      "fonte": "YouTube",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA: o que podemos construir hoje",
-      "prefixo": "POTENCIAL IA",
-      "gancho": "Quais são os projetos reais que você pode construir usando agentes de IA agora?",
-      "angulo": "Mapeamento de aplicações práticas e possibilidades imediatas com agentes autônomos.",
-      "fonte": "YouTube",
-      "idioma": "pt-BR"
-    },
-    {
-      "tema": "IA e o futuro do trabalho em 2027",
-      "prefixo": "PREVISÃO 2027",
-      "gancho": "O que muda na cultura de trabalho quando agentes de IA são padrão em 2027?",
-      "angulo": "Previsões de mercado sobre a transformação cultural e operacional impulsionada por IA no Brasil.",
-      "fonte": "Google News",
-      "idioma": "pt-BR"
-    }
-  ]
+  "jhonatansatiro1": {
+    "nicho": "Mistérios, Curiosidades Ocultas, Enigmas Reais & Tecnologias Proibidas",
+    "diretriz_seguranca": "ZERO nudez, ZERO violência explícita, ZERO sangue, ZERO conteúdo sensível. Foco puramente em psicologia, segredos tecnológicos, arquivos confidenciais reais e desafios cognitivos.",
+    "pautas_validadas": [
+      {
+        "tema": "O Projeto Secreto da CIA que Tentou Ler Mentes (Projeto Stargate)",
+        "categoria": "tecnologia_proibida",
+        "hook": "Em 1978, o governo americano gastou 20 milhões de dólares para provar que a mente humana podia espiar bases inimigas. E o resultado foi assustador.",
+        "efeito_gta": "estrelas_procurado",
+        "potencial_retencao": "110%"
+      },
+      {
+        "tema": "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (A Sala Proibida)",
+        "categoria": "enigma_cognitivo",
+        "hook": "Olhe com muita atenção para essa imagem. Tem um detalhe bizarro escondido aqui e apenas 1% das pessoas com visão treinada consegue achar.",
+        "efeito_gta": "contador_tempo_e_alerta",
+        "potencial_retencao": "135%"
+      },
+      {
+        "tema": "A Patente Secreta que Podia Gerar Energia Infinita e Foi Confiscada",
+        "categoria": "tecnologia_oculta",
+        "hook": "Se você inventar algo eficiente demais, o governo pode confiscar sua patente sob a Lei de Sigilo de Invenções. Isso aconteceu com esse homem.",
+        "efeito_gta": "som_dinheiro_e_carimbo_secreto",
+        "potencial_retencao": "115%"
+      },
+      {
+        "tema": "O Que Acontece com o Seu Cérebro Quando Você Fica em Silêncio Absoluto por 45 Minutos",
+        "categoria": "curiosidade_psicologica",
+        "hook": "Ninguém no mundo conseguiu aguentar mais de 45 minutos dentro dessa sala. O que o seu cérebro começa a fazer é aterrorizante.",
+        "efeito_gta": "distorcao_visual_e_batimentos",
+        "potencial_retencao": "125%"
+      },
+      {
+        "tema": "O Arquivo Desclassificado sobre o Satélite Cavaleiro Negro",
+        "categoria": "misterio_espacial",
+        "hook": "Antes de qualquer país lançar o primeiro satélite ao espaço, astrônomos detectaram um objeto estranho orbitando a Terra. Até hoje ninguém explica o que era.",
+        "efeito_gta": "radar_sonar_e_alerta",
+        "potencial_retencao": "120%"
+      }
+    ]
+  }
 }

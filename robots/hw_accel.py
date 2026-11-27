@@ -234,11 +234,26 @@ def qsv_disponivel(ffmpeg_exe: str) -> bool:
     return bool(_probe_qsv_profile(ffmpeg_exe))
 
 
-def args_encoder_rapido(ffmpeg_exe: str, qualidade: int = 18) -> list[str]:
-    """Monta argumentos otimizados de vídeo (`h264_qsv` GPU ou `libx264` multi-thread) em Full HD 1080p master."""
+def args_audio_youtube_master(bitrate: str = "384k") -> list[str]:
+    """Especificação oficial YouTube Studio: AAC-LC 48 kHz Estéreo 384 kbps."""
+    return ["-c:a", "aac", "-profile:a", "aac_low", "-ar", "48000", "-ac", "2", "-b:a", str(bitrate)]
+
+
+def args_mp4_youtube_flags() -> list[str]:
+    """Contêiner MP4 padrão YouTube: sem listas de edição (`-use_editlist 0`) e átomo moov no início."""
+    return ["-use_editlist", "0", "-movflags", "+faststart"]
+
+
+def args_h264_bt709_bsf() -> list[str]:
+    """Bitstream filter H.264 para fixar metadados completos BT.709 (tv) sem reencodar vídeo (`-c:v copy`)."""
+    return ["-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0"]
+
+
+def args_encoder_rapido(ffmpeg_exe: str, qualidade: int = 17) -> list[str]:
+    """Monta argumentos otimizados de vídeo (`h264_qsv` GPU ou `libx264` multi-thread) no padrão YouTube High."""
     q = max(16, min(28, int(qualidade)))
     profile = _probe_qsv_profile(ffmpeg_exe)
-    bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if profile == "fast":
         return [
             "-c:v", "h264_qsv",
@@ -246,6 +261,8 @@ def args_encoder_rapido(ffmpeg_exe: str, qualidade: int = 18) -> list[str]:
             "-global_quality", str(q),
             "-profile:v", "high",
             "-level", "4.2",
+            "-g", "15",
+            "-bf", "2",
             "-async_depth", "4",
             "-look_ahead", "0",
             "-pix_fmt", "nv12",
@@ -258,6 +275,8 @@ def args_encoder_rapido(ffmpeg_exe: str, qualidade: int = 18) -> list[str]:
             "-global_quality", str(q),
             "-profile:v", "high",
             "-level", "4.2",
+            "-g", "15",
+            "-bf", "2",
             "-pix_fmt", "nv12",
             *bt709,
         ]
@@ -268,6 +287,10 @@ def args_encoder_rapido(ffmpeg_exe: str, qualidade: int = 18) -> list[str]:
         "-crf", str(max(16, q - 1)),
         "-profile:v", "high",
         "-level", "4.2",
+        "-g", "15",
+        "-bf", "2",
+        "-flags", "+cgop",
+        "-coder", "1",
         "-threads", str(n_threads),
         "-pix_fmt", "yuv420p",
         *bt709,
@@ -504,7 +527,7 @@ def args_master_4k_hw(
             ]
             return ([], vf_args, v_args, (out_w, out_h), True)
 
-    bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if usar_vpp_env and _probe_qsv_vpp_4k(ffmpeg_exe, out_w, out_h):
         pre_args = ["-init_hw_device", "qsv=qs:hw,child_device_type=dxva2", "-filter_hw_device", "qs"]
         vf_args = [
@@ -515,6 +538,10 @@ def args_master_4k_hw(
             "-c:v", "h264_qsv",
             "-preset", "veryfast",
             "-global_quality", str(q),
+            "-profile:v", "high",
+            "-level", "5.1",
+            "-g", "15",
+            "-bf", "2",
             "-async_depth", "4",
             "-look_ahead", "0",
             *bt709,
@@ -533,6 +560,10 @@ def args_master_4k_hw(
             "-c:v", "h264_qsv",
             "-preset", "veryfast",
             "-global_quality", str(q),
+            "-profile:v", "high",
+            "-level", "5.1",
+            "-g", "15",
+            "-bf", "2",
             "-async_depth", "6",
             "-look_ahead", "0",
             "-pix_fmt", "nv12",
@@ -544,6 +575,12 @@ def args_master_4k_hw(
             "-c:v", "libx264",
             "-preset", "superfast",
             "-crf", str(max(16, q - 1)),
+            "-profile:v", "high",
+            "-level", "5.1",
+            "-g", "15",
+            "-bf", "2",
+            "-flags", "+cgop",
+            "-coder", "1",
             "-threads", str(n_threads),
             "-pix_fmt", "yuv420p",
             *bt709,
@@ -602,12 +639,16 @@ def args_master_4k(
         "-vf",
         f"unsharp=3:3:0.32:3:3:0.0,zscale=w={out_w}:h={out_h}:filter=lanczos",
     ]
-    bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if _probe_qsv_4k(ffmpeg_exe):
         v_args = [
             "-c:v", "h264_qsv",
             "-preset", "veryfast",
             "-global_quality", str(q),
+            "-profile:v", "high",
+            "-level", "5.1",
+            "-g", "15",
+            "-bf", "2",
             "-async_depth", "6",
             "-look_ahead", "0",
             "-pix_fmt", "nv12",
@@ -619,6 +660,12 @@ def args_master_4k(
             "-c:v", "libx264",
             "-preset", "superfast",
             "-crf", str(max(16, q - 1)),
+            "-profile:v", "high",
+            "-level", "5.1",
+            "-g", "15",
+            "-bf", "2",
+            "-flags", "+cgop",
+            "-coder", "1",
             "-threads", str(n_threads),
             "-pix_fmt", "yuv420p",
             *bt709,

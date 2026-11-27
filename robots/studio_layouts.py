@@ -164,10 +164,10 @@ def escolher_modo_hibrido(
             return "h3_broadcast"
         return "h1_spotlight"
 
-    # Vídeo Longo (16:9): Re-Hook visual em H3 Broadcast a cada 4 cenas no início da cena; H2 Bento em dados/provas; H1 no storytelling
-    if (scene_idx % 4 == 3 and cut_idx == 0) or emo == "virada_revelacao":
+    # Vídeo Longo (16:9): layout linear e estável durante toda a cena (sem vai-e-volta por cut_idx)
+    if (scene_idx % 4 == 3) or emo == "virada_revelacao":
         return "h3_broadcast"
-    if bool(has_numbers) or bool(has_sidebar) or lh in ("bento", "stats", "sidebar", "kpi") or (scene_idx % 4 == 2 and cut_idx % 2 == 0):
+    if bool(has_numbers) or bool(has_sidebar) or lh in ("bento", "stats", "sidebar", "kpi") or (scene_idx % 4 == 2):
         return "h2_bento"
 
     return "h1_spotlight"
@@ -930,13 +930,6 @@ def _desenhar_particulas_3d(
         py = max(72, min(h - 24, int((ny - dy) * h)))
         _blend_rgba(canvas, sp_near_a if idx % 2 == 0 else sp_near_c, (px, py))
 
-    # Micro-pulsação periférica subliminar (respiração de borda sincronizada à energia vocal que ancora o olhar no centro)
-    if ener > 0.38:
-        cd_p = ImageDraw.Draw(canvas, "RGBA")
-        p_al = int(28 + 52 * ((ener - 0.38) / 0.62) * (0.5 + 0.5 * math.sin(t_sec * 5.2)))
-        col_p = accent_rgb[:3] if ener > 0.68 else cyan_rgb[:3]
-        cd_p.rectangle((1, 9, w - 2, h - 2), outline=col_p + (p_al,), width=2)
-
 
 def _desenhar_aura_estudio_avatar(
     canvas: Image.Image,
@@ -1171,12 +1164,21 @@ def _compose_viewport_card(
     # Caminho ultrarrápido zero-copy: mantém painel em NumPy BGR e cola direto no canvas RGBA via Rust SIMD!
     _dst_buf_vp = getattr(canvas, "_np_buf", None)
     _, _rs_paste_vp = _obter_rust_v2_sl()
+    _mk_low = str(media_kind or "").strip().lower()
+    _pode_cache_vp = (not animate_motion) and (_mk_low == "foto")
     if use_bgr and _dst_buf_vp is not None and (_rs_paste_vp is not None or _RUST_COMPOSITE_VP is not None):
         _vp_bgr_ck = None
         panel_bgr = None
-        # Cache por id(vp_bgr) apenas para fotos estáticas (quando media_kind != 'clipe' e não animado)
-        if not animate_motion and str(media_kind).lower() != "clipe":
-            _vp_bgr_ck = (id(vp_bgr), iw, ih, rw, rh, bool(fit_exact), round(max_cover_ratio, 2), b_col, round(fx_foc, 2), round(fy_foc, 2))
+        # Cache apenas para fotos estáticas reais com assinatura rápida de pixels (nunca para clipes/vídeos ou vazio)
+        if _pode_cache_vp:
+            _pix_sig = (
+                int(vp_bgr[0, 0, 0]),
+                int(vp_bgr[ih // 2, iw // 2, 1]),
+                int(vp_bgr[ih - 1, iw - 1, 2]),
+                int(vp_bgr[ih // 4, (iw * 3) // 4, 0]),
+                int(vp_bgr[(ih * 3) // 4, iw // 4, 2]),
+            )
+            _vp_bgr_ck = (id(vp_bgr), _pix_sig, iw, ih, rw, rh, bool(fit_exact), round(max_cover_ratio, 2), b_col, round(fx_foc, 2), round(fy_foc, 2))
             panel_bgr = _VP_PANEL_BGR_CACHE.get(_vp_bgr_ck)
 
         if panel_bgr is None:
@@ -1239,8 +1241,16 @@ def _compose_viewport_card(
 
     else:
         _vp_ck = None
-        if not animate_motion and str(media_kind).lower() != "clipe" and src_obj is not None:
-            _vp_ck = (id(src_obj), iw, ih, rw, rh, bool(fit_exact), round(max_cover_ratio, 2), b_col, round(fx_foc, 2), round(fy_foc, 2))
+        if _pode_cache_vp and src_obj is not None:
+            if use_bgr:
+                _pix_sig_p = (
+                    int(vp_bgr[0, 0, 0]),
+                    int(vp_bgr[ih // 2, iw // 2, 1]),
+                    int(vp_bgr[ih - 1, iw - 1, 2]),
+                )
+            else:
+                _pix_sig_p = src_obj.getpixel((iw // 2, ih // 2))
+            _vp_ck = (id(src_obj), _pix_sig_p, iw, ih, rw, rh, bool(fit_exact), round(max_cover_ratio, 2), b_col, round(fx_foc, 2), round(fy_foc, 2))
             _vp_cached = _VP_PANEL_CACHE.get(_vp_ck)
             if _vp_cached is not None:
                 panel = _vp_cached
@@ -1728,6 +1738,7 @@ def render_hybrid_16x9_frame(
     caption_highlight: str = "",
     spotlight_focus: bool = False,
     scene_tag: str = "default",
+    media_kind: str = "",
 ) -> np.ndarray:
     """Renderiza um quadro 1920x1080 completo no sistema híbrido (`h1_spotlight`, `h2_bento` ou `h3_broadcast`)."""
     W, H = 1920, 1080
@@ -1898,7 +1909,7 @@ def render_hybrid_16x9_frame(
         for _li_b, _ln_b in enumerate(_b_lines):
             d.text((104, _by_start + _li_b * 34), _ln_b, font=_f_b_ctx, fill=(244, 248, 255, 255))
 
-        _compose_viewport_card(canvas, None, (604, 172, 1754, 818), cyan, progress=shot_progress, fit_exact=bool(spotlight_focus), max_cover_ratio=1.38, vp_bgr=vp_bgr, v_energy=v_energy)
+        _compose_viewport_card(canvas, None, (604, 172, 1754, 818), cyan, progress=shot_progress, fit_exact=bool(spotlight_focus), max_cover_ratio=1.38, vp_bgr=vp_bgr, v_energy=v_energy, media_kind=media_kind)
         d = ImageDraw.Draw(canvas, "RGBA")
         tag_s = _T("hud_fonte_oficial", l_code)
         d.rounded_rectangle((624, 192, 912, 232), radius=11, fill=card_fill + (238,), outline=cyan + (210,), width=2)
@@ -1921,7 +1932,7 @@ def render_hybrid_16x9_frame(
                 _blend_rgba_crop_h(canvas, busto_big, (bx_host, by_host), crop_h)
         else:
             _draw_faceless_16x9_stage_card(44, 146, 588, 756)
-        _compose_viewport_card(canvas, None, (630, 146, 1832, 822), accent, progress=shot_progress, layered_back=False, fit_exact=bool(spotlight_focus), max_cover_ratio=1.38, vp_bgr=vp_bgr, v_energy=v_energy)
+        _compose_viewport_card(canvas, None, (630, 146, 1832, 822), accent, progress=shot_progress, layered_back=False, fit_exact=bool(spotlight_focus), max_cover_ratio=1.38, vp_bgr=vp_bgr, v_energy=v_energy, media_kind=media_kind)
         d = ImageDraw.Draw(canvas, "RGBA")
         live_tag = f"{_T('hud_fonte_vivo', l_code)}  •  {keyword.upper()[:16] if keyword else _T('hud_doc_visual', l_code)}"
         d.rounded_rectangle((654, 166, 1030, 208), radius=11, fill=card_fill + (238,), outline=cyan + (220,), width=2)
@@ -1933,7 +1944,7 @@ def render_hybrid_16x9_frame(
         # H1 Spotlight Documental: Título do capítulo limpo + Deck 16:9 Exato (1202x676) sem cortar topo/laterais + Busto + Lower-Third
         _compose_viewport_card(
             canvas, None, (580, 146, 1782, 822), cyan, progress=shot_progress,
-            layered_back=False, spotlight_box=None, tilt_perspective=False, fit_exact=bool(spotlight_focus), max_cover_ratio=1.38, vp_bgr=vp_bgr, v_energy=v_energy,
+            layered_back=False, spotlight_box=None, tilt_perspective=False, fit_exact=bool(spotlight_focus), max_cover_ratio=1.38, vp_bgr=vp_bgr, v_energy=v_energy, media_kind=media_kind,
         )
 
         if avatar_talking is not None:

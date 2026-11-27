@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Orquestrador Multi-Canal com Validação Prévia de Cota (Grade 30/11 a 10/12).
-Regras:
-1. Valida se o canal tem cota/permissão de upload ativa ANTES de iniciar qualquer geração pesada.
-2. Se a cota do canal estiver esgotada, pula imediatamente para o próximo canal sem desperdiçar recursos.
-3. Fornece temas dinâmicos de alta viralidade calibrados pelo nicho oficial de cada canal.
-4. Gera Shorts com agendamento direto (--publish-at YYYY-MM-DDTHH:MM:SSZ).
-5. Limpa automaticamente mídias brutas pós-upload para manter o disco leve.
+==============================================================================
+   ORQUESTRADOR MULTI-CANAL DE PROGRAMAÇÃO EM MASSA (SHORTS 2x/DIA ATÉ 10/12)
+==============================================================================
+Modos de operação:
+  1. --dry-run       : Constrói/atualiza a grade JSON persistente e lista todos os slots
+  2. --somente-gerar : Renderiza localmente os Shorts pendentes (sem consumir cota da API)
+  3. --publicar-fila : Faz upload agendado dos Shorts já gerados via YouTube API v3
+  4. Padrão (sem flag): Checa cota, gera e agenda diretamente um a um
+==============================================================================
 """
 from __future__ import annotations
 
@@ -20,82 +22,97 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT_DIR / "content"
+VIDEOS_DIR = ROOT_DIR / "videos"
 LOCK_FILE = CONTENT_DIR / ".agendador_grade.lock"
 
-# Canais bloqueados permanentemente da automação em massa (curadoria manual do criador)
-CANAIS_BLOQUEADOS = {"drama-shorts-play"}
-
+# Ordem oficial dos 5 canais ativos
 CANAIS_ORDEM = [
-    "jhonatan-satiro",
-    "dossies-gta-6",
-    "inside-hidden-tech",
-    "geheime-verborgene-geschichte",
+    "jhonatansatiro1",
+    "jhonatan-diaadia",
+    "spot-the-glitch",
     "constelacao-sistemica-terapia",
+    "drama-shorts-play",
 ]
 
-HORARIOS_CANAL = {
-    "jhonatan-satiro": "12:00:00",
-    "dossies-gta-6": "18:00:00",
-    "inside-hidden-tech": "15:00:00",
-    "geheime-verborgene-geschichte": "17:00:00",
-    "constelacao-sistemica-terapia": "19:00:00",
+# Canais bloqueados da automação em massa padrão (curadoria manual)
+CANAIS_BLOQUEADOS = {"drama-shorts-play"}
+
+# Horários em BRT (-03:00): jhonatansatiro1 com 2 Shorts/dia (12:00 e 18:15)
+HORARIOS_POR_CANAL = {
+    "jhonatansatiro1": ["12:00:00", "18:15:00"],
+    "jhonatan-diaadia": ["19:30:00"],
+    "spot-the-glitch": ["14:00:00", "20:00:00"],
+    "constelacao-sistemica-terapia": ["08:30:00"],
+    "drama-shorts-play": ["21:00:00"],
 }
 
-# Banco rico de temas exclusivos por canal para cobrir todos os dias até 10/12
+# Já agendados anteriormente (evita duplicação no mesmo slot)
+SLOTS_PRE_AGENDADOS = {
+    "jhonatansatiro1": {
+        "2026-11-27T18:15:00-03:00": {
+            "video_id": "3pZ_zdJc4_A",
+            "tema": "O Teste Visual do Projeto Stargate: Encontre o Número 7 Invertido em 5 Segundos",
+            "title": "Teste do Projeto Stargate da CIA Reprova 99% em 5 Segundos! 😱 #shorts",
+            "video_path": str(VIDEOS_DIR / "jhonatansatiro1" / "stargate-teste-amanha-27-11" / "shorts" / "parte_1" / "shorts.mp4"),
+        }
+    }
+}
+
+# 28 temas virais únicos e 100% seguros para jhonatansatiro1 (27/11 a 10/12 — 2/dia)
 TEMAS_CANAL = {
-    "jhonatan-satiro": [
-        "Modelos de IA Locais vs Nuvem: O Que Muda em 2026",
-        "Como Criar Automações de IA com Baixo Consumo de Memória",
-        "Novos Agentes de IA Open Source Que Superam o ChatGPT",
-        "GPUs de Inteligência Artificial: O Que Esperar da Próxima Geração",
-        "Autonomia de Agentes de IA: Onde as Big Techs Estão Investindo",
-        "Segurança de Dados e Privacidade em Modelos de Linguagem",
-        "Ferramentas de IA Gratuitas Que Substituem Softwares Pagos",
-        "O Impacto da Inteligência Artificial nos Empregos de Tecnologia",
-        "Robôs Humanoides Integrados com Modelos de Visão e Linguagem",
-        "A Corrida dos Chips de IA: Nvidia, Google e Apple no Mercado",
-        "Como Agentes Autônomos Vão Mudar o Desenvolvimento de Software"
+    "jhonatansatiro1": [
+        "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (O Erro no Relógio)",
+        "A Patente Secreta de Energia Infinita que o Governo Confiscou em 1943",
+        "O Teste da CIA de 1962: Encontre a Letra Escondida Antes do Tempo Acabar",
+        "O Que Acontece com o Seu Cérebro Após 45 Minutos em Silêncio Absoluto",
+        "O Arquivo Desclassificado da NASA Sobre o Satélite Cavaleiro Negro",
+        "Desafio Visual Nível Impossível: Qual Objeto Está Fora de Lugar em 5 Segundos",
+        "O Experimento Secreto de MKUltra com Ondas Sonoras Que Foi Vazado",
+        "Teste Psicológico da CIA: O Que Você Vê Primeiro Revela Como Pensa",
+        "A Cidade Subterrânea Descoberta por Acidente que Ninguém Pode Visitar",
+        "Desafio de Percepção: Encontre a Sombra Que Não Faz Sentido em 5 Segundos",
+        "O Projeto Secreto do Pentágono Sobre Sinais de Rádio Vindos do Oceano",
+        "A Ilusão de Ótica que Prova Como Seu Cérebro Engana Seus Próprios Olhos",
+        "O Dispositivo de Nikola Tesla que Sumiu do Cofre Logo Após 1943",
+        "Teste de Foco Extremo: Ache o Número Diferente na Matriz em 5 Segundos",
+        "Por Que Aviões São Proibidos de Sobrevoar Esta Ilha Misteriosa até Hoje",
+        "O Teste Visual de Memória Fotográfica Aplicado em Pilotos de Caça",
+        "A Anomalia no Mapa da Antártida que a NASA Tentou Explicar em 2024",
+        "Desafio Cognitivo: Qual Porta Leva à Saída Certa em Apenas 5 Segundos",
+        "O Bunker Secreto Sob o Aeroporto que Continua Fechado ao Público",
+        "Teste de Atenção da CIA: Quantos Erros Ocultos Você Encontra Nesta Cena",
+        "A Tecnologia Antiga de 2000 Anos Que Funcionava Como Computador Mecânico",
+        "Desafio dos 1%: Descubra O Que Está Invertido Nesta Foto em 5 Segundos",
+        "O Código Indecifrável Deixado no Memorial da Sede da CIA em Langley",
+        "Teste de QI Rápido: Qual Linha É Maior Nesta Ilusão Clássica",
+        "Os 3 Segundos Que Separaram a Terra de Um Apagão Solar Global",
+        "Desafio Visual Final: Encontre o Símbolo Repetido Antes do Relógio Zerar",
+        "A Patente Militar de Camuflagem Óptica Que Deixa Objetos Invisíveis",
+        "O Enigma da Câmara Ressonante de 5 Mil Anos que Amplifica a Voz",
     ],
-    "dossies-gta-6": [
-        "GTA 6: O Segredo dos Grafismos da Água e Física RAGE 9",
-        "GTA 6: Como a Rockstar Criou o Clima Dinâmico e Furacões",
-        "GTA 6: O Sistema de Inteligência da Polícia de Vice City",
-        "GTA 6: Detalhes Escondidos nas Ruas e Bairros de Leonida",
-        "GTA 6: A Evolução dos Veículos e Customização em Vice City",
-        "GTA 6: Comportamento dos NPCs em Situações de Pânico e Trânsito",
-        "GTA 6: A História de Lucia e Jason no Cenário Criminal",
-        "GTA 6: As Armas e o Sistema de Coldre Realista Confirmados",
-        "GTA 6: Comparativo de Escala do Mapa com GTA 5 e Red Dead 2",
-        "GTA 6: Economia Secreta e Assaltos Planejados em Leonida",
-        "GTA 6: As Novas Mecânicas de Vida Noturna e Eventos Aleatórios"
+    "jhonatan-diaadia": [
+        "Bastidores Reais da Minha Rotina Criando Canais com Inteligência Artificial",
+        "O Que Aprendi Analisando Retenção nos Primeiros 3 Segundos de Shorts",
+        "Como Organizo Meu Fluxo Diário de Roteiro, Áudio e Edição Automática",
+        "Erros Que Me Fizeram Perder Views no Começo e Como Corrigi Cada Um",
+        "Um Dia Testando Novas Ideias e Otimizando Scripts para Escalar no YouTube",
     ],
-    "inside-hidden-tech": [
-        "The Trillion Dollar AI Chip Race: Inside Nvidia's Monopoly",
-        "Why Liquid Cooled Data Centers Are Taking Over Silicon Valley",
-        "How Quantum Computing Will Break Current Encryption Standards",
-        "SpaceX Starshield: The Hidden Military Satellite Constellation",
-        "OpenAI Next Frontier: What Comes After Reasoning Models",
-        "The Secret Semiconductor Supply Chain Powering Global AI",
-        "How Autonomous Drones Are Changing Modern Defense Systems",
-        "Silicon Valley's Power Grid Crisis: How Big Tech Needs Nuclear Energy",
-        "Inside the Subsea Internet Cables That Connect the World",
-        "Apple's Secret On-Device AI Architecture Explained",
-        "The Rise of Neuromorphic Computing: Brain-Inspired Hardware"
-    ],
-    "geheime-verborgene-geschichte": [
-        "Geheime Bunker der Alpen: Was Unterirdisch Noch Existiert",
-        "Habsburger Geheimarchive: Verschwundene Dokumente aus Wien",
-        "Spionage im Kalten Krieg: Warum Wien die heimliche Hauptstadt war",
-        "Vergessene Festungen und Bergtunnel in Österreich",
-        "Die geheimen Goldreserven und Mythen der Bergseen",
-        "Militärische Sperrgebiete in den Alpen seit 1945",
-        "Verschlüsselte Funksprüche und Geheimsender in den Bergen",
-        "Unterirdische Netzwerke unter historischen Altstädten",
-        "Geheime Waffenprojekte in alpinen Stollen im Zweiten Weltkrieg",
-        "Die Wahrheit über verschollene Kunstschätze in den Alpen",
-        "Verlassene Militärbunker an den Grenzen Mitteleuropas"
+    "spot-the-glitch": [
+        "Stop Scrolling Only 1 Percent Spot What Is Wrong Here in 5 Seconds",
+        "The Declassified CIA Visual Matrix Test 99 Percent Fail Under Pressure",
+        "Spot the Hidden Inverted Symbol Before the 5 Second Timer Ends",
+        "Why This 1978 Stargate Coordinate Sheet Confuses the Human Brain",
+        "Find the Impossible Shadow Detail in This Photo in 5 Seconds",
+        "This Optical Illusion Proves Your Brain Auto Corrects Reality",
     ],
     "constelacao-sistemica-terapia": [
         "As 3 Leis do Amor de Bert Hellinger na Vida Prática",
@@ -108,22 +125,90 @@ TEMAS_CANAL = {
         "Frases de Solução Sistêmica Para Desatar Nós Emocionais",
         "Prosperidade e Dinheiro Sob a Visão da Terapia Sistêmica",
         "Como Estabelecer Limites Saudáveis Sem Culpa na Família",
-        "O Perdão Sistêmico: Como Deixar o Passado Onde Ele Pertence"
+        "O Perdão Sistêmico: Como Deixar o Passado Onde Ele Pertence",
     ],
     "drama-shorts-play": [
         "Mininovela Episódio 1: O Testamento Que Dividiu a Família",
         "Mininovela Episódio 2: A Mensagem Que Revelou Toda a Traição",
         "Mininovela Episódio 3: O Retorno de Quem Todos Julgavam Culpado",
-        "Mininovela Episódio 4: A Prova Que Destruiu o Casamento Perfeito",
-        "Mininovela Episódio 5: O Segredo Guardado no Cofre da Mansão",
-        "Mininovela Episódio 6: A Herança Que Ninguém Esperava Receber",
-        "Mininovela Episódio 7: O Flagrante no Meio da Festa de Noivado",
-        "Mininovela Episódio 8: A Vingança Silenciosa Que Começou no Trabalho",
-        "Mininovela Episódio 9: A Descoberta da Verdadeira Identidade",
-        "Mininovela Episódio 10: O Confronto Final Cara a Cara com a Rival",
-        "Mininovela Episódio 11: A Reviravolta Que Mudou o Destino de Todos"
-    ]
+    ],
 }
+
+
+def _grade_json_path(canal_id: str, data_fim: str) -> Path:
+    suf = data_fim.replace("-", "")[-4:]
+    return CONTENT_DIR / f"grade-shorts-{canal_id}-{suf}.json"
+
+
+def _carregar_ou_criar_grade(canal_id: str, data_inicio: str, data_fim: str) -> tuple[Path, dict]:
+    gp = _grade_json_path(canal_id, data_fim)
+    grade = {"canal_id": canal_id, "data_inicio": data_inicio, "data_fim": data_fim, "slots": []}
+    existentes: dict[str, dict] = {}
+    if gp.exists():
+        try:
+            grade_lida = json.loads(gp.read_text(encoding="utf-8"))
+            for s in grade_lida.get("slots", []):
+                existentes[str(s.get("publish_at") or "")] = s
+        except Exception:
+            pass
+
+    horarios = HORARIOS_POR_CANAL.get(canal_id, ["12:00:00"])
+    temas = list(TEMAS_CANAL.get(canal_id, []))
+    pre = SLOTS_PRE_AGENDADOS.get(canal_id, {})
+
+    dt_cur = datetime.strptime(data_inicio, "%Y-%m-%d")
+    dt_end = datetime.strptime(data_fim, "%Y-%m-%d")
+    novos_slots = []
+    idx_tema = 0
+
+    while dt_cur <= dt_end:
+        ds = dt_cur.strftime("%Y-%m-%d")
+        for h in horarios:
+            pub_at = f"{ds}T{h}-03:00"
+            if pub_at in pre:
+                p_info = pre[pub_at]
+                novos_slots.append({
+                    "slot": f"{ds}_{h[:5].replace(':', '')}",
+                    "data": ds,
+                    "hora_brt": h[:5],
+                    "publish_at": pub_at,
+                    "tema": p_info["tema"],
+                    "title": p_info.get("title", p_info["tema"]),
+                    "status": "agendado",
+                    "video_id": p_info["video_id"],
+                    "video_path": p_info["video_path"],
+                })
+                continue
+
+            if pub_at in existentes:
+                novos_slots.append(existentes[pub_at])
+                idx_tema += 1
+            else:
+                tema = temas[idx_tema % len(temas)] if temas else f"Mistério {ds} {h[:5]}"
+                idx_tema += 1
+                novos_slots.append({
+                    "slot": f"{ds}_{h[:5].replace(':', '')}",
+                    "data": ds,
+                    "hora_brt": h[:5],
+                    "publish_at": pub_at,
+                    "tema": tema,
+                    "title": "",
+                    "status": "pendente",
+                    "video_id": "",
+                    "video_path": "",
+                })
+        dt_cur += timedelta(days=1)
+
+    grade["slots"] = novos_slots
+    grade["atualizado_em"] = datetime.now().isoformat(timespec="seconds")
+    gp.parent.mkdir(parents=True, exist_ok=True)
+    gp.write_text(json.dumps(grade, indent=2, ensure_ascii=False), encoding="utf-8")
+    return gp, grade
+
+
+def _salvar_grade(gp: Path, grade: dict) -> None:
+    grade["atualizado_em"] = datetime.now().isoformat(timespec="seconds")
+    gp.write_text(json.dumps(grade, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def checar_cota(canal_id: str) -> bool:
@@ -145,47 +230,31 @@ def checar_cota(canal_id: str) -> bool:
         return False
 
 
-def obter_dias_pendentes(canal_id: str, data_inicio: str = "2026-11-30", data_fim: str = "2026-12-10") -> list[str]:
-    hist_p = CONTENT_DIR / "historico-temas.json"
-    agendados = set()
-    if hist_p.exists():
-        try:
-            dados = json.loads(hist_p.read_text(encoding="utf-8"))
-            for r in dados:
-                if r.get("canal_id") == canal_id:
-                    dt = str(r.get("publishAt") or r.get("data") or "")[:10]
-                    if dt:
-                        agendados.add(dt)
-        except Exception:
-            pass
-
-    dt_cur = datetime.strptime(data_inicio, "%Y-%m-%d")
-    dt_end = datetime.strptime(data_fim, "%Y-%m-%d")
-    faltando = []
-    while dt_cur <= dt_end:
-        ds = dt_cur.strftime("%Y-%m-%d")
-        if ds not in agendados:
-            faltando.append(ds)
-        dt_cur += timedelta(days=1)
-    return faltando
-
-
-def gerar_e_publicar_short(canal_id: str, dia_str: str, tema: str) -> bool:
-    hora = HORARIOS_CANAL.get(canal_id, "12:00:00")
-    publish_at = f"{dia_str}T{hora}Z"
-    print(f"\n=======================================================")
-    print(f"🎬 GERANDO E AGENDANDO: {canal_id}")
-    print(f"   Tema: '{tema}'")
-    print(f"   Programado para: {publish_at}")
-    print(f"=======================================================")
-    
+def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
+    out_dir = VIDEOS_DIR / canal_id / "grade_2711_1012" / slot["slot"]
+    out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         sys.executable, "-u", "-m", "robots.shorts_maker",
-        "--term", tema,
         "--channel", canal_id,
-        "--privacy", "private",
-        "--publish-at", publish_at
+        "--term", slot["tema"],
+        "--forcar",
+        "--no-publish",
+        "--privacy", "unlisted",
+        "--min-duration", "28",
+        "--max-duration", "34",
+        "--output-dir", str(out_dir),
     ]
+    if canal_id == "jhonatansatiro1":
+        cmd.append("--usar-avatar")
+    else:
+        cmd.append("--sem-avatar")
+
+    print("\n=======================================================", flush=True)
+    print(f"🎬 GERANDO SHORT: {canal_id} | {slot['publish_at']}", flush=True)
+    print(f"   Tema: '{slot['tema']}'", flush=True)
+    print("=======================================================", flush=True)
+
+    titulo_det = slot["tema"]
     try:
         proc = subprocess.Popen(
             cmd,
@@ -193,23 +262,120 @@ def gerar_e_publicar_short(canal_id: str, dia_str: str, tema: str) -> bool:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             bufsize=1,
             creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         if proc.stdout:
             for line in proc.stdout:
-                line_str = line.strip()
-                if line_str:
-                    print(line_str, flush=True)
+                ls = line.strip()
+                if ls:
+                    print(ls, flush=True)
+                    if ls.startswith("> [shorts-maker] Título:"):
+                        titulo_det = ls.split("Título:", 1)[-1].strip() or titulo_det
         proc.wait(timeout=600)
-        return proc.returncode == 0
+        mp4 = out_dir / "shorts.mp4"
+        if proc.returncode == 0 and mp4.exists() and mp4.stat().st_size > 200_000:
+            slot["video_path"] = str(mp4)
+            slot["title"] = titulo_det
+            return True, str(mp4)
+        return False, ""
     except subprocess.TimeoutExpired:
         proc.kill()
-        print(f"> [orquestrador] ❌ Timeout na geração para {canal_id}", flush=True)
-        return False
+        print(f"> [orquestrador] ❌ Timeout ao gerar {slot['slot']}", flush=True)
+        return False, ""
     except Exception as e:
-        print(f"> [orquestrador] ❌ Erro ao rodar shorts_maker: {e}", flush=True)
-        return False
+        print(f"> [orquestrador] ❌ Erro ao gerar {slot['slot']}: {e}", flush=True)
+        return False, ""
+
+
+def _publicar_slot_agendado(canal_id: str, slot: dict) -> tuple[str, str]:
+    mp4 = Path(str(slot.get("video_path") or ""))
+    if not mp4.exists() or mp4.stat().st_size < 200_000:
+        return "", "sem_arquivo"
+
+    meta_p = mp4.parent / "youtube-metadata.json"
+    meta_lida = {}
+    if meta_p.exists():
+        try:
+            meta_lida = json.loads(meta_p.read_text(encoding="utf-8"))
+        except Exception:
+            meta_lida = {}
+
+    title = str(meta_lida.get("title") or slot.get("title") or slot["tema"])[:92]
+    if "#shorts" not in title.lower():
+        title = f"{title[:84].strip()} #shorts"
+    desc = str(meta_lida.get("description") or f"{slot['tema']}\n\n⏱️ Comente SIM ou NÃO!\n🔔 Inscreva-se em @jhonatansatiro1\n\n#shorts #misterios #curiosidades")
+    tags = list(meta_lida.get("tags") or ["shorts", "misterios", "curiosidades", "teste visual", "jhonatan satiro"])
+
+    payload = {
+        "videoPath": str(mp4),
+        "title": title,
+        "description": desc,
+        "tags": tags[:15],
+        "categoryId": "24",
+        "publishAt": slot["publish_at"],
+        "tokensPath": str(ROOT_DIR / "credentials" / f"youtube-tokens-{canal_id}.json"),
+        "credPath": str(ROOT_DIR / "credentials" / "google-youtube.json"),
+    }
+    tmp_p = CONTENT_DIR / f".tmp_pub_{slot['slot']}.json"
+    tmp_p.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+    js = """
+const fs = require('fs');
+const { google } = require('googleapis');
+(async () => {
+  const p = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  const cred = JSON.parse(fs.readFileSync(p.credPath, 'utf8'));
+  const tok = JSON.parse(fs.readFileSync(p.tokensPath, 'utf8'));
+  const cfg = cred.installed || cred.web;
+  const auth = new google.auth.OAuth2(cfg.client_id, cfg.client_secret, (cfg.redirect_uris || ['http://localhost'])[0]);
+  auth.setCredentials(tok);
+  const yt = google.youtube({ version: 'v3', auth });
+  const res = await yt.videos.insert({
+    part: ['snippet', 'status'],
+    requestBody: {
+      snippet: {
+        title: p.title,
+        description: p.description,
+        tags: p.tags,
+        categoryId: p.categoryId,
+        defaultLanguage: 'pt-BR',
+        defaultAudioLanguage: 'pt-BR'
+      },
+      status: {
+        privacyStatus: 'private',
+        publishAt: p.publishAt,
+        selfDeclaredMadeForKids: false
+      }
+    },
+    media: { body: fs.createReadStream(p.videoPath) }
+  });
+  console.log('UPLOAD_OK:' + res.data.id);
+})().catch(e => {
+  console.error('UPLOAD_ERR:' + e.message);
+  process.exit(1);
+});
+"""
+    try:
+        res = subprocess.run(
+            ["node", "-e", js, str(tmp_p)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            cwd=str(ROOT_DIR),
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
+        )
+        out = (res.stdout or "") + "\n" + (res.stderr or "")
+        for ln in out.splitlines():
+            if ln.startswith("UPLOAD_OK:"):
+                return ln.split("UPLOAD_OK:", 1)[1].strip(), "ok"
+        if "quota" in out.lower():
+            return "", "quota"
+        return "", out.strip()[:240]
+    finally:
+        tmp_p.unlink(missing_ok=True)
 
 
 def _pid_vivo(pid: int) -> bool:
@@ -217,12 +383,7 @@ def _pid_vivo(pid: int) -> bool:
         return False
     try:
         if os.name == "nt":
-            out = subprocess.check_output(
-                ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-                stderr=subprocess.DEVNULL,
-                text=True,
-                timeout=5,
-            )
+            out = subprocess.check_output(["tasklist", "/FI", f"PID eq {pid}", "/NH"], stderr=subprocess.DEVNULL, text=True, timeout=5)
             return str(pid) in out
         os.kill(pid, 0)
         return True
@@ -236,22 +397,21 @@ def _adquirir_lock() -> bool:
         try:
             pid_antigo = int(LOCK_FILE.read_text(encoding="utf-8").strip() or "0")
             if pid_antigo and pid_antigo != os.getpid() and _pid_vivo(pid_antigo):
-                print(f"> [orquestrador] ⚠️ Já existe outra instância ativa (PID {pid_antigo}). Abortando para evitar conflito de GPU/arquivos.", flush=True)
+                print(f"> [orquestrador] ⚠️ Outra instância ativa (PID {pid_antigo}). Abortando.", flush=True)
                 return False
         except Exception:
             pass
     try:
         LOCK_FILE.write_text(str(os.getpid()), encoding="utf-8")
-        return True
     except Exception:
-        return True
+        pass
+    return True
 
 
 def _liberar_lock() -> None:
     try:
         if LOCK_FILE.exists():
-            pid_arq = int(LOCK_FILE.read_text(encoding="utf-8").strip() or "0")
-            if pid_arq == os.getpid():
+            if int(LOCK_FILE.read_text(encoding="utf-8").strip() or "0") == os.getpid():
                 LOCK_FILE.unlink(missing_ok=True)
     except Exception:
         pass
@@ -259,64 +419,99 @@ def _liberar_lock() -> None:
 
 def executar_rodada_completa(
     canais_alvo: list[str] | None = None,
-    data_inicio: str = "2026-11-30",
+    data_inicio: str = "2026-11-27",
     data_fim: str = "2026-12-10",
     limite_por_canal: int = 0,
     dry_run: bool = False,
+    somente_gerar: bool = False,
+    publicar_fila: bool = False,
 ):
     if not _adquirir_lock():
         sys.exit(2)
 
     try:
-        lista_canais = [
-            c for c in (canais_alvo or CANAIS_ORDEM)
-            if c not in CANAIS_BLOQUEADOS
-        ]
-        print(f"=== INICIANDO ESTEIRA MULTI-CANAL ({data_inicio} até {data_fim}) COM VALIDAÇÃO PRÉVIA ===", flush=True)
-        print(f"> Canais ativos ({len(lista_canais)}): {', '.join(lista_canais)}", flush=True)
-        print(f"> Canais bloqueados (curadoria manual): {', '.join(sorted(CANAIS_BLOQUEADOS))}", flush=True)
+        lista_canais = [c for c in (canais_alvo or CANAIS_ORDEM) if c not in CANAIS_BLOQUEADOS]
+        print(f"=== GRADE MULTI-CANAL ({data_inicio} até {data_fim}) ===", flush=True)
 
         total_sucesso = 0
         total_falhas = 0
 
         for canal in lista_canais:
-            print(f"\n>>> Canal: {canal} <<<", flush=True)
-            cota_ok = checar_cota(canal)
-            if not cota_ok:
-                print(f"> ⚠️ Cota do canal {canal} indisponível ou limite diário atingido. Pulando para o próximo...", flush=True)
+            gp, grade = _carregar_ou_criar_grade(canal, data_inicio, data_fim)
+            slots = grade["slots"]
+            pendentes_gerar = [s for s in slots if s["status"] == "pendente"]
+            prontos_subir = [s for s in slots if s["status"] == "gerado"]
+            ja_agendados = [s for s in slots if s["status"] == "agendado"]
+
+            print(
+                f"\n>>> {canal} | Total={len(slots)} | Agendados={len(ja_agendados)} | Gerados={len(prontos_subir)} | Pendentes={len(pendentes_gerar)} ({gp.name})",
+                flush=True,
+            )
+
+            if dry_run:
+                for s in slots:
+                    print(f"  [DRY-RUN] {s['publish_at']} | {s['status'].upper():8s} | {s['tema']}", flush=True)
                 continue
 
-            dias = obter_dias_pendentes(canal, data_inicio=data_inicio, data_fim=data_fim)
-            if limite_por_canal > 0:
-                dias = dias[:limite_por_canal]
-            print(f"> Dias pendentes ({len(dias)}): {dias}", flush=True)
-            if not dias:
-                print(f"> ✅ Canal {canal} já está 100% preenchido até {data_fim}!", flush=True)
+            if somente_gerar:
+                alvos = pendentes_gerar[:limite_por_canal] if limite_por_canal > 0 else pendentes_gerar
+                for s in alvos:
+                    ok, mp4_p = _gerar_short_slot(canal, s)
+                    if ok:
+                        s["status"] = "gerado"
+                        _salvar_grade(gp, grade)
+                        total_sucesso += 1
+                        print(f"> ✅ Short gerado e salvo para {s['publish_at']}: {mp4_p}", flush=True)
+                    else:
+                        total_falhas += 1
+                        print(f"> ❌ Falha ao gerar slot {s['publish_at']}", flush=True)
                 continue
 
-            temas_disp = list(TEMAS_CANAL.get(canal, []))
-            if not temas_disp:
-                print(f"> ⚠️ Sem banco de temas configurado para {canal}. Pulando...", flush=True)
+            if publicar_fila:
+                alvos = prontos_subir[:limite_por_canal] if limite_por_canal > 0 else prontos_subir
+                for s in alvos:
+                    vid, st = _publicar_slot_agendado(canal, s)
+                    if vid:
+                        s["status"] = "agendado"
+                        s["video_id"] = vid
+                        _salvar_grade(gp, grade)
+                        total_sucesso += 1
+                        print(f"> ✅ Agendado na API: {s['publish_at']} -> https://youtube.com/shorts/{vid}", flush=True)
+                    else:
+                        total_falhas += 1
+                        print(f"> ⚠️ Upload interrompido em {s['publish_at']} (motivo={st}). Retome amanhã após 04:00 BRT.", flush=True)
+                        if st == "quota":
+                            break
                 continue
 
-            for idx_d, dia in enumerate(dias):
-                if idx_d > 0 and not dry_run and not checar_cota(canal):
-                    print(f"> ⚠️ Cota esgotada durante o ciclo de uploads de {canal}. Pulando para próximo canal.", flush=True)
+            # Fluxo padrão: gera e agenda direto (respeitando cota prévia)
+            if not checar_cota(canal):
+                print(f"> ⚠️ Cota do canal {canal} esgotada no momento. Use --somente-gerar para preparar os arquivos offline.", flush=True)
+                continue
+            alvos = pendentes_gerar[:limite_por_canal] if limite_por_canal > 0 else pendentes_gerar
+            for idx_a, s in enumerate(alvos):
+                if idx_a > 0 and not checar_cota(canal):
+                    print(f"> ⚠️ Cota atingida durante o lote de {canal}.", flush=True)
                     break
-
-                tema_escolhido = temas_disp[idx_d % len(temas_disp)]
-                if dry_run:
-                    print(f"> [DRY-RUN] {canal} | {dia} | '{tema_escolhido}'", flush=True)
+                ok, _ = _gerar_short_slot(canal, s)
+                if not ok:
+                    total_falhas += 1
                     continue
-
-                sucesso = gerar_e_publicar_short(canal, dia, tema_escolhido)
-                if sucesso:
+                s["status"] = "gerado"
+                _salvar_grade(gp, grade)
+                vid, st = _publicar_slot_agendado(canal, s)
+                if vid:
+                    s["status"] = "agendado"
+                    s["video_id"] = vid
+                    _salvar_grade(gp, grade)
                     total_sucesso += 1
-                    print(f"> ✅ Vídeo agendado com sucesso para {dia} ({canal})!", flush=True)
+                    print(f"> ✅ Gerado e agendado: {s['publish_at']} -> https://youtube.com/shorts/{vid}", flush=True)
                 else:
                     total_falhas += 1
-                    print(f"> ⚠️ Não foi possível agendar para {dia} ({canal}). Avaliando continuidade...", flush=True)
-                time.sleep(3)
+                    print(f"> ⚠️ Gerado localmente, mas upload parou ({st}).", flush=True)
+                    if st == "quota":
+                        break
+                time.sleep(2)
 
         print(f"\n=== ESTEIRA FINALIZADA | Sucessos: {total_sucesso} | Falhas: {total_falhas} ===", flush=True)
     finally:
@@ -324,12 +519,14 @@ def executar_rodada_completa(
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Orquestrador Multi-Canal de Programação em Massa (Shorts)")
-    ap.add_argument("--canais", nargs="*", default=None, help="Lista de IDs de canais (padrão: todos os 5 ativos, exceto drama-shorts-play)")
-    ap.add_argument("--inicio", default="2026-11-30", help="Data inicial YYYY-MM-DD")
+    ap = argparse.ArgumentParser(description="Orquestrador Multi-Canal de Programação em Massa (Shorts 2x/dia)")
+    ap.add_argument("--canais", nargs="*", default=None, help="Lista de IDs de canais")
+    ap.add_argument("--inicio", default="2026-11-27", help="Data inicial YYYY-MM-DD")
     ap.add_argument("--fim", default="2026-12-10", help="Data final YYYY-MM-DD")
-    ap.add_argument("--limite-por-canal", type=int, default=0, help="Máximo de vídeos por canal nesta rodada (0 = todos pendentes)")
-    ap.add_argument("--dry-run", action="store_true", help="Apenas simula a grade sem gerar ou subir vídeos")
+    ap.add_argument("--limite-por-canal", type=int, default=0, help="Máximo de vídeos por canal nesta rodada (0 = todos)")
+    ap.add_argument("--dry-run", action="store_true", help="Simula e grava a grade JSON sem renderizar/subir")
+    ap.add_argument("--somente-gerar", action="store_true", help="Gera os MP4s da grade localmente (sem subir na API)")
+    ap.add_argument("--publicar-fila", action="store_true", help="Publica e agenda os Shorts com status 'gerado'")
     args = ap.parse_args()
     executar_rodada_completa(
         canais_alvo=args.canais,
@@ -337,4 +534,6 @@ if __name__ == "__main__":
         data_fim=args.fim,
         limite_por_canal=args.limite_por_canal,
         dry_run=args.dry_run,
+        somente_gerar=args.somente_gerar,
+        publicar_fila=args.publicar_fila,
     )

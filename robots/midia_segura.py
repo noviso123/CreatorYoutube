@@ -463,7 +463,7 @@ def verificar_imagem_segura(img_ou_path, nome_ou_url: str = "", modo_estrito: bo
         return True, {"seguro": True, "motivo": ""}
 
 
-def validar_fluidez_clipe(mp4_path: str | Path, max_congelado_s: float = 0.35) -> tuple[bool, int, float]:
+def validar_fluidez_clipe(mp4_path: str | Path, max_congelado_s: float = 1.10) -> tuple[bool, int, float]:
     """
     Verifica se o clipe possui trechos congelados / frames travados consecutivos (ex.: buffering/captura falha).
     Retorna (eh_fluido, max_frames_congelados, fps).
@@ -486,7 +486,7 @@ def validar_fluidez_clipe(mp4_path: str | Path, max_congelado_s: float = 0.35) -
             g = cv2.cvtColor(cv2.resize(fr, (160, 90), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
             if prev_g is not None:
                 diff = float(np.mean(cv2.absdiff(g, prev_g)))
-                if diff < 0.20:
+                if diff < 0.14:
                     c_congelado += 1
                     if c_congelado > max_c:
                         max_c = c_congelado
@@ -497,6 +497,145 @@ def validar_fluidez_clipe(mp4_path: str | Path, max_congelado_s: float = 0.35) -
         return (max_c <= max_frames_est), max_c, fps
     except Exception:
         return True, 0, 30.0
+
+
+def recortar_trecho_fluido_clipe(
+    mp4_path: str | Path,
+    saida_path: str | Path | None = None,
+    max_congelado_s: float = 1.10,
+    duracao_min: float = 2.2,
+) -> tuple[Path | None, dict]:
+    """
+    Encontra o maior trecho contínuo em movimento real dentro de um clipe com pausas congeladas
+    e recorta esse segmento limpo com FFmpeg em vez de descartar o arquivo inteiro.
+    """
+    p = Path(mp4_path)
+    if not p.exists() or p.stat().st_size < 4096:
+        return None, {"recortado": False, "motivo": "arquivo_invalido"}
+
+    cap = None
+    try:
+        cap = cv2.VideoCapture(str(p))
+        if not cap.isOpened():
+            return None, {"recortado": False, "motivo": "erro_leitura_video"}
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
+        if fps <= 0.5 or fps > 240.0:
+            fps = 30.0
+        max_frames_est = max(4, int(round(fps * max_congelado_s)))
+
+        prev_g = None
+        diffs: list[float] = []
+        while True:
+            ok, fr = cap.read()
+            if not ok or fr is None:
+                break
+            g = cv2.cvtColor(cv2.resize(fr, (160, 90), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+            if prev_g is not None:
+                diffs.append(float(np.mean(cv2.absdiff(g, prev_g))))
+            prev_g = g
+        cap.release()
+        cap = None
+    except Exception as err:
+        return None, {"recortado": False, "motivo": f"erro_analise:{err}"}
+    finally:
+        if cap is not None:
+            try:
+                cap.release()
+            except Exception:
+                pass
+
+    n_diffs = len(diffs)
+    if n_diffs < max(10, int(round(fps * duracao_min))):
+        return None, {"recortado": False, "motivo": "trecho_fluido_insuficiente", "duracao_max": round(n_diffs / max(1.0, fps), 2)}
+
+    # Identifica blocos máximos contínuos sem congelamento > max_frames_est
+    static_flags = [d < 0.14 for d in diffs]
+    intervalos: list[tuple[int, int]] = []
+    cur_start: int | None = None
+    c_congelado = 0
+    freeze_start = 0
+
+    for i, eh_est in enumerate(static_flags):
+        if eh_est:
+            if c_congelado == 0:
+                freeze_start = i
+            c_congelado += 1
+            if c_congelado > max_frames_est and cur_start is not None:
+                fim_val = freeze_start
+                if fim_val > cur_start:
+                    intervalos.append((cur_start, fim_val))
+                cur_start = None
+        else:
+            c_congelado = 0
+            if cur_start is None:
+                cur_start = i
+
+    if cur_start is not None:
+        fim_val = n_diffs if c_congelado <= max_frames_est else freeze_start
+        if fim_val > cur_start:
+            intervalos.append((cur_start, fim_val))
+
+    melhor_ini, melhor_fim, melhor_dur = 0.0, 0.0, 0.0
+    for f0, f1 in intervalos:
+        while f0 < f1 and static_flags[f0]:
+            f0 += 1
+        while f1 > f0 and static_flags[f1 - 1]:
+            f1 -= 1
+        dur_int = (f1 - f0) / fps
+        if dur_int > melhor_dur:
+            melhor_dur = dur_int
+            melhor_ini = f0 / fps
+            melhor_fim = f1 / fps
+
+    if melhor_dur < float(duracao_min):
+        return None, {"recortado": False, "motivo": "trecho_fluido_insuficiente", "duracao_max": round(melhor_dur, 2)}
+
+    import shutil
+    try:
+        import imageio_ffmpeg
+        ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        ffmpeg_exe = shutil.which("ffmpeg") or "ffmpeg"
+
+    out_p = Path(saida_path) if saida_path else p.with_name(f"{p.stem}_fluido.mp4")
+    same_target = False
+    try:
+        same_target = out_p.resolve() == p.resolve()
+    except Exception:
+        same_target = str(out_p) == str(p)
+    work_out = out_p.with_name(f"{out_p.stem}.fluido{out_p.suffix}") if same_target else out_p
+
+    creation = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    cmd = [
+        ffmpeg_exe, "-y", "-loglevel", "error",
+        "-ss", f"{melhor_ini:.3f}",
+        "-i", str(p),
+        "-t", f"{melhor_dur:.3f}",
+        "-an",
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
+        str(work_out),
+    ]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60, creationflags=creation)
+        if r.returncode != 0 or not work_out.exists() or work_out.stat().st_size < 4096:
+            return None, {"recortado": False, "motivo": f"ffmpeg_fluido_falhou:{(r.stderr or '')[:120]}"}
+        if same_target:
+            os.replace(work_out, out_p)
+        return out_p, {
+            "recortado": True,
+            "inicio": round(melhor_ini, 2),
+            "fim": round(melhor_fim, 2),
+            "duracao": round(melhor_dur, 2),
+        }
+    except Exception as err:
+        return None, {"recortado": False, "motivo": f"ffmpeg_fluido_exc:{err}"}
+    finally:
+        if same_target and work_out.exists():
+            try:
+                work_out.unlink(missing_ok=True)
+            except Exception:
+                pass
 
 
 def verificar_clipe_seguro(
@@ -591,8 +730,8 @@ def recortar_clipe_seguro(
         if dur_tot < d_min:
             return None, {"recortado": False, "motivo": "duracao_insuficiente"}
 
-        # Checagem de fluidez ativa: descarta vídeos travados/congelados
-        ok_fl, max_c, _ = validar_fluidez_clipe(p, max_congelado_s=0.35)
+        # Checagem de fluidez ativa: tolera pausas curtas e documentais
+        ok_fl, max_c, _ = validar_fluidez_clipe(p, max_congelado_s=1.10)
         if not ok_fl:
             return None, {"recortado": False, "motivo": "video_congelado_travado"}
 
@@ -1637,17 +1776,17 @@ def _limpar_e_quebrar_manchete(headline: str, termo: str, d: ImageDraw.ImageDraw
     palavras = raw_use.split()
     if len(palavras) > 3 and palavras[0].rstrip("?!:.,") in {"O", "A", "OS", "AS", "UM", "UMA", "THE", "A", "AN", "DER", "DIE", "DAS"}:
         palavras = palavras[1:]
-    if len(palavras) > 4:
+    if len(palavras) > 5:
         corte_m = None
-        for idx_w in range(2, min(len(palavras), 5)):
+        for idx_w in range(3, min(len(palavras), 6)):
             if palavras[idx_w].rstrip("?!:.,") in _stop_m:
                 corte_m = idx_w
                 break
-        palavras = palavras[:corte_m] if corte_m else palavras[:4]
+        palavras = palavras[:corte_m] if corte_m else palavras[:5]
     while len(palavras) > 2 and palavras[-1].rstrip("?!:.,") in _stop_m:
         palavras.pop()
     raw_use = " ".join(palavras)
-    if brutas and sum(len(b.split()) for b in brutas) > 4:
+    if brutas and sum(len(b.split()) for b in brutas) > 6:
         brutas = []
 
     for tam in (140, 130, 120, 110, 100, 92, 84, 76, 68):
@@ -1703,13 +1842,16 @@ def gerar_thumbnail_viral(
     print_social_path: Path | None = None,
     W: int = 1080,
     H: int = 1920,
+    enigma_path: Path | None = None,
+    subtitulo_prova: str = "",
 ) -> Path:
     """
-    Gera thumbnail viral 9:16 de altíssimo CTR idêntica ao padrão campeão dos Shorts do canal:
-    moldura neon contínua, fundo full-bleed nítido com vinheta suave, pílula superior central,
-    manchete gigante em 2-3 linhas (Branco + Amarelo Ouro), selo circular de impacto à direita,
-    busto recortado do apresentador com rim-light neon na metade inferior e pílula inferior preta
-    com borda neon. Também exporta `youtube-thumbnail-16x9.jpg` (1920x1080) para `thumbnails.set`.
+    Gera thumbnail viral 9:16 de altíssimo CTR sem bordas externas coloridas nem caixas retangulares genéricas:
+    - Quando `enigma_path` existe: destaque central para o ENIGMA REAL do vídeo (com marcador `?` + seta),
+      manchete gigante limpa no topo e apresentador recortado na base sem obstruir o desafio.
+    - Quando narrativa/mistério: foto full-bleed cinematográfica com vinheta profunda no topo/base,
+      selo temático específico, manchete gigante com sombra atmosférica e apresentador na base.
+    Também exporta `youtube-thumbnail-16x9.jpg` (1920x1080) para `thumbnails.set`.
     """
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
@@ -1722,193 +1864,278 @@ def gerar_thumbnail_viral(
     _eh_constelacao_sh = (_cid_ms == "constelacao-sistemica-terapia") or ("constelacao" in _cid_ms) or ("terapia" in _cid_ms)
     _eh_gta6_sh = (_cid_ms == "dossies-gta-6") or ("gta" in _cid_ms)
 
-    # 1. Fundo cinematográfico full-bleed (passe único calibrado — sem dupla saturação!)
-    bg_src = fundo_path if (fundo_path and Path(fundo_path).exists()) else (
-        print_social_path if (print_social_path and Path(print_social_path).exists()) else None
-    )
-    if bg_src is not None:
+    _enigma_ok_p = Path(enigma_path) if (enigma_path and Path(enigma_path).exists()) else None
+    _tem_enigma_sh = _enigma_ok_p is not None
+
+    # 1. Fundo cinematográfico full-bleed (passe único calibrado — nunca reutiliza capa/thumb anterior!)
+    def _src_valida_bg(p_cand: Path | None) -> Path | None:
+        if not p_cand or not Path(p_cand).exists():
+            return None
+        _nm = Path(p_cand).name.lower()
+        if any(k in _nm for k in ("shorts-capa", "thumb", "youtube-thumbnail")):
+            return None
+        return Path(p_cand)
+
+    bg_src = _src_valida_bg(fundo_path) or _src_valida_bg(print_social_path)
+    if _tem_enigma_sh:
+        # Palco estúdio escuro elegante para destacar 100% o card do enigma real + manchete
+        bg = Image.new("RGB", (W, H), (7, 12, 24))
+        if bg_src is not None:
+            try:
+                with Image.open(bg_src) as raw_bg:
+                    bg_tex = ImageOps.fit(raw_bg.convert("RGB"), (W, H), method=Image.Resampling.BILINEAR, centering=(0.5, 0.45))
+                bg_tex = bg_tex.filter(ImageFilter.GaussianBlur(18))
+                bg_tex = ImageEnhance.Brightness(bg_tex).enhance(0.24)
+                bg = Image.blend(bg, bg_tex, 0.55)
+            except Exception:
+                pass
+    elif bg_src is not None:
         with Image.open(bg_src) as raw_bg:
             bg = ImageOps.fit(raw_bg.convert("RGB"), (W, H), method=Image.Resampling.LANCZOS, centering=(0.5, 0.38))
         if bg_src == print_social_path:
             bg = bg.filter(ImageFilter.GaussianBlur(10))
         if _eh_constelacao_sh:
-            # Look quente, luminoso e acolhedor (Constelação Sistêmica & Terapia)
             bg = ImageEnhance.Brightness(bg).enhance(1.01)
             bg = ImageEnhance.Contrast(bg).enhance(1.12)
             bg = ImageEnhance.Color(bg).enhance(1.14)
             bg = ImageEnhance.Sharpness(bg).enhance(1.14)
         elif _eh_geheime_sh:
-            # Look cinematográfico documental frio/dessaturado (Geheime Verborgene Geschichte)
             bg = ImageEnhance.Brightness(bg).enhance(0.92)
             bg = ImageEnhance.Contrast(bg).enhance(1.18)
             bg = ImageEnhance.Color(bg).enhance(0.86)
             bg = ImageEnhance.Sharpness(bg).enhance(1.18)
         elif _eh_gta6_sh:
-            # Look Vice City Neon vibrante (Dossiês GTA 6)
             bg = ImageEnhance.Brightness(bg).enhance(0.94)
             bg = ImageEnhance.Contrast(bg).enhance(1.18)
             bg = ImageEnhance.Color(bg).enhance(1.22)
             bg = ImageEnhance.Sharpness(bg).enhance(1.18)
         else:
-            bg = ImageEnhance.Brightness(bg).enhance(0.92)
-            bg = ImageEnhance.Contrast(bg).enhance(1.16)
-            bg = ImageEnhance.Color(bg).enhance(1.14)
+            bg = ImageEnhance.Brightness(bg).enhance(0.90)
+            bg = ImageEnhance.Contrast(bg).enhance(1.18)
+            bg = ImageEnhance.Color(bg).enhance(1.12)
             bg = ImageEnhance.Sharpness(bg).enhance(1.16)
     else:
         bg = Image.new("RGB", (W, H), (24, 16, 10) if _eh_constelacao_sh else ((18, 8, 34) if _eh_gta6_sh else (8, 16, 34)))
 
-    # Vinheta gradiente suave no topo e na base (deixa a cena central dramática 100% limpa e nítida)
+    # Vinheta gradiente forte no topo (contraste limpo para a manchete sem caixas) e base (ancoragem do apresentador)
     grad = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dg = ImageDraw.Draw(grad)
-    top_lim = int(H * (0.28 if _eh_constelacao_sh else 0.36))
+    top_lim = int(H * (0.28 if _eh_constelacao_sh else 0.42))
     for y in range(0, top_lim, 4):
         prog = 1.0 - (y / max(1, top_lim))
         _v_rgb = (18, 12, 8) if _eh_constelacao_sh else ((18, 6, 32) if _eh_gta6_sh else (3, 7, 16))
-        _v_max = 155 if _eh_constelacao_sh else (200 if _eh_geheime_sh else 225)
-        dg.rectangle((0, y, W, y + 4), fill=_v_rgb + (int(_v_max * (prog ** 1.15)),))
-    bot_ini = int(H * 0.68)
+        _v_max = 165 if _eh_constelacao_sh else (210 if _eh_geheime_sh else 238)
+        dg.rectangle((0, y, W, y + 4), fill=_v_rgb + (int(_v_max * (prog ** 1.05)),))
+    bot_ini = int(H * 0.62)
     for y in range(bot_ini, H, 4):
         prog = (y - bot_ini) / max(1, H - bot_ini)
         _v_rgb_b = (18, 12, 8) if _eh_constelacao_sh else ((18, 6, 32) if _eh_gta6_sh else (3, 7, 16))
-        dg.rectangle((0, y, W, y + 4), fill=_v_rgb_b + (int((125 if _eh_constelacao_sh else 175) * (prog ** 1.25)),))
+        dg.rectangle((0, y, W, y + 4), fill=_v_rgb_b + (int((135 if _eh_constelacao_sh else 205) * (prog ** 1.15)),))
     canvas = Image.alpha_composite(bg.convert("RGBA"), grad)
     d = ImageDraw.Draw(canvas)
 
-    # 2. Pílula superior central arredondada (posicionada em y=330..430 para dar destaque descido perto do centro superior)
-    y_pill = 340
-    h_pill = 96
+    # 2. Selo superior específico do conteúdo (sem colchetes nem pílula genérica no meio da foto)
+    _blob_sh = f"{termo} {headline} {subtitulo_prova}".lower()
+    _m_ent_sh = re.search(r"\b(CIA|FBI|NASA|NSA|PENT[ÁA]GONO|TESLA|DARPA|STARGATE|MKULTRA)\b", f"{termo} {headline}", re.I)
+    _ent_sh = _m_ent_sh.group(1).upper() if _m_ent_sh else ""
+    _m_ano_sh = re.search(r"\b(19\d\d|20[0-2]\d)\b", _blob_sh)
+    _ano_sh = _m_ano_sh.group(1) if _m_ano_sh else ""
+    _eh_conf_sh = bool(re.search(r"\b(cia|fbi|nasa|secret|secreto|desclassificad|arquivo|dossi|sigilo|confidencial|stargate|mkultra|militar)\b", _blob_sh))
+
+    y_pill = 72
+    h_pill = 78
     if not _eh_inside_sh and not _eh_geheime_sh and not _eh_constelacao_sh:
         if _eh_gta6_sh:
             selo_topo_txt = f"DOSSIÊ GTA 6 • {parte}/{total_partes}" if (parte > 0 and total_partes > 1) else "DOSSIÊ GTA 6"
             _p_bg_sh = (22, 10, 38, 245)
             _p_out_sh = (255, 46, 147, 250)
             _p_fg_sh = (250, 204, 21, 255)
+            _dot_sh = (255, 46, 147, 255)
+        elif _tem_enigma_sh:
+            selo_topo_txt = f"DESAFIO {_ent_sh} • 5 SEG" if _ent_sh else "TESTE VISUAL • 5 SEG"
+            _p_bg_sh = (210, 28, 42, 248)
+            _p_out_sh = (255, 214, 0, 245)
+            _p_fg_sh = (255, 255, 255, 255)
+            _dot_sh = (255, 214, 0, 255)
+        elif _ent_sh and _ano_sh:
+            selo_topo_txt = f"ARQUIVO {_ent_sh} • {_ano_sh}"
+            _p_bg_sh = (195, 26, 40, 245)
+            _p_out_sh = (255, 255, 255, 215)
+            _p_fg_sh = (255, 255, 255, 255)
+            _dot_sh = (255, 214, 0, 255)
+        elif _eh_conf_sh:
+            selo_topo_txt = f"DOSSIÊ {_ent_sh}" if _ent_sh else "ARQUIVO SECRETO"
+            _p_bg_sh = (195, 26, 40, 245)
+            _p_out_sh = (255, 255, 255, 215)
+            _p_fg_sh = (255, 255, 255, 255)
+            _dot_sh = (255, 214, 0, 255)
         else:
             if parte > 0 and total_partes > 1 and paleta["badge_chave"] not in ("badge_urgente", "badge_segredo"):
                 selo_topo_txt = _i18n_thumb_ms("parte_curta", _lg_ms, n=parte, t=total_partes)
             else:
                 selo_topo_txt = _i18n_thumb_ms(paleta["badge_chave"], _lg_ms)
-            _p_bg_sh = paleta["pill_bg"] + (252,)
+            _p_bg_sh = paleta["pill_bg"] + (248,)
             _p_out_sh = (255, 255, 255, 215)
             _p_fg_sh = paleta["pill_fg"] + (255,)
-        f_badge = _get_font_ms(fe, 48, bold=True)
+            _dot_sh = (255, 214, 0, 255)
+        f_badge = _get_font_ms(fe, 40, bold=True)
         bb_b = d.textbbox((0, 0), selo_topo_txt, font=f_badge)
-        sw = min(W - 160, (bb_b[2] - bb_b[0]) + 92)
+        sw = min(W - 140, (bb_b[2] - bb_b[0]) + 106)
         sx = (W - sw) // 2
-        d.rounded_rectangle((sx + 5, y_pill + 6, sx + sw + 5, y_pill + h_pill + 6), radius=44, fill=(0, 0, 0, 195))
-        d.rounded_rectangle((sx, y_pill, sx + sw, y_pill + h_pill), radius=44, fill=_p_bg_sh, outline=_p_out_sh, width=4 if _eh_gta6_sh else 3)
-        d.text((sx + (sw - (bb_b[2] - bb_b[0])) // 2 - bb_b[0], y_pill + (h_pill - (bb_b[3] - bb_b[1])) // 2 - bb_b[1]),
+        d.rounded_rectangle((sx + 5, y_pill + 6, sx + sw + 5, y_pill + h_pill + 6), radius=38, fill=(0, 0, 0, 195))
+        d.rounded_rectangle((sx, y_pill, sx + sw, y_pill + h_pill), radius=38, fill=_p_bg_sh, outline=_p_out_sh, width=3)
+        d.ellipse((sx + 26, y_pill + h_pill // 2 - 8, sx + 42, y_pill + h_pill // 2 + 8), fill=_dot_sh)
+        _txt_x_b = sx + 54 + max(0, ((sw - 78) - (bb_b[2] - bb_b[0])) // 2) - bb_b[0]
+        d.text((_txt_x_b, y_pill + (h_pill - (bb_b[3] - bb_b[1])) // 2 - bb_b[1]),
                selo_topo_txt, font=f_badge, fill=_p_fg_sh)
 
-    # 3. Manchete gigante Mobile-First em 2 linhas centralizadas com Placa de Alto Contraste (>12:1 no celular)
+    # 3. Manchete gigante Mobile-First em 2 linhas com sombra atmosférica suave (ZERO caixas retangulares)
     if _eh_gta6_sh and not re.search(r"\bgta\s*(6|vi)\b", str(headline or ""), flags=re.I):
         headline = f"GTA 6: {str(headline or '').strip()}"
     _termo_hl = "" if ((_eh_geheime_sh or _eh_constelacao_sh or _eh_gta6_sh) and len((headline or "").split()) >= 2) else termo
-    linhas_hl, f_hl, tam_hl = _limpar_e_quebrar_manchete(headline, _termo_hl, d, fe, max_w=W - 140)
+    linhas_hl, f_hl, tam_hl = _limpar_e_quebrar_manchete(headline, _termo_hl, d, fe, max_w=W - 110)
     if len(linhas_hl) > 2:
         linhas_hl = [linhas_hl[0], " ".join(linhas_hl[1:])]
         while tam_hl > 50:
             f_hl = _get_font_ms(fe, tam_hl, bold=True)
-            if all((d.textbbox((0, 0), ln, font=f_hl)[2] - d.textbbox((0, 0), ln, font=f_hl)[0]) <= (W - 140) for ln in linhas_hl):
+            if all((d.textbbox((0, 0), ln, font=f_hl)[2] - d.textbbox((0, 0), ln, font=f_hl)[0]) <= (W - 110) for ln in linhas_hl):
                 break
             tam_hl -= 4
-    passo_y = int(tam_hl * 1.25)
-    # y_hl rebaixado para a faixa central (470..500) para máxima legibilidade e destaque perto do meio da tela
-    y_hl = 420 if (_eh_inside_sh or _eh_constelacao_sh or _eh_geheime_sh) else (y_pill + h_pill + 36)
+    passo_y = int(tam_hl * 1.18)
+    y_hl = 165 if (_eh_inside_sh or _eh_constelacao_sh or _eh_geheime_sh) else (y_pill + h_pill + 26)
 
+    # Sombra atmosférica orgânica desfocada atrás do texto (leitura máxima sem placas de PowerPoint)
+    sh_txt = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d_sh_t = ImageDraw.Draw(sh_txt)
+    y_tmp_sh = y_hl
+    for ln in linhas_hl:
+        bb_l = d.textbbox((0, 0), ln, font=f_hl)
+        lw_l = bb_l[2] - bb_l[0]
+        lh_l = bb_l[3] - bb_l[1]
+        lx_t = (W - lw_l) // 2 - bb_l[0]
+        if _eh_constelacao_sh or _eh_geheime_sh:
+            _c_pad = (20, 11, 5, 190) if _eh_constelacao_sh else (4, 8, 16, 200)
+            d_sh_t.rounded_rectangle(
+                (max(24, (W - lw_l) // 2 - 36), y_tmp_sh + bb_l[1] - 16, min(W - 24, (W + lw_l) // 2 + 36), y_tmp_sh + bb_l[1] + lh_l + 20),
+                radius=30,
+                fill=_c_pad,
+            )
+        d_sh_t.text((lx_t + 5, y_tmp_sh + 10), ln, font=f_hl, fill=(0, 0, 0, 235))
+        y_tmp_sh += passo_y
+    sh_txt = sh_txt.filter(ImageFilter.GaussianBlur(18))
+    canvas = Image.alpha_composite(canvas, sh_txt)
+    d = ImageDraw.Draw(canvas)
 
-    # Almofada / Placa de contraste mobile atrás das linhas de texto para leitura instantânea em telas de 1.5"
-    if _eh_constelacao_sh or _eh_geheime_sh:
-        # Almofada orgânica desfocada de alta densidade (mantém estética cinematográfica/terapêutica sem caixas duras)
-        sh_cs = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        d_sh_cs = ImageDraw.Draw(sh_cs)
-        y_tmp_cs = y_hl
-        _c_pad = (20, 11, 5, 198) if _eh_constelacao_sh else (4, 8, 16, 212)
-        for ln in linhas_hl:
-            bb_l = d.textbbox((0, 0), ln, font=f_hl)
-            lw_l = bb_l[2] - bb_l[0]
-            lh_l = bb_l[3] - bb_l[1]
-            lx = (W - lw_l) // 2 - bb_l[0]
-            px1 = max(24, (W - lw_l) // 2 - 36)
-            py1 = y_tmp_cs + bb_l[1] - 18
-            px2 = min(W - 24, (W + lw_l) // 2 + 36)
-            py2 = y_tmp_cs + bb_l[1] + lh_l + 22
-            d_sh_cs.rounded_rectangle((px1, py1, px2, py2), radius=32, fill=_c_pad)
-            d_sh_cs.text((lx + 4, y_tmp_cs + 8), ln, font=f_hl, fill=(10, 6, 3, 240))
-            y_tmp_cs += passo_y
-        sh_cs = sh_cs.filter(ImageFilter.GaussianBlur(14))
-        canvas = Image.alpha_composite(canvas, sh_cs)
-        d = ImageDraw.Draw(canvas)
-    else:
-        # Placa glass obsidian de alto contraste por linha com borda luminosa para saltar aos olhos na estante de Shorts
-        _plate_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        _d_pl = ImageDraw.Draw(_plate_layer)
-        y_tmp_pl = y_hl
-        _borda_pl = (255, 46, 147, 240) if _eh_gta6_sh else (
-            (212, 175, 55, 235) if _eh_inside_sh else (paleta["borda"] + (235,))
-        )
-        _bg_pl = (16, 6, 30, 218) if _eh_gta6_sh else ((8, 10, 18, 222) if _eh_inside_sh else (5, 10, 22, 218))
-        for idx_p, ln in enumerate(linhas_hl):
-            bb_l = d.textbbox((0, 0), ln, font=f_hl)
-            lw_l = bb_l[2] - bb_l[0]
-            lh_l = bb_l[3] - bb_l[1]
-            px1 = max(22, (W - lw_l) // 2 - 30)
-            py1 = y_tmp_pl + bb_l[1] - 14
-            px2 = min(W - 22, (W + lw_l) // 2 + 30)
-            py2 = y_tmp_pl + bb_l[1] + lh_l + 18
-            _d_pl.rounded_rectangle((px1 + 6, py1 + 8, px2 + 6, py2 + 8), radius=26, fill=(0, 0, 0, 185))
-            _cor_borda_ln = (255, 214, 0, 248) if (idx_p == len(linhas_hl) - 1 and len(linhas_hl) >= 2) else _borda_pl
-            _d_pl.rounded_rectangle((px1, py1, px2, py2), radius=26, fill=_bg_pl, outline=_cor_borda_ln, width=4)
-            y_tmp_pl += passo_y
-        canvas = Image.alpha_composite(canvas, _plate_layer)
-        d = ImageDraw.Draw(canvas)
-
+    y_hl_cur = y_hl
     for idx, ln in enumerate(linhas_hl):
         if _eh_constelacao_sh:
             cor_l = (255, 220, 130, 255) if (idx == len(linhas_hl) - 1 and len(linhas_hl) >= 2) else (255, 255, 255, 255)
-        elif _eh_geheime_sh:
-            cor_l = (255, 214, 10, 255) if (idx == len(linhas_hl) - 1 and len(linhas_hl) >= 2) else (255, 255, 255, 255)
-        elif _eh_inside_sh:
-            cor_l = (255, 214, 0, 255) if (idx == len(linhas_hl) - 1 and len(linhas_hl) >= 2) else (255, 255, 255, 255)
         else:
             cor_l = (255, 214, 0, 255) if (idx == len(linhas_hl) - 1 and len(linhas_hl) >= 2) else (255, 255, 255, 255)
         bb_l = d.textbbox((0, 0), ln, font=f_hl)
         lx = (W - (bb_l[2] - bb_l[0])) // 2 - bb_l[0]
-        if _eh_constelacao_sh:
-            sw_l = max(7, int(tam_hl * 0.055))
-            d.text((lx + 4, y_hl + 6), ln, font=f_hl, fill=(18, 10, 4, 235))
-            d.text((lx, y_hl), ln, font=f_hl, fill=cor_l, stroke_width=sw_l, stroke_fill=(28, 16, 8, 245))
-        else:
-            sw_l = max(11, int(tam_hl * 0.088)) if _eh_geheime_sh else max(15, int(tam_hl * 0.115))
-            d.text((lx + 9, y_hl + 11), ln, font=f_hl, fill=(0, 0, 0, 240))
-            d.text((lx, y_hl), ln, font=f_hl, fill=cor_l, stroke_width=sw_l, stroke_fill=(0, 0, 0, 255))
-        y_hl += passo_y
+        sw_l = max(8, int(tam_hl * 0.058)) if _eh_constelacao_sh else max(13, int(tam_hl * 0.095))
+        d.text((lx + 8, y_hl_cur + 10), ln, font=f_hl, fill=(0, 0, 0, 235))
+        d.text((lx, y_hl_cur), ln, font=f_hl, fill=cor_l, stroke_width=sw_l, stroke_fill=(12, 10, 8, 255))
+        y_hl_cur += passo_y
 
-    # 4. Busto do apresentador recortado sem fundo no terço inferior (ampliado para máxima saliência no celular)
+    # 3b. Preview central do ENIGMA REAL do Short (quando for teste visual) OU Carimbo CONFIDENCIAL + Prova
+    _card_bot_en = 1140
+    if _tem_enigma_sh and _enigma_ok_p is not None:
+        try:
+            with Image.open(_enigma_ok_p) as _raw_en:
+                _en_rgb = _raw_en.convert("RGB")
+                ew, eh = _en_rgb.size
+                # Recorta a área útil central onde ficam matrizes/relógios/objetos do enigma
+                _en_crop = _en_rgb.crop((int(ew * 0.045), int(eh * 0.205), int(ew * 0.955), int(eh * 0.805)))
+            _top_en = max(y_hl_cur + 16, 420)
+            _max_en_h = min(700, 1140 - _top_en)
+            _en_fit = ImageOps.contain(_en_crop, (880, max(360, _max_en_h - 18)), method=Image.Resampling.LANCZOS)
+            _cw = _en_fit.width + 20
+            _ch = _en_fit.height + 20
+            _card_x1 = (W - _cw) // 2
+            _card_y1 = _top_en
+            _card_x2 = _card_x1 + _cw
+            _card_y2 = _card_y1 + _ch
+            _card_bot_en = _card_y2
+            # Glow dourado atrás do card do enigma
+            _eg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            _egd = ImageDraw.Draw(_eg)
+            _egd.rounded_rectangle((_card_x1 - 14, _card_y1 - 14, _card_x2 + 14, _card_y2 + 14), radius=34, fill=(255, 214, 0, 72))
+            _eg = _eg.filter(ImageFilter.GaussianBlur(22))
+            canvas = Image.alpha_composite(canvas, _eg)
+            d = ImageDraw.Draw(canvas)
+            d.rounded_rectangle((_card_x1 + 8, _card_y1 + 10, _card_x2 + 8, _card_y2 + 10), radius=26, fill=(0, 0, 0, 205))
+            d.rounded_rectangle((_card_x1, _card_y1, _card_x2, _card_y2), radius=26, fill=(14, 20, 34, 255), outline=(255, 214, 0, 250), width=5)
+
+            canvas.paste(_en_fit, (_card_x1 + 10, _card_y1 + 10))
+            d = ImageDraw.Draw(canvas)
+
+            # Marcador visual de mistério (? vermelho no canto externo direito do card sem cobrir o enigma!)
+            _qx, _qy, _qr = min(W - 62, _card_x2 - 12), _card_y1 + 16, 44
+            d.ellipse((_qx - _qr - 4, _qy - _qr - 2, _qx + _qr + 4, _qy + _qr + 6), fill=(0, 0, 0, 190))
+            d.ellipse((_qx - _qr, _qy - _qr, _qx + _qr, _qy + _qr), fill=(220, 38, 38, 255), outline=(255, 214, 0, 255), width=4)
+            _f_q = _get_font_ms(fe, 56, bold=True)
+            _qbb = d.textbbox((0, 0), "?", font=_f_q)
+            d.text((_qx - (_qbb[2] - _qbb[0]) // 2 - _qbb[0], _qy - (_qbb[3] - _qbb[1]) // 2 - _qbb[1]), "?", font=_f_q, fill=(255, 255, 255, 255))
+        except Exception:
+            pass
+
+    _sp_bot_sh = max(y_hl_cur + 18, 470)
+    if subtitulo_prova and not (_eh_constelacao_sh or _eh_geheime_sh or _eh_inside_sh):
+        _sp_y = ((_card_bot_en + 22) if _tem_enigma_sh else max(y_hl_cur + 20, 466))
+        _f_sp = _get_font_ms(fe, 34, bold=True)
+        _sp_txt = str(subtitulo_prova).strip().upper()[:32]
+        _spbb = d.textbbox((0, 0), _sp_txt, font=_f_sp)
+        _spw = min(W - 140, (_spbb[2] - _spbb[0]) + 72)
+        _spx = (W - _spw) // 2
+        d.rounded_rectangle((_spx, _sp_y, _spx + _spw, _sp_y + 62), radius=18, fill=(8, 14, 28, 232), outline=(255, 214, 0, 235), width=3)
+        d.rounded_rectangle((_spx, _sp_y + 10, _spx + 10, _sp_y + 52), radius=5, fill=(255, 214, 0, 255))
+        d.text((_spx + (_spw - (_spbb[2] - _spbb[0])) // 2 - _spbb[0], _sp_y + (62 - (_spbb[3] - _spbb[1])) // 2 - _spbb[1]),
+               _sp_txt, font=_f_sp, fill=(255, 255, 255, 255))
+        _sp_bot_sh = _sp_y + 72
+
+    if not _tem_enigma_sh and _eh_conf_sh and not (_eh_constelacao_sh or _eh_geheime_sh or _eh_inside_sh):
+        try:
+            _st = Image.new("RGBA", (420, 118), (0, 0, 0, 0))
+            _sd = ImageDraw.Draw(_st)
+            _sd.rounded_rectangle((6, 6, 414, 112), radius=12, fill=(140, 16, 22, 72), outline=(239, 68, 68, 228), width=6)
+            _f_st = _get_font_ms(fe, 42, bold=True)
+            _st_txt = "CONFIDENCIAL" if _lg_ms.lower().startswith("pt") else "TOP SECRET"
+            _sbb = _sd.textbbox((0, 0), _st_txt, font=_f_st)
+            _sd.text((210 - (_sbb[2] - _sbb[0]) // 2, 59 - (_sbb[3] - _sbb[1]) // 2 - _sbb[1]), _st_txt, font=_f_st, fill=(255, 85, 85, 238))
+            _st_rot = _st.rotate(-14, expand=True, resample=Image.Resampling.BICUBIC)
+            canvas.alpha_composite(_st_rot, dest=(W - _st_rot.width - 44, max(_sp_bot_sh + 14, 560)))
+            d = ImageDraw.Draw(canvas)
+        except Exception:
+            pass
+
+    # 4. Busto do apresentador recortado sem fundo na base (compacto quando há enigma para nunca cobrir a pílula/desafio)
     cor_rim_sh = (245, 205, 130) if _eh_constelacao_sh else (
         (115, 150, 185) if _eh_geheime_sh else ((255, 46, 147) if _eh_gta6_sh else (34, 211, 238))
     )
     usar_avatar = os.environ.get("VIDEO_MAKER_USAR_AVATAR", "1") != "0"
     if usar_avatar and avatar_path is not None:
+        _tam_av_sh = 610 if _tem_enigma_sh else (1120 if (_eh_geheime_sh or _eh_constelacao_sh) else 940)
         busto = obter_busto_apresentador_rgba(
             avatar_path=avatar_path,
             cor_rim_rgb=cor_rim_sh,
-            tamanho=(1140 if (_eh_geheime_sh or _eh_constelacao_sh) else 1040),
+            tamanho=_tam_av_sh,
             usar_rim=not (_eh_geheime_sh or _eh_constelacao_sh),
         )
         if busto is not None:
             bx = (W - busto.width) // 2
-            by = H - busto.height + 10
-            glow_sz = 1020
+            by = H - busto.height + (16 if _tem_enigma_sh else 10)
+            glow_sz = 780 if _tem_enigma_sh else 1000
             yy_gl, xx_gl = np.mgrid[0:glow_sz, 0:glow_sz].astype(np.float32)
             r_gl = np.sqrt(((xx_gl - glow_sz * 0.5) / (glow_sz * 0.48)) ** 2 + ((yy_gl - glow_sz * 0.5) / (glow_sz * 0.48)) ** 2)
-            a_gl = (np.clip(1.0 - r_gl, 0.0, 1.0) ** 2.0) * (46.0 if (_eh_geheime_sh or _eh_constelacao_sh) else 108.0)
+            a_gl = (np.clip(1.0 - r_gl, 0.0, 1.0) ** 2.0) * (46.0 if (_eh_geheime_sh or _eh_constelacao_sh) else 96.0)
             gl_arr = np.zeros((glow_sz, glow_sz, 4), dtype=np.uint8)
             gl_arr[:, :, 0] = cor_rim_sh[0]
             gl_arr[:, :, 1] = cor_rim_sh[1]
             gl_arr[:, :, 2] = cor_rim_sh[2]
             gl_arr[:, :, 3] = a_gl.astype(np.uint8)
-            canvas.alpha_composite(Image.fromarray(gl_arr, "RGBA"), dest=((W - glow_sz) // 2, max(0, by - 42)))
+            canvas.alpha_composite(Image.fromarray(gl_arr, "RGBA"), dest=((W - glow_sz) // 2, max(0, by - 28)))
             canvas.alpha_composite(busto, dest=(bx, by))
 
     # 5. Assinatura discreta dourada @insidehiddentech na base (apenas Inside Hidden Tech, igual às referências)

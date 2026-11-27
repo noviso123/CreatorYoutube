@@ -1,0 +1,184 @@
+{
+  "versao": 7,
+  "atualizado_em": "2026-11-27T12:59:08.868938+00:00",
+  "global": {
+    "total_avaliacoes": 3,
+    "nota_media": 93.0,
+    "hook_3s_medio": 25.0,
+    "taxa_ouro_pct": 66.7,
+    "motivos_contagem": {
+      "Áudio sem abertura estéreo real": 3,
+      "Duração fora da janela ótima": 2,
+      "Bloco 4 preso na revelação": 1,
+      "Bloco 4 ficou preso na tela de revelação": 1
+    },
+    "forbid_visuais_aprendidos": [],
+    "parametros_otimos": {
+      "rate_short": "+6%",
+      "bloco1_palavras_min": 6,
+      "bloco1_palavras_max": 8,
+      "duracao_enigma_min_s": 18.5,
+      "duracao_enigma_max_s": 24.5,
+      "nivel_enigma_sugerido": "impossivel"
+    }
+  },
+  "canais": {
+    "jhonatansatiro1": {
+      "total_avaliacoes": 3,
+      "nota_media": 93.0,
+      "hook_3s_medio": 25.0,
+      "taxa_ouro_pct": 66.7,
+      "motivos_contagem": {
+        "Áudio sem abertura estéreo real": 3,
+        "Duração fora da janela ótima": 2,
+        "Bloco 4 preso na revelação": 1,
+        "Bloco 4 ficou preso na tela de revelação": 1
+      },
+      "forbid_visuais_aprendidos": [],
+      "nivel_enigma_atual": "impossivel",
+      "enigma_historico": [
+        {
+          "ts": "2026-11-27T12:54:35.966647+00:00",
+          "tema": "Teste de Atenção CIA Ache a Letra Escondida",
+          "tipo": "matriz_confusao",
+          "posicao": "L1C9",
+          "dificuldade": "extremo"
+        },
+        {
+          "ts": "2026-11-27T12:54:36.160157+00:00",
+          "tema": "Teste de Atenção CIA Ache a Letra Escondida",
+          "tipo": "matriz_confusao",
+          "posicao": "L6C4",
+          "dificuldade": "extremo"
+        },
+        {
+          "ts": "2026-11-27T12:54:36.343010+00:00",
+          "tema": "Teste de Atenção CIA Ache a Letra Escondida",
+          "tipo": "matriz_confusao",
+          "posicao": "L3C8",
+          "dificuldade": "extremo"
+        },
+        {
+          "ts": "2026-11-27T12:54:36.532095+00:00",
+          "tema": "Dossiê Secreto CIA Orçamento e Data Impossível",
+          "tipo": "dossie_erro_logico",
+          "posicao": "L5",
+          "dificuldade": "impossivel"
+        },
+        {
+          "ts": "2026-11-27T12:54:36.693375+00:00",
+          "tema": "Radar Militar Satélite Alvo Invertido",
+          "tipo": "radar_tatico",
+          "posicao": "ALVO_20",
+          "dificuldade": "impossivel"
+        },
+        {
+          "ts": "2026-11-27T12:54:36.848042+00:00",
+          "tema": "Grade de Relógios Sincronizados Teste de Foco",
+          "tipo": "grade_relogios",
+          "posicao": "L5C6",
+          "dificuldade": "impossivel"
+        },
+        {
+          "ts": "2026-11-27T12:54:36.984644+00:00",
+          "tema": "Câmeras de Segurança CCTV Anomalia Oculta",
+          "tipo": "cameras_cctv",
+          "posicao": "CAM_4",
+          "dificuldade": "impossivel"
+        },
+        {
+          "ts": "2026-11-27T12:54:37.342742+00:00",
+          "tema": "Código Criptográfico Stargate Simetria Espelhada",
+          "tipo": "codigo_cripto",
+          "posicao": "L6",
+          "dificuldade": "impossivel"
+        },
+        {
+          "ts": "2026-11-27T12:54:37.600537+00:00",
+          "tema": "Cadeado Aberto Cofre Secreto Teste de Percepção",
+          "tipo": "cadeados_biometria",
+          "posicao": "L2C2",
+          "dificuldade": "impossivel"
+        },
+        {
+          "ts": "2026-11-27T12:54:37.766404+00:00",
+          "tema": "Bunker 4 Portas de Saída Qual a Segura",
+          "tipo": "portas_bunker",
+          "posicao": "PORTA_3",
+          "dificuldade": "impossivel"
+        },
+        {
+          "ts": "2026-11-27T12:55:17.015419+00:00",
+          "tema": "Teste de Radar Militar da CIA que Reprova 99%",
+          "tipo": "radar_tatico",
+          "posicao": "ALVO_5",
+          "dificuldade": "extremo"
+        }
+      ]
+    }
+  },
+  "historico_avaliacoes": [
+    {
+      "ts": "2026-11-27T12:54:38.798109+00:00",
+      "canal_id": "jhonatansatiro1",
+      "tema": "O Teste Visual do Projeto Stargate: Encontre o Número 7 Invertido em 5 Segundos",
+      "pasta": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\lab-stargate-7-versoes\\v06-desafio-viral-v6",
+      "nota_total": 98.0,
+      "status": "OURO",
+      "hook_3s": 25.0,
+      "duracao_s": 19.0,
+      "bloco1_dur_s": 2.4,
+      "bloco1_palavras": 9,
+      "falhas_criticas": [],
+      "motivos_ajuste": [
+        "Áudio sem abertura estéreo real (L==R)"
+      ],
+      "enigma_tipo": "",
+      "enigma_pos": "",
+      "enigma_dificuldade": ""
+    },
+    {
+      "ts": "2026-11-27T12:54:38.805245+00:00",
+      "canal_id": "jhonatansatiro1",
+      "tema": "Teste Secreto CIA 1962 Encontre a Letra Escondida Rápido",
+      "pasta": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\teste-validacao-v6-cia-letra-q",
+      "nota_total": 96.0,
+      "status": "OURO",
+      "hook_3s": 25.0,
+      "duracao_s": 16.37,
+      "bloco1_dur_s": 2.61,
+      "bloco1_palavras": 8,
+      "falhas_criticas": [],
+      "motivos_ajuste": [
+        "Duração fora da janela ótima (16.4s)",
+        "Áudio sem abertura estéreo real (L==R)"
+      ],
+      "enigma_tipo": "",
+      "enigma_pos": "",
+      "enigma_dificuldade": ""
+    },
+    {
+      "ts": "2026-11-27T12:59:08.867922+00:00",
+      "canal_id": "jhonatansatiro1",
+      "tema": "Teste de Radar Militar da CIA que Reprova 99%",
+      "pasta": "videos\\jhonatansatiro1\\teste-validacao-v7-radar-extremo",
+      "nota_total": 84.9,
+      "status": "MEDIANO",
+      "hook_3s": 25.0,
+      "duracao_s": 15.67,
+      "bloco1_dur_s": 2.43,
+      "bloco1_palavras": 9,
+      "falhas_criticas": [
+        "Bloco 4 ficou preso na tela de revelação"
+      ],
+      "motivos_ajuste": [
+        "Duração fora da janela ótima (15.7s)",
+        "Bloco 4 preso na revelação",
+        "Áudio sem abertura estéreo real (L==R)"
+      ],
+      "enigma_tipo": "radar_tatico",
+      "enigma_pos": "ALVO_5",
+      "enigma_dificuldade": "extremo"
+    }
+  ]
+}

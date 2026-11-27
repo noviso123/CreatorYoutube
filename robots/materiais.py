@@ -21,7 +21,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageEnhance, ImageFilter
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 _CV2_MEDIA_LOCK = threading.Lock()
@@ -391,7 +391,12 @@ def _desambiguar_consulta(q: str, ancora: str = "") -> str:
     return cq
 
 
-def buscar_imagens_ddgs(consultas: list[str], total_desejado: int = 10, termo_tema: str = "") -> list[dict]:
+def buscar_imagens_ddgs(
+    consultas: list[str],
+    total_desejado: int = 10,
+    termo_tema: str = "",
+    plano_visual: dict | None = None,
+) -> list[dict]:
     """Busca imagens diretamente via DuckDuckGo Images preservando o índice da cena (`bloco_idx`) para sincronia 1:1 com a fala."""
     try:
         from ddgs import DDGS  # type: ignore
@@ -430,6 +435,18 @@ def buscar_imagens_ddgs(consultas: list[str], total_desejado: int = 10, termo_te
                 tit = str(it.get("title") or "").strip()
                 if not url.startswith("http") or _bloqueada(url, tit):
                     continue
+                try:
+                    try:
+                        from robots import diretor_visual as _DV_MAT_IMG
+                    except ImportError:
+                        import diretor_visual as _DV_MAT_IMG  # type: ignore
+                    _ok_dv_img, _ = _DV_MAT_IMG.filtrar_candidato_por_plano(
+                        tit, url=url, query=q, plano_visual=plano_visual, tema=termo_tema or ancora_base, cena_idx=idx_q
+                    )
+                    if not _ok_dv_img:
+                        continue
+                except Exception:
+                    pass
                 if not _imagem_compativel_contexto(f"{tit} {url}", termo_tema or ancora_base, q):
                     continue
                 chave = url.split("?")[0]
@@ -486,8 +503,9 @@ def _validar_e_formatar_imagem(arquivo_fonte: Path, destino: Path, item: dict, e
             if w < 400 or h < 300:
                 arquivo_fonte.unlink(missing_ok=True)
                 return None
-            # Para Vídeos Longos 16:9 (vertical=False), filtra apenas fotos horizontais/paisagem (sem barras laterais de 1:1/retrato)
-            if exigir_paisagem and (w / float(max(1, h))) < 1.25:
+            ratio = w / float(max(1, h))
+            # Em Vídeos Longos 16:9 (exigir_paisagem=True), descarta retratos estreitos, mas resgata quadradas/quase-quadradas em 1920x1080
+            if exigir_paisagem and ratio < 0.85:
                 arquivo_fonte.unlink(missing_ok=True)
                 return None
             # Converte paletas com transparência para RGBA antes de RGB (elimina UserWarning do Pillow)
@@ -498,16 +516,24 @@ def _validar_e_formatar_imagem(arquivo_fonte: Path, destino: Path, item: dict, e
                 rgb = fundo
             else:
                 rgb = im.convert("RGB")
-            # Descarta dumps de slides PowerPoint com fundo branco chapado (>72% da moldura em branco puro RGB>244)
+            # Documentos/slides muito claros: descarta apenas se >90% em branco vazio; entre 58% e 90%, trata como "dossiê desclassificado"
             try:
                 import numpy as _np_img
                 _arr_s = _np_img.asarray(rgb.resize((64, 64), Image.Resampling.BILINEAR))
                 _borda = _np_img.concatenate([_arr_s[0, :], _arr_s[-1, :], _arr_s[:, 0], _arr_s[:, -1]], axis=0)
                 _branco_borda = float(_np_img.mean(_np_img.all(_borda > 244, axis=1)))
                 _branco_tot = float(_np_img.mean(_np_img.all(_arr_s > 244, axis=2)))
-                if _branco_borda > 0.78 and _branco_tot > 0.58:
+                if _branco_tot > 0.90:
                     arquivo_fonte.unlink(missing_ok=True)
                     return None
+                if _branco_borda > 0.78 and _branco_tot > 0.58:
+                    _arr_doc = _np_img.asarray(rgb, dtype=_np_img.float32)
+                    _arr_doc = _arr_doc * _np_img.array([0.92, 0.88, 0.79], dtype=_np_img.float32)
+                    _dh, _dw = _arr_doc.shape[:2]
+                    _yy, _xx = _np_img.ogrid[:_dh, :_dw]
+                    _dist = _np_img.sqrt(((_xx - _dw * 0.5) / max(1.0, _dw * 0.5)) ** 2 + ((_yy - _dh * 0.5) / max(1.0, _dh * 0.5)) ** 2)
+                    _vin = _np_img.clip(1.0 - 0.30 * _np_img.maximum(0.0, _dist - 0.45), 0.62, 1.0)[..., None]
+                    rgb = Image.fromarray(_np_img.clip(_arr_doc * _vin, 0, 255).astype(_np_img.uint8))
             except Exception:
                 pass
             # Escudo visual anti-NSFW / nudez / biquíni antes de aceitar a foto no projeto
@@ -524,15 +550,33 @@ def _validar_e_formatar_imagem(arquivo_fonte: Path, destino: Path, item: dict, e
                     return None
             except Exception:
                 pass
-            # Adequação de resolução: upscale nítido (LANCZOS + nitidez leve) se < 1080px, ou redução se > 1920px
-            maior = max(w, h)
-            if maior < 1080:
-                escala = 1080.0 / float(maior)
-                rgb = rgb.resize((int(w * escala), int(h * escala)), Image.Resampling.LANCZOS)
-                rgb = ImageEnhance.Sharpness(rgb).enhance(1.12)
-            elif maior > 1920:
-                escala = 1920.0 / float(maior)
-                rgb = rgb.resize((int(w * escala), int(h * escala)), Image.Resampling.LANCZOS)
+            # Resgata fotos quadradas/quase-quadradas (>=500x500) em canvas 1920x1080 com fundo desfocado/escurecido
+            if exigir_paisagem and 0.85 <= ratio < 1.25:
+                if w < 500 or h < 500:
+                    arquivo_fonte.unlink(missing_ok=True)
+                    return None
+                _canvas = rgb.resize((1920, 1080), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=28))
+                _canvas = ImageEnhance.Brightness(_canvas).enhance(0.32)
+                _escala_fg = min(1680.0 / float(w), 960.0 / float(h))
+                _fw = max(1, int(round(w * _escala_fg)))
+                _fh = max(1, int(round(h * _escala_fg)))
+                _fg = rgb.resize((_fw, _fh), Image.Resampling.LANCZOS)
+                _fg = ImageEnhance.Sharpness(_fg).enhance(1.08)
+                _px = (1920 - _fw) // 2
+                _py = (1080 - _fh) // 2
+                _canvas.paste((215, 222, 232), (_px - 3, _py - 3, _px + _fw + 3, _py + _fh + 3))
+                _canvas.paste(_fg, (_px, _py))
+                rgb = _canvas
+            else:
+                # Adequação de resolução: upscale nítido (LANCZOS + nitidez leve) se < 1080px, ou redução se > 1920px
+                maior = max(w, h)
+                if maior < 1080:
+                    escala = 1080.0 / float(maior)
+                    rgb = rgb.resize((int(w * escala), int(h * escala)), Image.Resampling.LANCZOS)
+                    rgb = ImageEnhance.Sharpness(rgb).enhance(1.12)
+                elif maior > 1920:
+                    escala = 1920.0 / float(maior)
+                    rgb = rgb.resize((int(w * escala), int(h * escala)), Image.Resampling.LANCZOS)
             rgb.save(destino, "JPEG", quality=92)
         arquivo_fonte.unlink(missing_ok=True)
         return {**item, "arquivo": destino}
@@ -796,6 +840,7 @@ def coletar_clipes_leves(
     max_bytes: int = 18 * 1024 * 1024,
     consultas_extras: list[str] | None = None,
     textos: list[str] | None = None,
+    plano_visual: dict | None = None,
 ) -> list[dict]:
     """
     Coleta inteligente de clipes de vídeo reais (trailers, gameplay, B-roll do assunto exato falado na cena)
@@ -832,46 +877,29 @@ def coletar_clipes_leves(
     txts_l = [str(t or "") for t in (textos or [])]
     vqs_l = [str(q or "") for q in (consultas_extras or [])]
 
-    if eh_gta6:
-        try:
-            try:
-                from robots import gta6_engine as _G6_DIV
-            except ImportError:
-                import gta6_engine as _G6_DIV  # type: ignore
-            alvos_video = _G6_DIV.construir_queries_diversas_gta6(txts_l, termo, n_alvo=max(n_clipes + 6, 14))
-        except Exception:
-            alvos_video = [
-                (0, "GTA 6 Vice City skyline sunset aerial cityscape 4K", 6),
-                (1, "GTA 6 Trailer 2 official Rockstar Games Vice City 4K", 12),
-                (2, "GTA 6 police chase patrol cars Vice City Leonida", 56),
-                (3, "GTA 6 cars muscle drift street racing Vice City highway", 62),
-                (4, "GTA 6 Grassrivers swamp Everglades airboat wildlife Leonida", 10),
-                (5, "GTA 6 RAGE 9 engine graphics water weather physics breakdown", 22),
-            ]
-    else:
-        _re_acao_vid = re.compile(
-            r"\b(simula|corre|mostra|lan[çc]a|voa|dirige|ataca|acelera|revela|funciona|acontece|"
-            r"treina|joga|explora|constru|rob[ôo]|foguete|est[áa]dio|trailer|gameplay|demo|"
-            r"runs|trains|moves|shows|launches|flies|drives|reveals|works|builds|simulates|"
-            r"zeigt|beweist|f[äa]hrt|fliegt|startet|enth[üu]llt|entdeckt|bewegt)\b",
-            re.I,
-        )
-        cands_v_ord: list[tuple[int, int, str, int]] = []
-        for bi_v, q_v in enumerate(vqs_l):
-            if bi_v == len(vqs_l) - 1 and len(vqs_l) > 2:
-                continue  # evita colocar clipe B-roll no último bloco de CTA final
-            cq_v = _limpar_consulta(q_v)
-            if len(cq_v) >= 4:
-                txt_b_v = txts_l[bi_v] if bi_v < len(txts_l) else ""
-                prio_v = (100 if bi_v == 0 else 0) + (35 if _re_acao_vid.search(txt_b_v) else 0) - bi_v
-                off_s = 10 + (bi_v % 3) * 14
-                cands_v_ord.append((prio_v, bi_v, f"{cq_v} official footage B-roll", off_s))
-        cands_v_ord.sort(key=lambda item: -item[0])
-        for _, bi_v, q_full_v, off_s in cands_v_ord:
-            alvos_video.append((bi_v, q_full_v, off_s))
-        if not alvos_video:
-            alvos_video.append((0, f"{ancora} official trailer footage", 12))
-            alvos_video.append((1, f"{ancora} official footage", 30))
+    _re_acao_vid = re.compile(
+        r"\b(simula|corre|mostra|lan[çc]a|voa|dirige|ataca|acelera|revela|funciona|acontece|"
+        r"treina|joga|explora|constru|rob[ôo]|foguete|est[áa]dio|trailer|gameplay|demo|"
+        r"runs|trains|moves|shows|launches|flies|drives|reveals|works|builds|simulates|"
+        r"zeigt|beweist|f[äa]hrt|fliegt|startet|enth[üu]llt|entdeckt|bewegt)\b",
+        re.I,
+    )
+    cands_v_ord: list[tuple[int, int, str, int]] = []
+    for bi_v, q_v in enumerate(vqs_l):
+        if bi_v == len(vqs_l) - 1 and len(vqs_l) > 2:
+            continue  # evita colocar clipe B-roll no último bloco de CTA final
+        cq_v = _limpar_consulta(q_v)
+        if len(cq_v) >= 4:
+            txt_b_v = txts_l[bi_v] if bi_v < len(txts_l) else ""
+            prio_v = (100 if bi_v == 0 else 0) + (35 if _re_acao_vid.search(txt_b_v) else 0) - bi_v
+            off_s = 10 + (bi_v % 3) * 14
+            cands_v_ord.append((prio_v, bi_v, f"{cq_v} official footage B-roll", off_s))
+    cands_v_ord.sort(key=lambda item: -item[0])
+    for _, bi_v, q_full_v, off_s in cands_v_ord:
+        alvos_video.append((bi_v, q_full_v, off_s))
+    if not alvos_video:
+        alvos_video.append((0, f"{ancora} official trailer footage", 12))
+        alvos_video.append((1, f"{ancora} official footage", 30))
 
     vistos_corte: set[tuple[str, int]] = set()
     usos_por_vid_id: dict[str, int] = {}
@@ -927,14 +955,7 @@ def coletar_clipes_leves(
             # PRÉ-CARREGAMENTO PARALELO DE STREAMS: resolve todas as queries únicas em lote paralelo
             queries_unicas: list[str] = []
             for _, q_yt, _ in alvos_video:
-                q_limpa = re.sub(r"\bofficial footage B-roll\b", "", q_yt, flags=re.I).strip()
                 q_cand = [q_yt]
-                try:
-                    from robots import gta6_engine as _G6_Q
-                    if _G6_Q.eh_canal_gta6():
-                        q_cand = [q_yt, f"{q_limpa} GTA 6 4K no commentary"]
-                except Exception:
-                    pass
                 for qc in q_cand:
                     if qc and qc.lower() not in _stream_cache and qc.lower() not in [x.lower() for x in queries_unicas]:
                         queries_unicas.append(qc)
@@ -955,6 +976,18 @@ def coletar_clipes_leves(
                             ok_w, sc_w = _eh_video_fiel_ao_tema_e_qualidade(termo, t_ent_w, wp_w, consulta=q_target)
                             if not ok_w:
                                 continue
+                            try:
+                                try:
+                                    from robots import diretor_visual as _DV_CL_W
+                                except ImportError:
+                                    import diretor_visual as _DV_CL_W  # type: ignore
+                                _ok_dv_w, _mot_dv_w = _DV_CL_W.filtrar_candidato_por_plano(
+                                    t_ent_w, url=wp_w, query=q_target, plano_visual=plano_visual, tema=termo
+                                )
+                                if not _ok_dv_w:
+                                    continue
+                            except Exception:
+                                pass
                             u_w = str(ent_w.get("url") or "").strip()
                             if u_w.startswith("http"):
                                 lista_res.append((str(ent_w.get("id") or u_w[:32]), u_w, t_ent_w, d_ent_w, sc_w))
@@ -976,15 +1009,6 @@ def coletar_clipes_leves(
                         break
                     q_limpa = re.sub(r"\bofficial footage B-roll\b", "", q_yt, flags=re.I).strip()
                     queries_tentar = [q_yt]
-                    try:
-                        try:
-                            from robots import gta6_engine as _G6_Q
-                        except ImportError:
-                            import gta6_engine as _G6_Q  # type: ignore
-                        if _G6_Q.eh_canal_gta6():
-                            queries_tentar = [q_yt, f"{q_limpa} GTA 6 4K no commentary"]
-                    except Exception:
-                        pass
                     if q_limpa and q_limpa.lower() != q_yt.lower():
                         queries_tentar.append(f"{q_limpa} {ancora}".strip())
                     if ancora and ancora.lower() not in q_yt.lower():
@@ -1015,10 +1039,14 @@ def coletar_clipes_leves(
                                     continue
                                 try:
                                     try:
-                                        from robots import gta6_engine as _G6_M
+                                        from robots import diretor_visual as _DV_CL_Y
                                     except ImportError:
-                                        import gta6_engine as _G6_M  # type: ignore
-                                    if _G6_M.eh_canal_gta6() and not _G6_M.eh_midia_estritamente_gta6(t_ent, wp_url):
+                                        import diretor_visual as _DV_CL_Y  # type: ignore
+                                    _ok_dv_y, _mot_dv_y = _DV_CL_Y.filtrar_candidato_por_plano(
+                                        t_ent, url=wp_url, query=q_try, plano_visual=plano_visual, tema=termo, cena_idx=b_idx_v
+                                    )
+                                    if not _ok_dv_y:
+                                        print(f"> [diretor-visual] 🛡️ Clipe bloqueado ({_mot_dv_y}): {t_ent[:50]}", flush=True)
                                         continue
                                 except Exception:
                                     pass
@@ -1093,13 +1121,26 @@ def coletar_clipes_leves(
                                 if falhas_por_vid_id[vid_id] >= 2:
                                     rejeitados_vid_id.add(vid_id)
                                 continue
-                            # Escudo anti-NSFW multi-quadro (7 amostras ao longo do clipe) + deduplicação visual (dHash) + fluidez
+                            # Escudo anti-NSFW multi-quadro (7 amostras ao longo do clipe) + deduplicação visual (dHash) + fluidez com resgate
                             if _MS_CL is not None:
-                                ok_fl_cl, max_frz_c, _ = _MS_CL.validar_fluidez_clipe(final, max_congelado_s=0.35)
+                                ok_fl_cl, max_frz_c, _ = _MS_CL.validar_fluidez_clipe(final, max_congelado_s=1.10)
+                                if not ok_fl_cl and hasattr(_MS_CL, "recortar_trecho_fluido_clipe"):
+                                    _p_fl, _info_fl = _MS_CL.recortar_trecho_fluido_clipe(
+                                        final, saida_path=final, max_congelado_s=1.10, duracao_min=2.2
+                                    )
+                                    if _p_fl is not None and _p_fl.exists() and _p_fl.stat().st_size > 35_000:
+                                        ok_fl_cl = True
+                                        print(
+                                            f"> [materiais] ✂️ Auto-corte fluido recuperou trecho em movimento "
+                                            f"({_info_fl.get('inicio')}s–{_info_fl.get('fim')}s / {_info_fl.get('duracao')}s): {vid_title[:45]}",
+                                            flush=True,
+                                        )
                                 if not ok_fl_cl:
                                     final.unlink(missing_ok=True)
-                                    rejeitados_vid_id.add(vid_id)
-                                    print(f"> [materiais] ⚠️ Descartado clipe com travamento/frames congelados ({max_frz_c} frames): {vid_title[:45]}", flush=True)
+                                    falhas_por_vid_id[vid_id] = falhas_por_vid_id.get(vid_id, 0) + 1
+                                    if falhas_por_vid_id[vid_id] >= 2:
+                                        rejeitados_vid_id.add(vid_id)
+                                    print(f"> [materiais] ⚠️ Descartado clipe sem trecho fluido suficiente ({max_frz_c} frames congelados): {vid_title[:45]}", flush=True)
                                     continue
                                 ok_cl_seg, info_cl_seg = _MS_CL.verificar_clipe_seguro(
                                     final, titulo=vid_title, url=f"https://www.youtube.com/watch?v={vid_id}",
@@ -1422,26 +1463,6 @@ def planejar_mix_proporcional(total_cenas: int, termo: str = "") -> dict[str, in
         mantém 70% Fotos Reais + 20% Vídeos Reais + 5% Estratégicos + 5% Cards.
     """
     n = max(6, int(total_cenas or 12))
-    try:
-        try:
-            from robots import gta6_engine as _G6_MIX
-        except ImportError:
-            import gta6_engine as _G6_MIX  # type: ignore
-        if _G6_MIX.eh_canal_gta6():
-            clipes_g6 = max(5, min(8, int(round(n * 0.45))))
-            fotos_g6 = max(6, min(14, int(round(n * 0.50))))
-            return {
-                "total_cenas": n,
-                "fotos": fotos_g6,
-                "clipes": clipes_g6,
-                "estrategicos": max(1, min(3, int(round(n * 0.05)))),
-                "sociais_por_rede": 2,
-                "cards": max(1, min(3, int(round(n * 0.05)))),
-                "video_forte": True,
-                "modo_gta6": True,
-            }
-    except Exception:
-        pass
     video_forte = bool(termo and _RE_TEMA_VIDEO_FORTE.search(str(termo)))
     if video_forte:
         fotos = max(5, min(32, int(round(n * 0.50))))
@@ -1474,6 +1495,7 @@ def coletar(
     n_clipes: int = 0,
     vertical: bool = True,
     consultas_visuais: list[str] | None = None,
+    plano_visual: dict | None = None,
     **kwargs,
 ) -> dict:
     """Coleta fotos e clipes B-roll 100% sincronizados cena a cena com o que está sendo falado no roteiro."""
@@ -1484,7 +1506,7 @@ def coletar(
     if not consultas:
         consultas = [alinhar_consulta_visual_com_fala("", termo, termo)]
 
-    cands = buscar_imagens_ddgs(consultas, total_desejado=limite, termo_tema=termo)
+    cands = buscar_imagens_ddgs(consultas, total_desejado=limite, termo_tema=termo, plano_visual=plano_visual)
     fotos = baixar_fotos(cands, pasta / "fotos", total=limite, fe=fe, termo=termo, vertical=vertical)
     video_forte = bool(_RE_TEMA_VIDEO_FORTE.search(str(termo or "")))
     eh_g6_col = os.environ.get("VIDEO_MAKER_CHANNEL", "").strip().lower() == "dossies-gta-6"
@@ -1501,6 +1523,7 @@ def coletar(
         n_clipes=min(max_cl, int(n_clipes or 0)),
         consultas_extras=consultas,
         textos=textos,
+        plano_visual=plano_visual,
     ) if n_clipes else []
     cartoes = montar_cartoes(termo, {}, textos or [])
 

@@ -1167,6 +1167,48 @@ def collect_scene_images(content: dict) -> dict:
     preparar_pasta_para_nova_geracao(tdir)
 
     consultas_visuais: list[str] = []
+    plano_visual_longo = None
+    try:
+        try:
+            from robots import diretor_visual as _DV_FE
+        except ImportError:
+            import diretor_visual as _DV_FE  # type: ignore
+        plano_visual_longo = _DV_FE.gerar_plano_visual(
+            search_term,
+            sentences,
+            canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+            out_path=tdir / "plano_visual.json",
+            formato="16:9",
+        )
+        _mapa_pv_fe = {
+            int(c.get("indice")): c
+            for c in (plano_visual_longo.get("cenas") or [])
+            if isinstance(c, dict) and c.get("indice") is not None
+        }
+        for _idx_pv, _s_pv in enumerate(sentences):
+            _cpv_l = _mapa_pv_fe.get(_idx_pv)
+            if _cpv_l and _cpv_l.get("busca_visual"):
+                _s_pv["visual_query"] = str(_cpv_l["busca_visual"]).strip()
+    except Exception as _err_dv_fe:
+        print(f"> [diretor-visual] Aviso no plano 16:9 ({_err_dv_fe}); seguindo com visual_query do roteiro.", flush=True)
+
+    try:
+        try:
+            from robots import hud_impacto as _HUD_FE_PRE
+        except ImportError:
+            import hud_impacto as _HUD_FE_PRE  # type: ignore
+        _tot_s_hud = max(1, len(sentences))
+        for _idx_hd, _s_hd in enumerate(sentences):
+            _t_hd = str(_s_hd.get("text") or "")
+            _din_hd = _HUD_FE_PRE.extrair_valor_monetario(_t_hd)
+            _est_hd = _HUD_FE_PRE.calcular_nivel_estrelas(_t_hd, idx=_idx_hd, total_cenas=_tot_s_hud, contexto_tema=search_term)
+            if _din_hd:
+                _s_hd["_hud_dinheiro"] = _din_hd
+            if _est_hd > 0:
+                _s_hd["_hud_estrelas"] = _est_hd
+    except Exception:
+        pass
+
     for s in sentences:
         vq = str(s.get("visual_query") or "").strip()
         if vq and vq not in consultas_visuais:
@@ -1189,6 +1231,7 @@ def collect_scene_images(content: dict) -> dict:
         n_clipes=mix_l["clipes"],
         vertical=False,
         consultas_visuais=consultas_visuais,
+        plano_visual=plano_visual_longo,
     )
     fotos = [m for m in (pacote.get("fotos") or []) if m.get("arquivo") and Path(m["arquivo"]).exists()]
     print(f"> [image-robot] {len(fotos)} fotos e {len(pacote.get('clipes') or [])} clipes B-roll baixados com sucesso.", flush=True)
@@ -1731,8 +1774,9 @@ def selecionar_melhor_imagem_para_thumb(tdir: Path) -> Path | None:
                 bonus_raw = -180.0 if "-converted.png" in cand.name.lower() else 260.0
                 if contraste < 10.0 and nitidez < 12.0:
                     bonus_raw -= 300.0
-                # Penaliza prints de documentos/slides (fundo branco demais ou escuro vazio demais)
-                penal_doc = (white_ratio * 340.0) + (max(0.0, dark_ratio - 0.55) * 280.0)
+                # Penaliza prints de documentos/slides (fundo branco chapado >45% ou escuro vazio demais)
+                _penal_white = (white_ratio * 380.0) + (max(0.0, white_ratio - 0.45) * 420.0)
+                penal_doc = _penal_white + (max(0.0, dark_ratio - 0.55) * 280.0)
                 bonus_cor = min(195.0, sat_mean * 2.4) - penal_doc + bonus_hd
                 bonus_rosto = 0.0
                 if face_cascade is not None:
@@ -1874,6 +1918,80 @@ def buscar_imagem_capa_viral(tdir: Path, search_term: str) -> Path | None:
     return None
 
 
+def extrair_detalhes_thumb(title_text: str, content: dict | None = None) -> dict:
+    """
+    Extrai do título, termo e roteiro real os elementos de alto CTR para a thumbnail:
+    badge específico (sem colchetes), fato/prova real, flags de sigilo e desafio visual.
+    """
+    c = content or {}
+    lang_raw = str(os.environ.get("VIDEO_MAKER_LANG") or c.get("idioma") or c.get("lang") or "pt-BR").lower()
+    tit = str(title_text or c.get("title") or c.get("searchTerm") or "").strip()
+    termo = str(c.get("searchTerm") or tit).strip()
+    sent_txt = " ".join(str(s.get("text") or "") for s in (c.get("sentences") or []))
+    blob = f"{tit} {termo} {sent_txt}".strip()
+    blob_low = blob.lower()
+
+    _tit_term_low = f"{tit} {termo}".lower()
+    eh_desafio = bool(re.search(
+        r"\b(teste visual|teste de qi|teste de foco|teste psicol[oó]gico|desafio visual|ache o erro|encontre o|ilus[ãa]o|percep[çc][ãa]o|spot what|optical illusion|iq test)\b",
+        _tit_term_low,
+    ))
+    eh_confidencial = bool(re.search(
+        r"\b(cia|fbi|nasa|pent[áa]gono|secret[oa]|desclassificad|arquivo|dossi[êe]|sigilo|confidencial|patente|militar|stargate|mkultra|tesla|projeto)\b",
+        blob_low,
+    ))
+
+    m_ent = re.search(r"\b(CIA|FBI|NASA|NSA|PENT[ÁA]GONO|TESLA|DARPA|STARGATE|MKULTRA)\b", blob, re.I)
+    ent = m_ent.group(1).upper() if m_ent else ""
+    m_ano = re.search(r"\b(19\d\d|20[0-2]\d)\b", blob)
+    ano = m_ano.group(1) if m_ano else ""
+    m_money = re.search(
+        r"((?:US\$|R\$|\$)?\s*(?:\d+(?:[.,]\d+)?|vinte|dez|cem)\s*(?:milh[õo]es|bilh[õo]es|trilh[õo]es|million|billion))",
+        blob,
+        re.I,
+    )
+
+    badge = str(c.get("thumbnailBadge") or "").strip(" []").upper()
+    if not badge:
+        if eh_desafio:
+            badge = f"TESTE {ent} • 5 SEG" if ent else ("TESTE VISUAL • 5 SEG" if lang_raw.startswith("pt") else "VISUAL TEST • 5 SEC")
+        elif ent and ano:
+            badge = f"ARQUIVO {ent} • {ano}" if lang_raw.startswith("pt") else f"{ent} FILE • {ano}"
+        elif eh_confidencial:
+            badge = f"DOSSIÊ {ent}" if ent else ("ARQUIVO SECRETO" if lang_raw.startswith("pt") else "CLASSIFIED FILE")
+        elif any(k in blob_low for k in ("alerta", "golpe", "perigo", "risco", "urgente", "apagão", "crise")):
+            badge = "ALERTA MUNDIAL" if lang_raw.startswith("pt") else "URGENT ALERT"
+        else:
+            badge = _th_l_txt("analise", lang_raw).strip(" []")
+
+    prova = ""
+    if m_money:
+        val_p = m_money.group(1).strip().upper()
+        val_p = re.sub(r"\bVINTE\b", "20", val_p)
+        val_p = re.sub(r"\bDEZ\b", "10", val_p)
+        val_p = re.sub(r"\bCEM\b", "100", val_p)
+        if not val_p.startswith(("US$", "R$", "$")) and ("dólar" in blob_low or "dolar" in blob_low or "dollar" in blob_low):
+            val_p = f"US$ {val_p}"
+        prova = f"{val_p} • {ano}" if ano else val_p
+    elif eh_desafio:
+        prova = "5 SEGUNDOS • SÓ 3% ACERTAM" if lang_raw.startswith("pt") else "5 SECONDS • ONLY 3% SPOT IT"
+    elif "desclassificad" in blob_low and ano:
+        prova = f"DESCLASSIFICADO • {ano}"
+    elif ent and ano:
+        prova = f"DOCUMENTO {ent} • {ano}"
+    elif ano:
+        prova = f"REGISTRO REAL • {ano}"
+
+    return {
+        "badge": badge[:26],
+        "prova": prova[:34],
+        "eh_confidencial": eh_confidencial,
+        "eh_desafio": eh_desafio,
+        "entidade": ent,
+        "ano": ano,
+    }
+
+
 def curar_gancho_thumbnail(title_text: str, content: dict | None = None) -> tuple[str, str]:
     """
     Curadoria de texto viral para thumbnail de alto CTR sem clickbait enganoso:
@@ -1885,27 +2003,16 @@ def curar_gancho_thumbnail(title_text: str, content: dict | None = None) -> tupl
     lang_raw = str(os.environ.get("VIDEO_MAKER_LANG") or c.get("idioma") or c.get("lang") or "pt-BR").lower()
     _lk = lang_raw
 
-    seg = str(os.environ.get("VIDEO_MAKER_SEGMENTO") or c.get("segmento") or "").lower()
-    badge = str(c.get("thumbnailBadge") or "").strip().upper()
+    det = extrair_detalhes_thumb(title_text, c)
+    badge = det["badge"]
     if badge and not _lk.startswith("pt") and _loc_rot(badge, _lk) != badge:
         badge = _loc_rot(badge, _lk)
-    if not badge:
-        if "misterio" in seg or "investig" in seg:
-            badge = _T("th_badge_misterio", _lk)
-        elif "infantil" in seg:
-            badge = _T("th_badge_infantil", _lk)
-        elif "financas" in seg:
-            badge = _T("th_badge_financas", _lk)
-        elif "noticia" in seg:
-            badge = _T("th_badge_noticia", _lk)
-        else:
-            badge = _th_l_txt("analise", _lk)
 
     # Limita badge por palavras (sem cortar palavra ao meio)
-    if len(badge) > 22:
+    if len(badge) > 24:
         pal_b, acc_b = badge.split(), []
         for wb in pal_b:
-            if len(" ".join(acc_b + [wb])) <= 22 or not acc_b:
+            if len(" ".join(acc_b + [wb])) <= 24 or not acc_b:
                 acc_b.append(wb)
             else:
                 break
@@ -1922,19 +2029,19 @@ def curar_gancho_thumbnail(title_text: str, content: dict | None = None) -> tupl
         }
         if "|" in t_clean:
             p1, p2 = [re.sub(r"\s+", " ", p).strip() for p in t_clean.split("|", 1)]
-            if p1 and p2 and len((p1 + " " + p2).split()) <= 5:
+            if p1 and p2 and len((p1 + " " + p2).split()) <= 6:
                 return f"{p1.upper()}|{p2.upper()}"
             t_clean = f"{p1} {p2}".strip()
         ws = [w for w in re.split(r"\s+", t_clean) if w and w not in {"&", "-", "—", ":"}]
         if len(ws) > 3 and ws[0].upper().rstrip("?!:.,") in {"O", "A", "OS", "AS", "UM", "UMA", "THE", "A", "AN", "DER", "DIE", "DAS"}:
             ws = ws[1:]
-        if len(ws) > 4:
+        if len(ws) > 5:
             corte_hl = None
-            for idx_w in range(2, min(len(ws), 5)):
+            for idx_w in range(3, min(len(ws), 6)):
                 if ws[idx_w].upper().rstrip("?!:.,") in _stop_hl:
                     corte_hl = idx_w
                     break
-            ws = ws[:corte_hl] if corte_hl else ws[:4]
+            ws = ws[:corte_hl] if corte_hl else ws[:5]
         while len(ws) > 2 and ws[-1].upper().rstrip("?!:.,") in _stop_hl:
             ws.pop()
         if len(ws) <= 1:
@@ -2116,35 +2223,28 @@ def create_youtube_thumbnail_pillow(
     else:
         cor_neon = (34, 211, 238)
         if "crimson" in str(theme_key) or any(k in (title_text or "").lower() for k in ("alerta", "explod", "caiu", "colapso", "apagão", "apagao", "vazou", "perigo", "crise", "urgent", "crash")):
-            cor_pill = (220, 38, 38)
+            cor_pill = (212, 30, 44)
             pill_estilo_dark = False
         else:
             cor_pill = (6, 18, 34)
             pill_estilo_dark = True
 
+    det_th = extrair_detalhes_thumb(title_text or content.get("searchTerm", ""), content)
     badge_txt, headline_raw = curar_gancho_thumbnail(title_text or content.get("searchTerm", ""), content)
     if _eh_inside_tech and (not badge_txt or badge_txt.upper() in ("ANÁLISE COMPLETA", "FULL ANALYSIS")):
         badge_txt = "FULL STORY"
     elif _eh_gta6:
         if not badge_txt or badge_txt.upper() in ("ANÁLISE COMPLETA", "FULL ANALYSIS", "MISTÉRIO"):
             badge_txt = "DOSSIÊ GTA 6"
-        try:
-            try:
-                from robots import gta6_engine as _G6_TH
-            except ImportError:
-                import gta6_engine as _G6_TH  # type: ignore
-            headline_raw = _G6_TH.garantir_gta6_na_manchete(headline_raw)
-        except Exception:
-            if "gta" not in (headline_raw or "").lower():
-                headline_raw = f"GTA 6|{headline_raw}"
+        if "gta" not in (headline_raw or "").lower():
+            headline_raw = f"GTA 6|{headline_raw}"
     overlay = img.convert("RGBA")
 
-    # Vinheta direcional por estilo de canal
+    # Vinheta direcional por estilo de canal (+ foco radial dramático sobre a evidência central)
     grad_arr = np.zeros((H_TB, W_TB, 4), dtype=np.uint8)
     xx_g = np.linspace(0.0, 1.0, W_TB, dtype=np.float32)[None, :]
     yy_g = np.linspace(0.0, 1.0, H_TB, dtype=np.float32)[:, None]
     if _eh_constelacao:
-        # Vinheta quente marrom-âmbar muito suave à esquerda (mantém a luminosidade acolhedora da cena)
         a_left = 155.0 * (np.clip((0.55 - xx_g) / 0.55, 0.0, 1.0) ** 1.35)
         a_bot = 80.0 * (np.clip((yy_g - 0.74) / 0.26, 0.0, 1.0) ** 1.40)
         grad_arr[:, :, 0] = 28
@@ -2152,7 +2252,6 @@ def create_youtube_thumbnail_pillow(
         grad_arr[:, :, 2] = 8
         grad_arr[:, :, 3] = np.clip(np.maximum(a_left, a_bot), 0.0, 165.0).astype(np.uint8)
     elif _eh_geheime:
-        # Vinheta suave apenas na base e canto inferior direito para destacar a tipografia branca gigante mantendo o cenário dramático aberto
         a_bot = 215.0 * (np.clip((yy_g - 0.58) / 0.42, 0.0, 1.0) ** 1.35)
         a_br = 155.0 * (np.clip((xx_g - 0.40) / 0.60, 0.0, 1.0) * np.clip((yy_g - 0.50) / 0.50, 0.0, 1.0))
         grad_arr[:, :, 0] = 4
@@ -2160,12 +2259,13 @@ def create_youtube_thumbnail_pillow(
         grad_arr[:, :, 2] = 14
         grad_arr[:, :, 3] = np.clip(np.maximum(a_bot, a_br), 0.0, 225.0).astype(np.uint8)
     else:
-        a_left = 235.0 * (np.clip((0.64 - xx_g) / 0.64, 0.0, 1.0) ** 1.15)
-        a_bot = 115.0 * (np.clip((yy_g - 0.68) / 0.32, 0.0, 1.0) ** 1.35)
-        grad_arr[:, :, 0] = 18 if _eh_gta6 else 3
-        grad_arr[:, :, 1] = 6 if _eh_gta6 else 8
-        grad_arr[:, :, 2] = 32 if _eh_gta6 else 18
-        grad_arr[:, :, 3] = np.clip(np.maximum(a_left, a_bot), 0.0, 238.0).astype(np.uint8)
+        a_left = 242.0 * (np.clip((0.66 - xx_g) / 0.66, 0.0, 1.0) ** 1.12)
+        a_bot = 135.0 * (np.clip((yy_g - 0.68) / 0.32, 0.0, 1.0) ** 1.30)
+        a_top = 95.0 * (np.clip((0.22 - yy_g) / 0.22, 0.0, 1.0) ** 1.35)
+        grad_arr[:, :, 0] = 18 if _eh_gta6 else 4
+        grad_arr[:, :, 1] = 6 if _eh_gta6 else 9
+        grad_arr[:, :, 2] = 32 if _eh_gta6 else 22
+        grad_arr[:, :, 3] = np.clip(np.maximum(np.maximum(a_left, a_bot), a_top), 0.0, 242.0).astype(np.uint8)
     overlay = Image.alpha_composite(overlay, Image.fromarray(grad_arr, "RGBA"))
     draw = ImageDraw.Draw(overlay)
 
@@ -2332,28 +2432,37 @@ def create_youtube_thumbnail_pillow(
         )
         return str(out_file)
 
-    # 2. Pílula superior esquerda estilo assinatura
+    # 2. Pílula superior esquerda temática (sem colchetes [])
     if badge_txt:
-        badge_vis = badge_txt.strip("[] ") if _eh_inside_tech else (f"[{badge_txt}]" if not badge_txt.startswith("[") else badge_txt)
-        f_pill = get_font(42, bold=True)
+        badge_vis = badge_txt.strip("[] ")
+        f_pill = get_font(40, bold=True)
         pbb = draw.textbbox((0, 0), badge_vis, font=f_pill)
-        pw = (pbb[2] - pbb[0]) + 64
-        ph = 78
-        px1, py1 = 62, 54
+        _eh_alerta_top = bool(det_th.get("eh_confidencial") or det_th.get("eh_desafio")) and not (_eh_inside_tech or _eh_gta6)
+        pw = (pbb[2] - pbb[0]) + (96 if _eh_alerta_top else 68)
+        ph = 76
+        px1, py1 = 68, 56
         draw.rounded_rectangle([px1 + 5, py1 + 6, px1 + pw + 5, py1 + ph + 6], radius=32, fill=(0, 0, 0, 200))
-        if pill_estilo_dark:
-            draw.rounded_rectangle([px1, py1, px1 + pw, py1 + ph], radius=32, fill=(6, 18, 34, 240), outline=cor_neon + (245,), width=4)
+        if _eh_alerta_top:
+            draw.rounded_rectangle([px1, py1, px1 + pw, py1 + ph], radius=32, fill=(210, 28, 42, 248), outline=(255, 214, 0, 235), width=3)
+            draw.ellipse((px1 + 24, py1 + ph // 2 - 8, px1 + 40, py1 + ph // 2 + 8), fill=(255, 214, 0, 255))
+            draw.text((px1 + 54 - pbb[0], py1 + (ph - (pbb[3] - pbb[1])) // 2 - pbb[1]), badge_vis, font=f_pill, fill=(255, 255, 255, 255))
+        elif pill_estilo_dark:
+            draw.rounded_rectangle([px1, py1, px1 + pw, py1 + ph], radius=32, fill=(6, 18, 34, 242), outline=cor_neon + (245,), width=4)
+            draw.text((px1 + 34 - pbb[0], py1 + (ph - (pbb[3] - pbb[1])) // 2 - pbb[1]), badge_vis, font=f_pill, fill=(255, 255, 255, 255))
         elif _eh_inside_tech:
             draw.rounded_rectangle([px1, py1, px1 + pw, py1 + ph], radius=32, fill=cor_pill + (252,))
+            draw.text((px1 + 34 - pbb[0], py1 + (ph - (pbb[3] - pbb[1])) // 2 - pbb[1]), badge_vis, font=f_pill, fill=(255, 255, 255, 255))
         else:
             draw.rounded_rectangle([px1, py1, px1 + pw, py1 + ph], radius=32, fill=cor_pill + (252,), outline=(255, 255, 255, 210), width=3)
-        draw.text((px1 + 32 - pbb[0], py1 + (ph - (pbb[3] - pbb[1])) // 2 - pbb[1]), badge_vis, font=f_pill, fill=(255, 255, 255, 255))
+            draw.text((px1 + 34 - pbb[0], py1 + (ph - (pbb[3] - pbb[1])) // 2 - pbb[1]), badge_vis, font=f_pill, fill=(255, 255, 255, 255))
 
-    # 3. Manchete gigante Mobile-First em 2 linhas à esquerda com Placa Glass de Alto Contraste (Branco Puro + Amarelo Ouro #FFD600)
+    # 3. Manchete gigante Mobile-First em 2 linhas à esquerda (Branco Puro + Amarelo Ouro #FFD600)
+    y_after_hl = 680
+    max_x_hl = 68
     if headline_raw:
         parts = [p.strip() for p in headline_raw.split("|") if p.strip()]
         if len(parts) != 2:
-            ws = headline_raw.replace("|", " ").split()[:4]
+            ws = headline_raw.replace("|", " ").split()[:5]
             if len(ws) > 1:
                 mid = max(1, len(ws) // 2)
                 parts = [" ".join(ws[:mid]), " ".join(ws[mid:])]
@@ -2361,8 +2470,8 @@ def create_youtube_thumbnail_pillow(
                 parts = [headline_raw.replace("|", " ").strip()]
         parts = parts[:2]
 
-        max_w_hl = 1140 if _eh_inside_tech else 1180
-        start_sz_hl = 236 if len(parts) == 2 else 248
+        max_w_hl = 1080 if (_eh_inside_tech or _eh_gta6) else 1040
+        start_sz_hl = 218 if len(parts) == 2 else 234
 
         def _fit_hl_font(txt_ln: str, start_sz: int) -> tuple[object, int]:
             for sz in range(start_sz, 124, -4):
@@ -2373,47 +2482,59 @@ def create_youtube_thumbnail_pillow(
             return get_font(124, bold=True), 124
 
         fitted = [_fit_hl_font(ln, start_sz_hl) for ln in parts]
-        total_h_hl = sum(int(sz * 1.18) for _, sz in fitted)
-        y_base_hl = 184 if _eh_inside_tech else 168
-        h_box_hl = 660 if _eh_inside_tech else 740
-        y_cur = max(174, min(260, y_base_hl + (h_box_hl - total_h_hl) // 2))
+        total_h_hl = sum(int(sz * 1.16) for _, sz in fitted)
+        y_base_hl = 184 if _eh_inside_tech else 178
+        h_box_hl = 620
+        y_cur = max(172, min(285, y_base_hl + (h_box_hl - total_h_hl) // 2))
 
-        # Placas de contraste escuro (Dark Glass Backing Plates) com barra de acento lateral para leitura 100% nítida em celular
-        _pl_16 = Image.new("RGBA", (W_TB, H_TB), (0, 0, 0, 0))
-        _d_pl16 = ImageDraw.Draw(_pl_16)
-        _y_pl = y_cur
-        _bg_pl16 = (16, 6, 30, 220) if _eh_gta6 else ((8, 10, 18, 224) if _eh_inside_tech else (5, 11, 24, 220))
-        for i_p, (ln_txt, (f_ln, sz_ln)) in enumerate(zip(parts, fitted)):
-            bb_p = draw.textbbox((0, 0), ln_txt, font=f_ln)
-            lw_p = bb_p[2] - bb_p[0]
-            lh_p = bb_p[3] - bb_p[1]
-            px1 = 44
-            py1 = _y_pl + bb_p[1] - 16
-            px2 = min(W_TB - 540, 74 + lw_p + 36)
-            py2 = _y_pl + bb_p[1] + lh_p + 20
-            _cor_acc = (255, 214, 0, 250) if (i_p == len(parts) - 1 and len(parts) >= 2) else (cor_neon + (245,))
-            _d_pl16.rounded_rectangle([px1 + 7, py1 + 9, px2 + 7, py2 + 9], radius=28, fill=(0, 0, 0, 190))
-            _d_pl16.rounded_rectangle([px1, py1, px2, py2], radius=28, fill=_bg_pl16, outline=_cor_acc, width=4)
-            # Barra vertical luminosa de foco à esquerda da placa
-            _d_pl16.rounded_rectangle([px1, py1 + 10, px1 + 12, py2 - 10], radius=6, fill=_cor_acc)
-            _y_pl += int(sz_ln * 1.18) + 12
-        overlay = Image.alpha_composite(overlay, _pl_16)
-        draw = ImageDraw.Draw(overlay)
+        if _eh_inside_tech or _eh_gta6:
+            _pl_16 = Image.new("RGBA", (W_TB, H_TB), (0, 0, 0, 0))
+            _d_pl16 = ImageDraw.Draw(_pl_16)
+            _y_pl = y_cur
+            _bg_pl16 = (16, 6, 30, 220) if _eh_gta6 else (8, 10, 18, 224)
+            for i_p, (ln_txt, (f_ln, sz_ln)) in enumerate(zip(parts, fitted)):
+                bb_p = draw.textbbox((0, 0), ln_txt, font=f_ln)
+                lw_p = bb_p[2] - bb_p[0]
+                lh_p = bb_p[3] - bb_p[1]
+                px1 = 44
+                py1 = _y_pl + bb_p[1] - 16
+                px2 = min(W_TB - 540, 74 + lw_p + 36)
+                py2 = _y_pl + bb_p[1] + lh_p + 20
+                _cor_acc = (255, 214, 0, 250) if (i_p == len(parts) - 1 and len(parts) >= 2) else (cor_neon + (245,))
+                _d_pl16.rounded_rectangle([px1 + 7, py1 + 9, px2 + 7, py2 + 9], radius=28, fill=(0, 0, 0, 190))
+                _d_pl16.rounded_rectangle([px1, py1, px2, py2], radius=28, fill=_bg_pl16, outline=_cor_acc, width=4)
+                _d_pl16.rounded_rectangle([px1, py1 + 10, px1 + 12, py2 - 10], radius=6, fill=_cor_acc)
+                _y_pl += int(sz_ln * 1.18) + 12
+            overlay = Image.alpha_composite(overlay, _pl_16)
+            draw = ImageDraw.Draw(overlay)
+        else:
+            # Sombra atmosférica cinematográfica atrás das letras (sem caixas retangulares)
+            _sh_16 = Image.new("RGBA", (W_TB, H_TB), (0, 0, 0, 0))
+            _d_sh16 = ImageDraw.Draw(_sh_16)
+            _y_s = y_cur
+            for ln_txt, (f_ln, sz_ln) in zip(parts, fitted):
+                _d_sh16.text((78, _y_s + 14), ln_txt, font=f_ln, fill=(0, 0, 0, 238))
+                _y_s += int(sz_ln * 1.16) + 14
+            _sh_16 = _sh_16.filter(ImageFilter.GaussianBlur(20))
+            overlay = Image.alpha_composite(overlay, _sh_16)
+            draw = ImageDraw.Draw(overlay)
 
         for i_ln, (ln_txt, (f_ln, sz_ln)) in enumerate(zip(parts, fitted)):
             cor_txt = (255, 214, 0, 255) if (i_ln == len(parts) - 1 and len(parts) >= 2) else (255, 255, 255, 255)
-            sw_ln = max(14, int(sz_ln * 0.105))
-            draw.text((74 + 10, y_cur + 12), ln_txt, font=f_ln, fill=(0, 0, 0, 242))
-            draw.text((74, y_cur), ln_txt, font=f_ln, fill=cor_txt, stroke_width=sw_ln, stroke_fill=(0, 0, 0, 255))
-            y_cur += int(sz_ln * 1.18) + 12
+            sw_ln = max(14, int(sz_ln * 0.10))
+            bb_ln = draw.textbbox((68, y_cur), ln_txt, font=f_ln)
+            max_x_hl = max(max_x_hl, int(bb_ln[2]))
+            draw.text((78, y_cur + 12), ln_txt, font=f_ln, fill=(0, 0, 0, 240))
+            draw.text((68, y_cur), ln_txt, font=f_ln, fill=cor_txt, stroke_width=sw_ln, stroke_fill=(6, 8, 14, 255))
+            y_cur += int(sz_ln * 1.16) + 14
+        y_after_hl = y_cur
 
-    # 3b. Selo circular Amarelo Ouro "FULL / VIDEO" no canto superior direito (assinatura Inside Hidden Tech)
+    # 3b. Elementos temáticos de alto CTR dentro do conteúdo (Carimbo CONFIDENCIAL + Seta de Foco + Badge de Prova)
     if _eh_inside_tech and _MS_L is not None:
         vc_linhas = ["FULL", "VIDEO"]
         _MS_L._desenhar_selo_circular(overlay, cx=1755, cy=168, raio=106, modo="ouro", linhas=vc_linhas, fe=sys.modules[__name__], cor_borda_neon=(12, 12, 16))
         draw = ImageDraw.Draw(overlay)
     elif _eh_gta6:
-        # 6 Estrelas de Procurado GTA 6 (★★★★★★) no canto superior direito da thumbnail 16:9
         _sx_g6, _sy_g6, _sr_g6, _sgap = 1525, 92, 24, 58
         draw.rounded_rectangle([_sx_g6 - 38, _sy_g6 - 38, _sx_g6 + 5 * _sgap + 38, _sy_g6 + 38], radius=24, fill=(22, 10, 38, 228), outline=(255, 46, 147, 245), width=3)
         for _si in range(6):
@@ -2424,58 +2545,110 @@ def create_youtube_thumbnail_pillow(
                 _srad = _sr_g6 if _sk % 2 == 0 else int(_sr_g6 * 0.42)
                 _spts.append((_scx + _srad * math.cos(_sang), _sy_g6 + _srad * math.sin(_sang)))
             draw.polygon(_spts, fill=(250, 204, 21, 255), outline=(255, 46, 147, 255))
+    else:
+        if det_th.get("eh_confidencial"):
+            try:
+                _st16 = Image.new("RGBA", (430, 118), (0, 0, 0, 0))
+                _sd16 = ImageDraw.Draw(_st16)
+                _sd16.rounded_rectangle((6, 6, 424, 112), radius=12, fill=(140, 16, 22, 72), outline=(239, 68, 68, 232), width=6)
+                _f_st16 = get_font(42, bold=True)
+                _st16_txt = "CONFIDENCIAL" if _lang_tb.lower().startswith("pt") else "TOP SECRET"
+                _sbb16 = _sd16.textbbox((0, 0), _st16_txt, font=_f_st16)
+                _sd16.text((215 - (_sbb16[2] - _sbb16[0]) // 2, 59 - (_sbb16[3] - _sbb16[1]) // 2 - _sbb16[1]), _st16_txt, font=_f_st16, fill=(255, 88, 88, 240))
+                _st16_rot = _st16.rotate(-14, expand=True, resample=Image.Resampling.BICUBIC)
+                overlay.alpha_composite(_st16_rot, dest=(W_TB - _st16_rot.width - 54, 46))
+                draw = ImageDraw.Draw(overlay)
+            except Exception:
+                pass
+        if (det_th.get("eh_confidencial") or det_th.get("eh_desafio")) and src_file and Path(src_file).exists():
+            # Seta e círculo de foco APENAS quando houver folga livre à direita da manchete (nunca sobrepor letras!)
+            try:
+                if max_x_hl + 115 <= 1295:
+                    _fx_c, _fy_c, _fr_c = max(max_x_hl + 125, 1190), 470, 68
+                    draw.ellipse((_fx_c - _fr_c, _fy_c - _fr_c, _fx_c + _fr_c, _fy_c + _fr_c), outline=(255, 214, 0, 225), width=6)
+                    draw.ellipse((_fx_c - _fr_c - 6, _fy_c - _fr_c - 6, _fx_c + _fr_c + 6, _fy_c + _fr_c + 6), outline=(220, 38, 38, 175), width=3)
+                    _ax0, _ay0 = _fx_c - 125, _fy_c + 125
+                    _ax1, _ay1 = _fx_c - 56, _fy_c + 52
+                    draw.line([(_ax0, _ay0), (_ax1, _ay1)], fill=(255, 214, 0, 240), width=9)
+                    draw.polygon([(_ax1 + 14, _ay1 - 12), (_ax1 - 24, _ay1 - 10), (_ax1 - 4, _ay1 + 22)], fill=(255, 214, 0, 255))
+            except Exception:
+                pass
+        _prova_16 = str(det_th.get("prova") or "").strip()
+        if _prova_16:
+            _f_pv = get_font(36, bold=True)
+            _pvbb = draw.textbbox((0, 0), _prova_16, font=_f_pv)
+            _pvw = min(980, (_pvbb[2] - _pvbb[0]) + 84)
+            _pvx1, _pvy1, _pvy2 = 68, max(y_after_hl + 28, 906), max(y_after_hl + 28, 906) + 74
+            if _pvy2 > H_TB - 36:
+                _pvy1, _pvy2 = H_TB - 114, H_TB - 40
+            draw.rounded_rectangle([_pvx1 + 5, _pvy1 + 6, _pvx1 + _pvw + 5, _pvy2 + 6], radius=18, fill=(0, 0, 0, 200))
+            draw.rounded_rectangle([_pvx1, _pvy1, _pvx1 + _pvw, _pvy2], radius=18, fill=(8, 14, 28, 236), outline=(255, 214, 0, 235), width=3)
+            draw.rounded_rectangle([_pvx1, _pvy1 + 10, _pvx1 + 12, _pvy2 - 10], radius=6, fill=(255, 214, 0, 255))
+            draw.text((_pvx1 + 36 - _pvbb[0], _pvy1 + (74 - (_pvbb[3] - _pvbb[1])) // 2 - _pvbb[1]), _prova_16, font=_f_pv, fill=(255, 255, 255, 255))
 
-    # 4. Medalhão circular do apresentador à direita (ampliado e posicionado acima da zona do carimbo de duração 12:34 do YouTube Mobile)
+    # 4. Apresentador à direita: busto recortado direto com iluminação de estúdio (SEM medalhão azul chapado)
     if usar_avatar_ativo(content):
-        med_d = 532 if _eh_inside_tech else 516
-        med_r = med_d // 2
-        mcx, mcy = (1608, 678) if _eh_inside_tech else (1614, 668)
-        gl_d = med_d + 150
-        yy_gl, xx_gl = np.mgrid[0:gl_d, 0:gl_d].astype(np.float32)
-        r_gl = np.sqrt(((xx_gl - gl_d * 0.5) / (gl_d * 0.48)) ** 2 + ((yy_gl - gl_d * 0.5) / (gl_d * 0.48)) ** 2)
-        a_gl = (np.clip(1.0 - r_gl, 0.0, 1.0) ** 2.0) * (96.0 if _eh_inside_tech else 118.0)
-        gl_arr = np.zeros((gl_d, gl_d, 4), dtype=np.uint8)
-        gl_arr[:, :, 0] = cor_neon[0]
-        gl_arr[:, :, 1] = cor_neon[1]
-        gl_arr[:, :, 2] = cor_neon[2]
-        gl_arr[:, :, 3] = a_gl.astype(np.uint8)
-        overlay.alpha_composite(Image.fromarray(gl_arr, "RGBA"), dest=(mcx - gl_d // 2, mcy - gl_d // 2))
-        draw = ImageDraw.Draw(overlay)
-        med_box = Image.new("RGBA", (med_d, med_d), (0, 0, 0, 0))
-        yy_m, xx_m = np.mgrid[0:med_d, 0:med_d].astype(np.float32)
-        dist_m = np.sqrt(((xx_m - med_r) / max(1, med_r)) ** 2 + ((yy_m - med_r * 0.72) / max(1, med_r)) ** 2)
-        spot_m = np.clip(1.0 - dist_m * 0.75, 0.0, 1.0)[..., None]
-        bg_med = np.clip(np.array([10, 22, 52], np.float32) + spot_m * np.array([24, 54, 110], np.float32), 0, 255).astype(np.uint8)
-        med_studio = Image.fromarray(bg_med, "RGB").convert("RGBA")
-
         av_p = get_avatar_path()
-        busto_med = _MS_L.obter_busto_apresentador_rgba(av_p, cor_rim_rgb=cor_neon, tamanho=int(med_d * 1.05), usar_rim=False) if _MS_L else None
-        if busto_med is not None:
-            if busto_med.width > med_d:
-                _ex_m = (busto_med.width - med_d) // 2
-                busto_med = busto_med.crop((_ex_m, 0, _ex_m + med_d, busto_med.height))
-            bx_m = max(0, (med_d - busto_med.width) // 2)
-            by_m = max(0, max(int(med_d * 0.04), med_d - busto_med.height + int(med_d * 0.06)))
-            if by_m + busto_med.height > med_d:
-                busto_med = busto_med.crop((0, 0, busto_med.width, max(1, med_d - by_m)))
-            med_studio.alpha_composite(busto_med, dest=(bx_m, by_m))
-        elif av_p and av_p.exists():
-            with Image.open(av_p) as av_raw:
-                med_studio = ImageOps.fit(av_raw.convert("RGBA"), (med_d, med_d), method=Image.Resampling.LANCZOS, centering=(0.5, 0.22))
+        busto_dir = _MS_L.obter_busto_apresentador_rgba(av_p, cor_rim_rgb=cor_neon, tamanho=840, usar_rim=True) if _MS_L else None
+        if busto_dir is not None and not _eh_inside_tech:
+            bx_d = min(W_TB - busto_dir.width + 24, W_TB - int(busto_dir.width * 0.92))
+            by_d = H_TB - busto_dir.height + 16
+            gl_w, gl_h = 880, 880
+            yy_gl, xx_gl = np.mgrid[0:gl_h, 0:gl_w].astype(np.float32)
+            r_gl = np.sqrt(((xx_gl - gl_w * 0.5) / (gl_w * 0.48)) ** 2 + ((yy_gl - gl_h * 0.5) / (gl_h * 0.48)) ** 2)
+            a_gl = (np.clip(1.0 - r_gl, 0.0, 1.0) ** 2.0) * 104.0
+            gl_arr = np.zeros((gl_h, gl_w, 4), dtype=np.uint8)
+            gl_arr[:, :, 0] = cor_neon[0]
+            gl_arr[:, :, 1] = cor_neon[1]
+            gl_arr[:, :, 2] = cor_neon[2]
+            gl_arr[:, :, 3] = a_gl.astype(np.uint8)
+            overlay.alpha_composite(Image.fromarray(gl_arr, "RGBA"), dest=(max(0, bx_d + busto_dir.width // 2 - gl_w // 2), max(0, by_d + 10)))
+            overlay.alpha_composite(busto_dir, dest=(max(0, bx_d), max(0, by_d)))
+            draw = ImageDraw.Draw(overlay)
+        else:
+            med_d = 532 if _eh_inside_tech else 516
+            med_r = med_d // 2
+            mcx, mcy = (1608, 678) if _eh_inside_tech else (1614, 668)
+            gl_d = med_d + 150
+            yy_gl, xx_gl = np.mgrid[0:gl_d, 0:gl_d].astype(np.float32)
+            r_gl = np.sqrt(((xx_gl - gl_d * 0.5) / (gl_d * 0.48)) ** 2 + ((yy_gl - gl_d * 0.5) / (gl_d * 0.48)) ** 2)
+            a_gl = (np.clip(1.0 - r_gl, 0.0, 1.0) ** 2.0) * (96.0 if _eh_inside_tech else 118.0)
+            gl_arr = np.zeros((gl_d, gl_d, 4), dtype=np.uint8)
+            gl_arr[:, :, 0] = cor_neon[0]
+            gl_arr[:, :, 1] = cor_neon[1]
+            gl_arr[:, :, 2] = cor_neon[2]
+            gl_arr[:, :, 3] = a_gl.astype(np.uint8)
+            overlay.alpha_composite(Image.fromarray(gl_arr, "RGBA"), dest=(mcx - gl_d // 2, mcy - gl_d // 2))
+            draw = ImageDraw.Draw(overlay)
+            med_box = Image.new("RGBA", (med_d, med_d), (0, 0, 0, 0))
+            yy_m, xx_m = np.mgrid[0:med_d, 0:med_d].astype(np.float32)
+            dist_m = np.sqrt(((xx_m - med_r) / max(1, med_r)) ** 2 + ((yy_m - med_r * 0.72) / max(1, med_r)) ** 2)
+            spot_m = np.clip(1.0 - dist_m * 0.75, 0.0, 1.0)[..., None]
+            bg_med = np.clip(np.array([10, 22, 52], np.float32) + spot_m * np.array([24, 54, 110], np.float32), 0, 255).astype(np.uint8)
+            med_studio = Image.fromarray(bg_med, "RGB").convert("RGBA")
+            busto_med = _MS_L.obter_busto_apresentador_rgba(av_p, cor_rim_rgb=cor_neon, tamanho=int(med_d * 1.05), usar_rim=False) if _MS_L else None
+            if busto_med is not None:
+                if busto_med.width > med_d:
+                    _ex_m = (busto_med.width - med_d) // 2
+                    busto_med = busto_med.crop((_ex_m, 0, _ex_m + med_d, busto_med.height))
+                bx_m = max(0, (med_d - busto_med.width) // 2)
+                by_m = max(0, max(int(med_d * 0.04), med_d - busto_med.height + int(med_d * 0.06)))
+                if by_m + busto_med.height > med_d:
+                    busto_med = busto_med.crop((0, 0, busto_med.width, max(1, med_d - by_m)))
+                med_studio.alpha_composite(busto_med, dest=(bx_m, by_m))
+            elif av_p and av_p.exists():
+                with Image.open(av_p) as av_raw:
+                    med_studio = ImageOps.fit(av_raw.convert("RGBA"), (med_d, med_d), method=Image.Resampling.LANCZOS, centering=(0.5, 0.22))
+            mask_med = Image.new("L", (med_d * 2, med_d * 2), 0)
+            ImageDraw.Draw(mask_med).ellipse((4, 4, med_d * 2 - 4, med_d * 2 - 4), fill=255)
+            mask_med = mask_med.resize((med_d, med_d), Image.Resampling.LANCZOS)
+            med_box.paste(med_studio, (0, 0), mask_med)
+            draw.ellipse([mcx - med_r - 12, mcy - med_r - 8, mcx + med_r + 16, mcy + med_r + 20], fill=(0, 0, 0, 215))
+            overlay.alpha_composite(med_box, dest=(mcx - med_r, mcy - med_r))
+            draw = ImageDraw.Draw(overlay)
+            draw.ellipse([mcx - med_r, mcy - med_r, mcx + med_r, mcy + med_r], outline=cor_neon + (252,), width=(14 if _eh_inside_tech else 12))
 
-        mask_med = Image.new("L", (med_d * 2, med_d * 2), 0)
-        ImageDraw.Draw(mask_med).ellipse((4, 4, med_d * 2 - 4, med_d * 2 - 4), fill=255)
-        mask_med = mask_med.resize((med_d, med_d), Image.Resampling.LANCZOS)
-        med_box.paste(med_studio, (0, 0), mask_med)
-
-        draw.ellipse([mcx - med_r - 12, mcy - med_r - 8, mcx + med_r + 16, mcy + med_r + 20], fill=(0, 0, 0, 215))
-        overlay.alpha_composite(med_box, dest=(mcx - med_r, mcy - med_r))
-        draw = ImageDraw.Draw(overlay)
-        draw.ellipse([mcx - med_r, mcy - med_r, mcx + med_r, mcy + med_r], outline=cor_neon + (252,), width=(14 if _eh_inside_tech else 12))
-
-    # 5. Rodapé / Moldura por canal:
-    # - inside-hidden-tech: pílula inferior esquerda "THE UNTOLD VERSION" com borda vermelha + acabamento full-bleed limpo
-    # - jhonatan-satiro: moldura externa ciano neon fina (6px)
+    # 5. Rodapé Inside Hidden Tech (demais canais ficam full-bleed limpo SEM borda externa!)
     if _eh_inside_tech:
         sub_it = str(content.get("thumbnailSubtitle") or "THE UNTOLD VERSION").strip().upper()
         f_sub_it = get_font(38, bold=True)
@@ -2486,8 +2659,6 @@ def create_youtube_thumbnail_pillow(
         draw.rounded_rectangle([sx1, sy1, sx1 + spw, sy2], radius=40, fill=(6, 10, 20, 240), outline=cor_neon + (245,), width=4)
         draw.text((sx1 + 36 - sbb[0], sy1 + ((sy2 - sy1) - (sbb[3] - sbb[1])) // 2 - sbb[1]),
                   sub_it, font=f_sub_it, fill=(255, 255, 255, 255))
-    else:
-        draw.rectangle([3, 3, W_TB - 4, H_TB - 4], outline=cor_neon + (210,), width=6)
 
     img = overlay.convert("RGB")
 
@@ -2944,7 +3115,7 @@ def select_soundtrack_mood(content: dict) -> str:
 
 def _synthetizar_ciclo_bgm(
     mood_nome: str,
-    sr: int = 44100,
+    sr: int = 48000,
     cycle_sec: float = 32.0,
     var_idx: int = 0,
 ) -> tuple[np.ndarray, np.ndarray, float]:
@@ -3351,7 +3522,7 @@ def generate_adaptive_soundtrack(
     """
     import wave
 
-    sr = 44100
+    sr = 48000
     is_short_fmt = (float(duration_sec) <= 105.0) if eh_short is None else bool(eh_short)
     total_dur = max(4.0, float(duration_sec)) if is_short_fmt else max(12.0, float(duration_sec) + 2.0)
     n_samples = int(total_dur * sr)
@@ -3792,7 +3963,6 @@ async def generate_tts_for_sentences(content: dict) -> list[str]:
     outro_text = _T("outro", lang_full)
     if (
         os.environ.get("VIDEO_MAKER_REUSAR_VOZES") == "1"
-        and (tdir / "intro-voice.mp3").exists()
         and (tdir / "outro-voice.mp3").exists()
         and all((tdir / f"{i}-voice.mp3").exists() for i in range(len(sentences)))
     ):
@@ -3883,7 +4053,7 @@ async def generate_tts_for_sentences(content: dict) -> list[str]:
         print(f"> [video-robot] Neural voiceover generated ({voz_escolhida}): {out_mp3}", flush=True)
         return True
 
-    tarefas = [narrar(intro_text, tdir / "intro-voice.mp3", tdir / "intro-timings.json", "intro", voice)]
+    tarefas = []
     _vozes_alt = [
         v for k, v in elenco_vozes.items()
         if k in ("feminina_1", "feminina_2", "masculina_2", "masculina_3", "feminina", "narradora", "convidada", "masculino_extra", "secundaria")
@@ -3950,17 +4120,12 @@ async def generate_tts_for_sentences(content: dict) -> list[str]:
     tarefas.append(narrar(outro_text, tdir / "outro-voice.mp3", tdir / "outro-timings.json", "encerramento", voice))
     resultados = await asyncio.gather(*tarefas, return_exceptions=True)
 
-    # Garante intro e outro com voz (evita abertura ou encerramento silenciosos)
-    if not _audio_valido(ffmpeg_exe, tdir / "intro-voice.mp3"):
-        generate_local_sapi_tts(intro_text, tdir / "intro-voice.mp3", lang=lang)
-        if _audio_valido(ffmpeg_exe, tdir / "intro-voice.mp3"):
-            d_in = get_audio_duration(ffmpeg_exe, tdir / "intro-voice.mp3")
-            (tdir / "intro-timings.json").write_text(json.dumps(build_word_timings(intro_text, d_in), ensure_ascii=False, indent=2), encoding="utf-8")
+    # Garante outro com voz (intro removida permanentemente — vídeo começa direto no gancho Cena 0)
     if not _audio_valido(ffmpeg_exe, tdir / "outro-voice.mp3"):
         generate_local_sapi_tts(outro_text, tdir / "outro-voice.mp3", lang=lang)
 
     audio_files = [str(tdir / f"{idx}-voice.mp3") for idx in range(len(sentences))
-                   if resultados[idx + 1] is True]
+                   if idx < len(resultados) and resultados[idx] is True]
     print(f"> [video-robot] Narração: {len(audio_files)}/{len(sentences)} cenas com voz", flush=True)
     return audio_files
 
@@ -5674,41 +5839,8 @@ def classificar_modo_movimento_midia(
     k_low = str(kind or "").lower()
     if k_low == "dashboard_realtime":
         return "dashboard_tempo_real"
-    if k_low in ("social_print", "card"):
-        return "estatico_leitura"
-
-    leg_low = str(legenda or "").lower()
-    if any(
-        tok in leg_low
-        for tok in (
-            "print_", "x_post", "reddit", "tweet", "screenshot", "captura",
-            "tabela", "table", "chart", "graph", "diagram", "infograf",
-            "cartao_", "documento", "ficha", "mapa",
-        )
-    ):
-        return "estatico_leitura"
-
-    if img is None:
-        return "cinematic_ken_burns"
-
-    try:
-        gray = np.array(img.convert("L").resize((400, 225), Image.Resampling.BILINEAR), dtype=np.uint8)
-        hist = np.bincount(gray.ravel(), minlength=256)
-        mode_val = int(np.argmax(hist))
-        mode_frac = float(np.sum(np.abs(gray.astype(np.int16) - mode_val) <= 18)) / float(gray.size)
-        edges = np.abs(np.diff(gray.astype(np.int16), axis=1)) > 22
-        active_bands = 0
-        for r0 in range(0, 225, 25):
-            band_e = edges[r0 : r0 + 25, :]
-            dens = float(np.mean(band_e))
-            std_b = float(np.std(gray[r0 : r0 + 25, :]))
-            if 0.015 <= dens <= 0.48 and std_b >= 9.0:
-                active_bands += 1
-        if mode_frac >= 0.48 and active_bands >= 3:
-            return "estatico_leitura"
-    except Exception:
-        pass
-    return "cinematic_ken_burns"
+    # Todas as fotos/imagens/cards ficam 100% estáticas e nítidas (zero pan/zoom/tremida em vídeos longos)
+    return "estatico_leitura"
 
 
 def prepare_estatico_leitura_bgr(img: Image.Image, theme_key: str, vp_w: int = 1484, vp_h: int = 652) -> np.ndarray:
@@ -6093,38 +6225,12 @@ def render_dynamic_viewport_shot(
     oh, ow = target_bgr.shape[:2]
     max_dx = max(0, ow - vp_w)
     max_dy = max(0, oh - vp_h)
-    drift_x = 0
-    drift_y = 0
-
-    if mv_type == 0:
-        # Zoom sutil (máx ~4%) para manter fluidez sem corte agressivo
-        cur_w = int(ow - max_dx * (0.45 * ease_t))
-        cur_h = int(oh - max_dy * (0.45 * ease_t))
-        x0 = max(0, min(ow - cur_w, (ow - cur_w) // 2 + drift_x))
-        y0 = max(0, min(oh - cur_h, (oh - cur_h) // 2 + drift_y))
-        crop = target_bgr[y0 : y0 + cur_h, x0 : x0 + cur_w]
-        return cv2.resize(crop, (vp_w, vp_h), interpolation=cv2.INTER_LINEAR)
-    elif mv_type == 1:
-        x0 = max(0, min(max_dx, int(max_dx * ease_t)))
-        y0 = max(0, min(max_dy, max_dy // 2 + drift_y))
-    elif mv_type == 2:
-        cur_w = int(vp_w + max_dx * (0.45 + 0.45 * ease_t))
-        cur_h = int(vp_h + max_dy * (0.45 + 0.45 * ease_t))
-        x0 = max(0, min(ow - cur_w, (ow - cur_w) // 2 + drift_x))
-        y0 = max(0, min(oh - cur_h, (oh - cur_h) // 2 + drift_y))
-        crop = target_bgr[y0 : y0 + cur_h, x0 : x0 + cur_w]
-        return cv2.resize(crop, (vp_w, vp_h), interpolation=cv2.INTER_LINEAR)
-    elif mv_type == 3:
-        x0 = int(max_dx * ease_t)
-        y0 = int(max_dy * ease_t)
-    elif mv_type == 4:
-        x0 = max(0, min(max_dx, int(max_dx * (1.0 - ease_t))))
-        y0 = max(0, min(max_dy, max_dy // 2 + drift_y))
-    else:
-        x0 = max(0, min(max_dx, max_dx // 2 + drift_x))
-        y0 = int(max_dy * (1.0 - ease_t))
-
-    return target_bgr[max(0, y0) : max(0, y0) + vp_h, max(0, x0) : max(0, x0) + vp_w].copy()
+    # Recorte central fixo (zero movimento, zero pan/zoom, zero tremida por pixel inteiro)
+    x0 = max(0, max_dx // 2)
+    y0 = max(0, max_dy // 2)
+    if ow >= vp_w and oh >= vp_h:
+        return target_bgr[y0 : y0 + vp_h, x0 : x0 + vp_w].copy()
+    return cv2.resize(target_bgr, (vp_w, vp_h), interpolation=cv2.INTER_AREA)
 
 
 def _detectar_theme_key_visual(tema: str, texto_cena: str, theme_key: str = "investigative") -> str:
@@ -7158,11 +7264,12 @@ def build_global_unique_media_pool(
                     _enc_br = _HWA_BR.args_encoder_rapido(ffmpeg_exe, qualidade=20)
                 except Exception:
                     _enc_br = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
+                _dur_ext_vid = max(7.5, float(n_frames_target) / float(max(1, fps)) + 0.5)
                 _r_br = subprocess.run(
                     [
                         ffmpeg_exe, "-y",
                         "-ss", "0.5",
-                        "-t", "3.8",
+                        "-t", f"{_dur_ext_vid:.1f}",
                         "-i", str(raw_path),
                         "-map", "0:v:0",
                         "-map", "0:a:0?",
@@ -7176,14 +7283,14 @@ def build_global_unique_media_pool(
                     ],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
-                    timeout=25,
+                    timeout=35,
                 )
                 if (_r_br.returncode != 0 or not dest_mp4.exists()) and "h264_qsv" in _enc_br:
                     subprocess.run(
                         [
                             ffmpeg_exe, "-y",
                             "-ss", "0.5",
-                            "-t", "3.8",
+                            "-t", f"{_dur_ext_vid:.1f}",
                             "-i", str(raw_path),
                             "-map", "0:v:0",
                             "-map", "0:a:0?",
@@ -7200,7 +7307,7 @@ def build_global_unique_media_pool(
                         check=True,
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
-                        timeout=25,
+                        timeout=35,
                     )
                 elif _r_br.returncode != 0:
                     raise subprocess.CalledProcessError(_r_br.returncode, _r_br.args)
@@ -7241,7 +7348,7 @@ def build_global_unique_media_pool(
     # Orçamento proporcional rigoroso do Vídeo Longo:
     #   70% Fotos reais (predominante) | 20% Clipes de vídeo reais 1080p
     #   5% Itens estratégicos (Provas sociais X/Reddit) | 5% Cards/Gráficos de Dados Reais
-    total_shots_est = max(12, sum(max(3, int(math.ceil(d / subcut_sec))) for d in scene_durations))
+    total_shots_est = max(len(scene_durations), sum(max(1, min(3, int(round(d / max(6.0, subcut_sec))))) for d in scene_durations))
     max_cards_budget = max(1, int(round(total_shots_est * 0.05)))
     cards_usados = 0
     ultimo_card_shot = -10
@@ -7260,7 +7367,8 @@ def build_global_unique_media_pool(
         _pct_mp = min(52, 46 + int(((idx + 1) / max(1, len(sentences))) * 6))
         print(f"PROGRESSO: {_pct_mp} | Preparando mídias da cena {idx + 1}/{len(sentences)}", flush=True)
         dur = scene_durations[idx]
-        n_cuts = max(3, int(math.ceil(dur / subcut_sec)))
+        n_cuts = max(1, min(3, int(round(dur / max(6.0, subcut_sec)))))
+        shot_dur_est = dur / float(max(1, n_cuts))
         scene_shots: list[dict] = []
 
         orig_p = tdir / f"{idx}-original.png"
@@ -7304,7 +7412,7 @@ def build_global_unique_media_pool(
                 vid_mp4 = shots_dir / f"s{idx}_c{cut_i}_video.mp4"
                 v_frames = fetch_next_unique_video_frames(
                     vid_mp4,
-                    n_frames_target=int(subcut_sec * fps) + 12,
+                    n_frames_target=int(math.ceil(shot_dur_est * fps)) + 15,
                     texto_cena=f"{sub_txt_cut} {sentence.get('visual_query') or ''}",
                     bloco_idx=idx,
                 )
@@ -7665,9 +7773,9 @@ class GravadorDeVideo:
                 except Exception:
                     pass
                 if hasattr(_HW_FE, "args_master_4k_hw"):
-                    _pre_4k, _vf_4k, v_args, _out_wh, _yuv_pipe = _HW_FE.args_master_4k_hw(ffmpeg_exe, width, height, qualidade=18)
+                    _pre_4k, _vf_4k, v_args, _out_wh, _yuv_pipe = _HW_FE.args_master_4k_hw(ffmpeg_exe, width, height, qualidade=17)
                 else:
-                    _vf_4k, v_args, _out_wh = _HW_FE.args_master_4k(ffmpeg_exe, width, height, qualidade=18)
+                    _vf_4k, v_args, _out_wh = _HW_FE.args_master_4k(ffmpeg_exe, width, height, qualidade=17)
                 if _out_wh != (width, height):
                     _vpp_tag = " (100% GPU vpp_qsv)" if any("vpp_qsv" in x for x in _vf_4k) else ""
                     print(f"> [video-robot] 🎬 Masterização {_out_wh[0]}x{_out_wh[1]} 4K UHD ativada{_vpp_tag}!", flush=True)
@@ -7805,7 +7913,7 @@ def medir_pausas_narracao(wav_path: Path, limiar_db: float = -45.0, min_pausa_s:
     print(f"> [video-robot] Pausas de silêncio >= {min_pausa_s:.0f}s na narração: {len(pausas)} (maior: {maior:.1f}s)")
 
 
-def sintetizar_sfx_imersivos(sr: int = 44100) -> dict[str, np.ndarray]:
+def sintetizar_sfx_imersivos(sr: int = 48000) -> dict[str, np.ndarray]:
     """
     Sintetiza pacote de micro-SFX cinematográficos procedurais em memória (zero dependência externa):
     - hook_drop: impacto sub-grave de abertura com saturação harmônica audível em celular (0-5s)
@@ -8137,6 +8245,37 @@ def sintetizar_sfx_imersivos(sr: int = 44100) -> dict[str, np.ndarray]:
         + 0.18 * np.sin(2.0 * np.pi * 648.0 * t_bc)
     )
     out["brand_constelacao"] = (sig_bc * env_bc * 0.26).astype(np.float32)
+
+    # 28. like_pop: micro-pop ascendente borbulhante para pulso subliminar de Like
+    t_lp = np.linspace(0.0, 0.18, int(0.18 * sr), dtype=np.float32)
+    f_lp = 620.0 + 620.0 * np.clip(t_lp / 0.14, 0.0, 1.0)
+    ph_lp = 2.0 * np.pi * np.cumsum(f_lp) / sr
+    out["like_pop"] = ((0.72 * np.sin(ph_lp) + 0.28 * np.sin(2.0 * ph_lp)) * np.minimum(1.0, t_lp / 0.004) * np.exp(-16.0 * t_lp) * 0.30).astype(np.float32)
+
+    # 29. mission_passed: acorde triunfante estilo game clássico (C5 -> E5 -> G5 + C6)
+    t_mp = np.linspace(0.0, 0.78, int(0.78 * sr), dtype=np.float32)
+    n1_mp = (t_mp >= 0.00) * np.minimum(1.0, t_mp / 0.008) * np.exp(-4.8 * t_mp) * np.sin(2.0 * np.pi * 523.25 * t_mp)
+    t_mp2 = np.maximum(0.0, t_mp - 0.12)
+    n2_mp = (t_mp >= 0.12) * np.minimum(1.0, t_mp2 / 0.008) * np.exp(-4.5 * t_mp2) * np.sin(2.0 * np.pi * 659.25 * t_mp2)
+    t_mp3 = np.maximum(0.0, t_mp - 0.24)
+    n3_mp = (t_mp >= 0.24) * np.minimum(1.0, t_mp3 / 0.010) * np.exp(-3.2 * t_mp3) * (0.65 * np.sin(2.0 * np.pi * 783.99 * t_mp3) + 0.45 * np.sin(2.0 * np.pi * 1046.50 * t_mp3))
+    out["mission_passed"] = (np.tanh((n1_mp * 0.55 + n2_mp * 0.65 + n3_mp * 0.85) * 1.2) * 0.34).astype(np.float32)
+
+    # 30. xp_level_up: arpejo ascendente rápido (C5 -> E5 -> G5 -> C6) para conquista +XP
+    t_xp = np.linspace(0.0, 0.42, int(0.42 * sr), dtype=np.float32)
+    sig_xp = np.zeros_like(t_xp, dtype=np.float32)
+    for idx_xn, (on_xs, fr_xn) in enumerate(((0.00, 523.25), (0.075, 659.25), (0.15, 783.99), (0.225, 1046.50))):
+        dt_xn = np.maximum(0.0, t_xp - on_xs)
+        env_xn = (t_xp >= on_xs) * np.minimum(1.0, dt_xn / 0.004) * np.exp(-(10.5 - idx_xn * 1.2) * dt_xn)
+        sig_xp += (0.70 * np.sin(2.0 * np.pi * fr_xn * dt_xn) + 0.30 * np.sin(2.0 * np.pi * fr_xn * 2.0 * dt_xn)) * env_xn
+    out["xp_level_up"] = (np.tanh(sig_xp * 1.15) * 0.30).astype(np.float32)
+
+    # 31. playful_wink: duplo toque estilo marimba (G5 -> B5) para humor quebra-gelo
+    t_pw = np.linspace(0.0, 0.24, int(0.24 * sr), dtype=np.float32)
+    pw1 = np.sin(2.0 * np.pi * 783.99 * t_pw) * np.minimum(1.0, t_pw / 0.003) * np.exp(-22.0 * t_pw)
+    t_pw2 = np.maximum(0.0, t_pw - 0.085)
+    pw2 = (t_pw >= 0.085) * (0.72 * np.sin(2.0 * np.pi * 987.77 * t_pw2) + 0.28 * np.sin(2.0 * np.pi * 1975.54 * t_pw2)) * np.minimum(1.0, t_pw2 / 0.003) * np.exp(-16.0 * t_pw2)
+    out["playful_wink"] = ((0.68 * pw1 + 0.85 * pw2) * 0.28).astype(np.float32)
     return out
 
 
@@ -8170,7 +8309,7 @@ def montar_trilha_de_narracao(
     """
     import wave
 
-    sr = 44100
+    sr = 48000
     n_samples = int((total_dur + 1.0) * sr)
     buf = np.zeros(n_samples, dtype=np.float32)
     usadas = 0
@@ -8212,46 +8351,92 @@ def montar_trilha_de_narracao(
         sfx_scale = 1.0
 
     _sfx_ganhos = {
-        "hook_drop": 0.42,
-        "boom": 0.36,
-        "riser": 0.28,
-        "suspense_swell": 0.30,
-        "suspense_drone": 0.24,
-        "heartbeat": 0.32,
-        "ui_pop": 0.26,
-        "reveal_chime": 0.26,
-        "pop": 0.26,
-        "swoosh": 0.22,
-        "whoosh": 0.22,
-        "star_fill": 0.24,
-        "cyber_glitch": 0.24,
-        "bass_pulse": 0.30,
-        "notification_bell": 0.28,
-        "cinematic_braam": 0.32,
-        "social_swipe": 0.24,
-        "sub_click_combo": 0.32,
-        "dopamine_spark": 0.24,
-        "neuro_pulse": 0.26,
-        "curiosity_tick": 0.22,
-        "loop_bridge": 0.25,
-        "dopamine_chime": 0.24,
-        "focus_whoosh": 0.20,
-        "tension_drop": 0.28,
-        "mystery_whisper": 0.23,
-        "oxytocin_warmth": 0.24,
-        "data_stream": 0.22,
-        "adrenaline_riser": 0.26,
-        "brand_jhonatan": 0.28,
-        "brand_gta6": 0.28,
-        "brand_inside_tech": 0.28,
-        "brand_geheime": 0.28,
-        "brand_constelacao": 0.28,
+        "hook_drop": 0.48,
+        "dramatic_impact": 0.48,
+        "sub_drop": 0.44,
+        "boom": 0.44,
+        "riser": 0.34,
+        "suspense_swell": 0.34,
+        "suspense_drone": 0.30,
+        "heartbeat": 0.38,
+        "ui_pop": 0.34,
+        "reveal_chime": 0.36,
+        "pop": 0.36,
+        "swoosh": 0.28,
+        "whoosh": 0.28,
+        "tique": 0.36,
+        "tick_countdown": 0.40,
+        "ding": 0.42,
+        "star_fill": 0.32,
+        "cyber_glitch": 0.34,
+        "bass_pulse": 0.38,
+        "notification_bell": 0.36,
+        "cinematic_braam": 0.42,
+        "social_swipe": 0.30,
+        "sub_click_combo": 0.38,
+        "dopamine_spark": 0.32,
+        "neuro_pulse": 0.34,
+        "curiosity_tick": 0.30,
+        "loop_bridge": 0.32,
+        "dopamine_chime": 0.32,
+        "focus_whoosh": 0.28,
+        "tension_drop": 0.36,
+        "mystery_whisper": 0.30,
+        "oxytocin_warmth": 0.30,
+        "data_stream": 0.30,
+        "adrenaline_riser": 0.36,
+        "wanted_secret": 0.42,
+        "cash_hit": 0.40,
+        "paper_flip": 0.34,
+        "typewriter_burst": 0.32,
+        "radar_ping": 0.34,
+        "camera_flash": 0.32,
+        "like_pop": 0.34,
+        "mission_passed": 0.42,
+        "xp_level_up": 0.36,
+        "playful_wink": 0.34,
+        "brand_jhonatan": 0.34,
+        "brand_gta6": 0.34,
+        "brand_inside_tech": 0.34,
+        "brand_geheime": 0.34,
+        "brand_constelacao": 0.34,
     }
+    if usar_sfx_separado:
+        try:
+            try:
+                from robots import engajamento as _EG_BED
+            except ImportError:
+                import engajamento as _EG_BED  # type: ignore
+            if hasattr(_EG_BED, "gerar_cama_ambiente"):
+                _amb_l, _amb_r = _EG_BED.gerar_cama_ambiente(float(total_dur), estilo="misterio", nivel=0.075)
+                _n_amb = min(n_samples, _amb_l.size, _amb_r.size)
+                if _n_amb > 0:
+                    sfx_l[:_n_amb] += _amb_l[:_n_amb]
+                    sfx_r[:_n_amb] += _amb_r[:_n_amb]
+        except Exception:
+            pass
     _sfx_pan_counter = 0
+    _sfx_ext_cache: dict[str, np.ndarray] = {}
     if sfx_eventos:
+        try:
+            try:
+                from robots import engajamento as _EG_SFX
+            except ImportError:
+                import engajamento as _EG_SFX  # type: ignore
+        except Exception:
+            _EG_SFX = None
         try:
             for ts_ev, kind_ev in sfx_eventos:
                 pcm_ev = sfx_bank.get(kind_ev)
+                if (pcm_ev is None or (isinstance(pcm_ev, np.ndarray) and pcm_ev.size == 0)) and _EG_SFX is not None:
+                    if kind_ev not in _sfx_ext_cache:
+                        try:
+                            _cand = _EG_SFX.som(kind_ev)
+                            if _cand is not None and isinstance(_cand, np.ndarray) and _cand.size > 1:
+                                _sfx_ext_cache[kind_ev] = _cand.astype(np.float32)
+                        except Exception:
+                            pass
+                    pcm_ev = _sfx_ext_cache.get(kind_ev)
                 if pcm_ev is None or (isinstance(pcm_ev, np.ndarray) and pcm_ev.size == 0):
                     pcm_ev = sfx_bank.get("swoosh")
                 if pcm_ev is None or (isinstance(pcm_ev, np.ndarray) and pcm_ev.size == 0):
@@ -8263,17 +8448,24 @@ def montar_trilha_de_narracao(
                     continue
                 b_ev = min(n_samples, a_ev + pcm_ev.size)
                 seg_ev = pcm_ev[: b_ev - a_ev]
-                ganho_ev = _sfx_ganhos.get(kind_ev, 0.22) * sfx_scale
+                ganho_ev = _sfx_ganhos.get(kind_ev, 0.28) * sfx_scale
                 if usar_sfx_separado:
-                    if kind_ev in ("swoosh", "whoosh", "focus_whoosh", "ui_pop", "pop", "reveal_chime", "star_fill", "cyber_glitch", "social_swipe", "dopamine_spark", "dopamine_chime", "curiosity_tick", "data_stream"):
+                    if kind_ev in (
+                        "swoosh", "whoosh", "focus_whoosh", "ui_pop", "pop", "reveal_chime",
+                        "star_fill", "cyber_glitch", "social_swipe", "dopamine_spark",
+                        "dopamine_chime", "curiosity_tick", "data_stream",
+                        "paper_flip", "typewriter_burst", "camera_flash", "cash_hit",
+                        "like_pop", "xp_level_up", "playful_wink",
+                    ):
                         # Espacialização estéreo alternada L/R sutil para imersão
-                        pan_l = 0.85 if (_sfx_pan_counter % 2 == 0) else 0.55
-                        pan_r = 0.55 if (_sfx_pan_counter % 2 == 0) else 0.85
+                        pan_l = 0.88 if (_sfx_pan_counter % 2 == 0) else 0.56
+                        pan_r = 0.56 if (_sfx_pan_counter % 2 == 0) else 0.88
                         _sfx_pan_counter += 1
                     elif kind_ev in (
                         "suspense_swell", "suspense_drone", "cinematic_braam", "bass_pulse",
                         "neuro_pulse", "loop_bridge", "tension_drop", "mystery_whisper",
                         "oxytocin_warmth", "adrenaline_riser",
+                        "dramatic_impact", "sub_drop", "wanted_secret", "radar_ping", "mission_passed",
                         "brand_jhonatan", "brand_gta6", "brand_inside_tech", "brand_geheime", "brand_constelacao",
                     ):
                         # Abertura estéreo ampla com micro-deslocamento temporal (efeito Haas 14ms) para atmosfera envolvente
@@ -8438,7 +8630,7 @@ def dublar_e_traduzir_clipe_se_necessario(
                     "-i", str(clip_path), "-i", str(dub_mp3),
                     "-filter_complex",
                     "[0:a]volume=0.25[orig];[1:a]volume=1.25[dub];[orig][dub]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[aout]",
-                    "-map", "[aout]", "-t", f"{max_dur:.2f}", "-ar", "44100", "-ac", "2",
+                    "-map", "[aout]", "-t", f"{max_dur:.2f}", "-ar", "48000", "-ac", "2",
                     str(dub_wav),
                 ],
                 check=True, timeout=20,
@@ -8494,7 +8686,7 @@ def montar_faixa_audio_clipes(
 
     if not clipes_pecas:
         return False
-    sr = 44100
+    sr = 48000
     n_tot = max(sr, int((total_dur + 1.0) * sr))
     buf_l = np.zeros(n_tot, dtype=np.float32)
     buf_r = np.zeros(n_tot, dtype=np.float32)
@@ -8681,7 +8873,7 @@ def _render_video_headless_core(content: dict) -> str:
     sentences = content.get("sentences", [])
     search_term = str(content.get("searchTerm") or content.get("title") or "").strip()
     title_text = f"{content.get('prefix', '')} {search_term}".strip()
-    _subcut_ideal = 5.5
+    _subcut_ideal = 7.0
     _orq_inst = None
 
     # Duração dinâmica do Vídeo Longo: mínimo 15 min (900s), ideal ~20 min (1200s), teto cravado de 40 min (2400s)
@@ -8734,9 +8926,9 @@ def _render_video_headless_core(content: dict) -> str:
         print(f"> [video-robot] ❌ {msg}")
         raise RuntimeError(msg)
 
-    # 2. Calcula a duração de cada cena com base na narração neural (pausa mínima natural ~0.12s entre cenas)
-    intro_v_dur = get_audio_duration(ffmpeg_exe, tdir / "intro-voice.mp3")
-    intro_dur = max(3.2, intro_v_dur + 0.25) if intro_v_dur > 0 else 4.0
+    # 2. Calcula a duração de cada cena com base na narração neural (sem intro — abre direto no gancho Cena 0)
+    intro_v_dur = 0.0
+    intro_dur = 0.0
 
     outro_v_dur = get_audio_duration(ffmpeg_exe, tdir / "outro-voice.mp3")
     outro_dur = max(3.0, outro_v_dur + 0.25) if outro_v_dur > 0 else 3.5
@@ -8864,18 +9056,10 @@ def _render_video_headless_core(content: dict) -> str:
     except Exception:
         pass
 
-    print(f"> [video-robot] Rendering Intro scene ({intro_dur:.1f}s) with Studio Host & Live Lip-Sync...")
-    intro_rms = _rms_cache.get("intro") or extract_audio_rms_envelope(ffmpeg_exe, tdir / "intro-voice.mp3", fps=fps)
-    intro_timings_path = tdir / "intro-timings.json"
+    # Intro removida permanentemente: abre direto no gancho da Cena 0 (mantendo thumbnail gerada para o YouTube Studio)
     intro_timings = None
-    if intro_timings_path.exists():
-        try:
-            intro_timings = json.loads(intro_timings_path.read_text(encoding="utf-8"))
-        except Exception:
-            intro_timings = None
-    intro_frames = max(1, int(round(intro_dur * fps)))
-    intro_dur = intro_frames / float(fps)
-    # Garante thumbnail curada embutida nos 3 primeiros frames (frames 0, 1 e 2) do vídeo final
+    intro_frames = 0
+    intro_dur = 0.0
     thumb_bgr = None
     try:
         thumb_arq = tdir / "youtube-thumbnail.jpg"
@@ -8887,30 +9071,11 @@ def _render_video_headless_core(content: dict) -> str:
                 if im_tb.shape[1] != width or im_tb.shape[0] != height:
                     im_tb = cv2.resize(im_tb, (width, height), interpolation=cv2.INTER_LANCZOS4)
                 thumb_bgr = im_tb
-                print("> [video-robot] Thumbnail oficial embutida nos 3 primeiros frames do vídeo.")
     except Exception as _err_tb:
-        print(f"> [video-robot] Aviso ao embutir thumbnail nos 3 primeiros frames: {_err_tb}")
+        print(f"> [video-robot] Aviso ao preparar thumbnail: {_err_tb}")
 
     global_frame_idx = 0
     primeiro_intro_bgr = None
-
-    for f_idx in range(intro_frames):
-        if thumb_bgr is not None and (f_idx < 3 if intro_frames < 20 else f_idx < 1):
-            writer.write(thumb_bgr)
-            global_frame_idx += 1
-            continue
-        progress = f_idx / max(1, intro_frames - 1)
-        intro_audio_t = (f_idx / float(fps)) - 0.40
-        bgr = render_globe_intro_frame(
-            mosaic_bg, avatar_img, title_text, progress, width, height,
-            is_outro=False, audio_time_sec=intro_audio_t, rms_envelope=intro_rms, word_timings=intro_timings,
-        )
-        if primeiro_intro_bgr is None:
-            primeiro_intro_bgr = bgr.copy()
-        if thumb_bgr is not None and global_frame_idx == 0:
-            bgr = thumb_bgr.copy()
-        writer.write(bgr)
-        global_frame_idx += 1
 
     theme_key = select_visual_theme(str(content.get("searchTerm") or ""), str(content.get("visualTheme") or ""))
     theme = VISUAL_THEMES.get(theme_key, VISUAL_THEMES["jhonatan-satiro"])
@@ -9003,20 +9168,46 @@ def _render_video_headless_core(content: dict) -> str:
             from motion_editorial import detect_avatar_head_fx as _det_hfx_fe  # type: ignore
     except Exception:
         _det_hfx_fe = None
-    _G6_HUD_MOD = None
-    if _cid_fe_ativo == "dossies-gta-6":
-        try:
-            try:
-                from robots import gta6_engine as _G6_HUD_MOD
-            except ImportError:
-                import gta6_engine as _G6_HUD_MOD  # type: ignore
-        except Exception:
-            _G6_HUD_MOD = None
     _canal_handle_fe = canal_handle_ativo()
     _canal_nome_fe = canal_nome_ativo()
     _cap_abr_fe = _T("hud_cap_abrev", _lang_hud)
     _pres_vivo_fe = _T("hud_apresentador_vivo", _lang_hud)
     _re_kw_clean_fe = re.compile(r"[^\w%$.,-]")
+    _planos_hud_fe: list[dict] = []
+    _HUD_FE_MOD = None
+    try:
+        try:
+            from robots import hud_impacto as _HUD_FE_MOD
+        except ImportError:
+            import hud_impacto as _HUD_FE_MOD  # type: ignore
+        _cenas_hud_pre: list[dict] = []
+        _acc_hp = float(intro_dur)
+        for _i_hp, _s_hp in enumerate(sentences):
+            _d_hp = float(scene_durations[_i_hp]) if _i_hp < len(scene_durations) else 4.0
+            _wt_hp = None
+            _tp_hp = tdir / f"{_i_hp}-timings.json"
+            if _tp_hp.exists():
+                try:
+                    _wt_hp = json.loads(_tp_hp.read_text(encoding="utf-8"))
+                except Exception:
+                    _wt_hp = None
+            _cenas_hud_pre.append({
+                "t_inicio": _acc_hp,
+                "duracao": _d_hp,
+                "texto": str(_s_hp.get("text") or ""),
+                "word_timings": _wt_hp,
+                "t_base_wt": -0.15,
+                "ocultar_hud": bool(_s_hp.get("_narrador_secundario")),
+            })
+            _acc_hp += _d_hp
+        _planos_hud_fe = _HUD_FE_MOD.planejar_momentos_hud_gta(
+            _cenas_hud_pre,
+            canal_id=_cid_fe_ativo,
+            tema=search_term,
+            formato="16:9",
+        )
+    except Exception as _err_hp:
+        print(f"> [video-robot] Aviso ao planejar HUD GTA: {_err_hp}", flush=True)
 
     for idx, sentence in enumerate(sentences):
         _pct_sc = min(94, 53 + int(((idx + 1) / max(1, len(sentences))) * 41))
@@ -9044,17 +9235,8 @@ def _render_video_headless_core(content: dict) -> str:
         deck = next(scene_decks)
         shots = deck["shots"]
         bx, by, bw, bh = deck["broll_rect"]
-        # Ritmo visual diferenciado para Vídeo Longo (16:9):
-        # - Primeiras 2 cenas (0–45s): cortes rápidos (3.6s) para travar a atenção inicial
-        # - Cenas de Re-Hook / Virada (a cada 4 cenas ou Ato final): cortes dinâmicos (4.3s)
-        # - Cenas de Investigação / Explicação Profunda: cortes cinematográficos (5.5s) para absorção de gráficos/provas
-        _base_subcut = float(deck["subcut_sec"])
-        if idx <= 1 and len(shots) >= 3:
-            subcut_sec = min(_base_subcut, 3.6)
-        elif (idx % 4 == 3 or idx >= len(sentences) - 2) and len(shots) >= 2:
-            subcut_sec = min(_base_subcut, 4.3)
-        else:
-            subcut_sec = _base_subcut
+        # Ritmo visual contínuo e linear para Vídeo Longo (16:9), sem cortes frenéticos
+        subcut_sec = float(deck["subcut_sec"])
         print(f"> [video-robot] Rendering Scene {idx + 1}/{len(sentences)} ({dur:.1f}s | {len(shots)} unique non-repeating shots)...", flush=True)
 
         timings_path = tdir / f"{idx}-timings.json"
@@ -9072,6 +9254,20 @@ def _render_video_headless_core(content: dict) -> str:
                 "start": scene_start_sec + 0.15 + float(wt_item.get("start", 0.0)),
                 "end": scene_start_sec + 0.15 + float(wt_item.get("end", 0.3)),
             })
+        if _HUD_FE_MOD is not None and idx < len(_planos_hud_fe):
+            _pl_sc = _planos_hud_fe[idx]
+            if _pl_sc.get("dinheiro"):
+                _pl_sc["t_dinheiro"] = _HUD_FE_MOD.estimar_momento_gatilho(
+                    str(sentence.get("text") or ""), _pl_sc["dinheiro"].get("trecho", ""), dur, word_timings, t_base_cena=-0.15
+                )
+                _pl_sc["dur_dinheiro"] = round(min(3.2, max(1.8, dur - _pl_sc["t_dinheiro"])), 3)
+            if int(_pl_sc.get("estrelas") or 0) > 0:
+                _, _gat_s = _HUD_FE_MOD._encontrar_nivel_e_gatilho(str(sentence.get("text") or ""), idx=idx, total_cenas=len(sentences))
+                _pl_sc["t_estrelas"] = _HUD_FE_MOD.estimar_momento_gatilho(
+                    str(sentence.get("text") or ""), _gat_s, dur, word_timings, t_base_cena=-0.15
+                )
+                _n_s_cur = int(_pl_sc["estrelas"])
+                _pl_sc["dur_estrelas"] = round(max(1.8, min(max(2.2, dur - _pl_sc["t_estrelas"]), _n_s_cur * 0.22 + 2.4)), 3)
 
         # Momento estratégico com clipe com áudio original + narrador 100% calado (curto e ágil: 2.6s–4.0s)
         audio_shot = None
@@ -9168,7 +9364,7 @@ def _render_video_headless_core(content: dict) -> str:
             sub_t = (sec_in_scene - shot_idx * subcut_sec) / max(0.5, subcut_sec)
             if shot_idx != prev_shot_idx:
                 if prev_vp_bgr is not None:
-                    cut_fade_left = 4
+                    cut_fade_left = 10
                 prev_shot_idx = shot_idx
                 _lut_hdr_cached = None
 
@@ -9206,7 +9402,14 @@ def _render_video_headless_core(content: dict) -> str:
             try:
                 if curr_shot.get("kind") == "video" and curr_shot.get("frames"):
                     v_frames = curr_shot["frames"]
-                    f_clip_idx = int(f_idx % len(v_frames))
+                    _shot_start_f = int(round(t_clip_start * fps)) if em_clipe_audio else int(round(shot_idx * subcut_sec * fps))
+                    _shot_local_f = max(0, f_idx - _shot_start_f)
+                    _shot_total_f = max(1, int(round((t_clip_end - t_clip_start) * fps))) if em_clipe_audio else max(1, int(round(subcut_sec * fps)))
+                    if len(v_frames) >= _shot_total_f:
+                        f_clip_idx = min(len(v_frames) - 1, _shot_local_f)
+                    else:
+                        _vel_lin = max(0.65, float(len(v_frames) - 1) / float(max(1, _shot_total_f - 1)))
+                        f_clip_idx = min(len(v_frames) - 1, int(round(_shot_local_f * _vel_lin)))
                     vp_bgr = v_frames[f_clip_idx]
                 else:
                     vp_bgr = render_dynamic_viewport_shot(
@@ -9232,48 +9435,13 @@ def _render_video_headless_core(content: dict) -> str:
                 vp_bgr = np.zeros((th, tw, 3), dtype=np.uint8)
 
             if cut_fade_left > 0 and prev_vp_bgr is not None and prev_vp_bgr.shape == vp_bgr.shape:
-                alpha_cut = (5 - cut_fade_left) / 5.0
+                alpha_cut = (11 - cut_fade_left) / 11.0
                 ease_cos = float(0.5 - 0.5 * np.cos(np.pi * alpha_cut))
-                ease_cub = float(1.0 - (1.0 - alpha_cut) ** 3)
-                if shot_idx % 4 == 1:
-                    cut_x = max(24, min(tw - 24, int(tw * ease_cub)))
-                    vp_blended = prev_vp_bgr.copy()
-                    vp_blended[:, :cut_x] = vp_bgr[:, :cut_x]
-                    x0 = max(0, cut_x - 28)
-                    x1 = min(tw, cut_x + 28)
-                    aw = np.linspace(1.0, 0.0, x1 - x0, dtype=np.float32)[None, :, None]
-                    vp_blended[:, x0:x1] = (vp_bgr[:, x0:x1] * aw + prev_vp_bgr[:, x0:x1] * (1.0 - aw)).astype(np.uint8)
-                elif shot_idx % 4 == 2 and shot_move_mode != "estatico_leitura":
-                    esc_z = 1.0 + 0.05 * (1.0 - ease_cub)
-                    zw, zh = int(tw * esc_z), int(th * esc_z)
-                    z_im = cv2.resize(vp_bgr, (zw, zh), interpolation=cv2.INTER_LINEAR)
-                    ox, oy = (zw - tw) // 2, (zh - th) // 2
-                    vp_blended = cv2.addWeighted(z_im[oy:oy + th, ox:ox + tw], ease_cos, prev_vp_bgr, 1.0 - ease_cos, 0)
-                else:
-                    vp_blended = cv2.addWeighted(vp_bgr, ease_cos, prev_vp_bgr, 1.0 - ease_cos, 0)
+                vp_blended = cv2.addWeighted(vp_bgr, ease_cos, prev_vp_bgr, 1.0 - ease_cos, 0)
                 cut_fade_left -= 1
             else:
                 vp_blended = vp_bgr
             prev_vp_bgr = vp_bgr
-
-            if shot_move_mode not in ("estatico_leitura", "dashboard_tempo_real", "motion_editorial"):
-                _spot_key = (th, tw)
-                if not hasattr(render_video_headless, "_spot_masks_u8") or getattr(render_video_headless, "_spot_key", None) != _spot_key:
-                    import math as _math_sp
-                    _yy, _xx = np.ogrid[:th, :tw]
-                    _masks_sp_u8 = []
-                    for _k_sp in range(12):
-                        _ang = (_k_sp / 12.0) * 2.0 * _math_sp.pi
-                        _cx_sp = tw * (0.50 + 0.14 * _math_sp.sin(_ang))
-                        _cy_sp = th * (0.45 + 0.08 * _math_sp.cos(_ang))
-                        _d2 = ((_xx - _cx_sp) / max(1.0, tw * 0.48)) ** 2 + ((_yy - _cy_sp) / max(1.0, th * 0.48)) ** 2
-                        _sm = np.clip(1.10 - 0.24 * np.clip(_d2, 0.0, 1.3), 0.80, 1.10).astype(np.float32)
-                        _sm_u8 = np.clip(np.round(_sm * 128.0), 0, 255).astype(np.uint8)
-                        _masks_sp_u8.append(np.repeat(_sm_u8[:, :, None], 3, axis=2))
-                    render_video_headless._spot_masks_u8 = _masks_sp_u8
-                    render_video_headless._spot_key = _spot_key
-                _sp_idx = (f_idx // 6 + shot_idx * 3) % 12
-                vp_blended = cv2.multiply(vp_blended, render_video_headless._spot_masks_u8[_sp_idx], scale=1.0 / 128.0, dtype=cv2.CV_8U)
 
             rms_val = float(scene_rms[f_idx]) if (scene_rms is not None and f_idx < len(scene_rms)) else 0.0
             overall_prog = (idx + t) / total_scenes
@@ -9459,6 +9627,7 @@ def _render_video_headless_core(content: dict) -> str:
                             or str(curr_shot.get("kind") or "") in ("dashboard_realtime", "editorial_scene", "card", "social")
                         ),
                         scene_tag=f"s{idx}_t{len(sentences)}_c{shot_idx}",
+                        media_kind=("clipe" if curr_shot.get("kind") == "video" else "foto"),
                     )
                 else:
                     frame_bgr = render_dynamic_speech_overlay(
@@ -9517,11 +9686,26 @@ def _render_video_headless_core(content: dict) -> str:
                 cv2.rectangle(frame_bgr, (0, height - 8), (width, height), (25, 25, 35), -1)
                 cv2.rectangle(frame_bgr, (0, height - 8), (bar_w, height), accent_bgr, -1)
 
-            if global_frame_idx > 0 and _G6_HUD_MOD is not None:
+            if global_frame_idx > 0 and _HUD_FE_MOD is not None:
                 try:
-                    frame_bgr = _G6_HUD_MOD.aplicar_hud_estrelas_gta6(frame_bgr, _sent_txt_cur, global_frame_idx / float(fps))
-                except Exception:
-                    pass
+                    _pl_hud_cur = _planos_hud_fe[idx] if idx < len(_planos_hud_fe) else None
+                    frame_bgr = _HUD_FE_MOD.aplicar_hud_gta_frame(
+                        frame_bgr,
+                        t_cena=float(f_idx) / float(fps),
+                        dur_cena=float(dur),
+                        texto=_sent_txt_cur,
+                        canal_id=_cid_fe_ativo,
+                        formato="16:9",
+                        ocultar=bool(em_clipe_audio),
+                        contexto_tema=search_term,
+                        cena_idx=idx,
+                        total_cenas=max(1, len(sentences)),
+                        plano_cena=_pl_hud_cur,
+                    )
+                except Exception as _err_hud_fe:
+                    if not getattr(render_video_headless, "_logged_hud_fe_err", False):
+                        render_video_headless._logged_hud_fe_err = True
+                        print(f"> [video-robot] Aviso no HUD GTA 16:9: {_err_hud_fe}", flush=True)
 
             if global_frame_idx > 0:
                 _lut_hdr_use = None
@@ -9657,9 +9841,9 @@ def _render_video_headless_core(content: dict) -> str:
                 print(f"> [video-robot] Aviso trilha de fundo indisponível ({_err_bgm_fb}); prosseguindo com narração limpa.")
                 vol_bgm = 0.0
 
-    # Narração inteira numa trilha só + sonografia imersiva multi-camada (assinatura sonora do canal, hook drop, risers, boom, suspense, ui_pop e reveal)
-    pecas: list[tuple[Path, float, float]] = [(tdir / "intro-voice.mp3", 0.40, 1.35)]
-    sfx_tempos: list[float] = [intro_dur]
+    # Narração inteira numa trilha só + sonografia imersiva multi-camada (sem intro — abre em 0.0s direto na Cena 0)
+    pecas: list[tuple[Path, float, float]] = []
+    sfx_tempos: list[float] = []
     sfx_eventos: list[tuple[float, str]] = [(0.02, sfx_assinatura_canal()), (0.05, "hook_drop")]
     _re_susp_l = re.compile(r"segredo|oculto|mist[eé]rio|armadilha|ningu[eé]m viu|por tr[aá]s|secret|hidden|mystery|geheim|myst[eè]re", re.I)
     _re_tens_l = re.compile(r"alerta|risco|perigo|urgente|golpe|fraude|falha|warning|risk|scam|outage|gefahr|alerte", re.I)
@@ -9672,6 +9856,7 @@ def _render_video_headless_core(content: dict) -> str:
             sfx_eventos.append((max(0.02, t_ev), nome_ev))
             _ult_sfx_t[nome_ev] = t_ev
 
+    _add_sfx_seguro(0.04, "dramatic_impact", cooldown=1.0)
     tempo_s = intro_dur
     for idx, dur in enumerate(scene_durations):
         _s_cur = sentences[idx] if idx < len(sentences) else {}
@@ -9687,7 +9872,7 @@ def _render_video_headless_core(content: dict) -> str:
             _add_sfx_seguro(tempo_s - 0.48, "adrenaline_riser", cooldown=7.0)
             if _eh_virada:
                 _add_sfx_seguro(tempo_s - 0.14, "tension_drop", cooldown=6.5)
-                _add_sfx_seguro(tempo_s + 0.02, "cinematic_braam" if idx % 2 == 1 else "boom", cooldown=6.0)
+                _add_sfx_seguro(tempo_s + 0.02, "sub_drop" if idx % 2 == 1 else "cinematic_braam", cooldown=6.0)
         elif _re_susp_l.search(_txt_s):
             _add_sfx_seguro(tempo_s + 0.05, "suspense_swell", cooldown=8.0)
             _add_sfx_seguro(tempo_s + 0.24, "mystery_whisper", cooldown=6.5)
@@ -9698,6 +9883,12 @@ def _render_video_headless_core(content: dict) -> str:
         elif _re_rev_l.search(_txt_s):
             _add_sfx_seguro(tempo_s + 0.06, "reveal_chime", cooldown=9.0)
             _add_sfx_seguro(tempo_s + 0.32, "dopamine_chime", cooldown=7.0)
+        elif idx > 0 and idx % 2 == 1:
+            _add_sfx_seguro(tempo_s + 0.04, "camera_flash", cooldown=12.0)
+        if re.search(r"\b(documento|dossi[êe]|arquivo|relat[óo]rio|patente|memorando|19\d\d|20\d\d|ficha|registro)\b", _txt_s):
+            _add_sfx_seguro(tempo_s + 0.16, "paper_flip" if (idx % 2 == 0) else "typewriter_burst", cooldown=11.0)
+        if re.search(r"\b(espa[çc]o|nasa|sinal|radar|sat[ée]lite|experimento|frequ[êe]ncia|telepatia|stargate)\b", _txt_s):
+            _add_sfx_seguro(tempo_s + 0.24, "radar_ping", cooldown=14.0)
         if re.search(r"\b(voc[êe]|sentiu|casa|fam[íi]lia|pais|vida|pessoa|humano|coragem|you|feel|family|human|leben|familie)\b", _txt_s):
             _add_sfx_seguro(tempo_s + 0.18, "oxytocin_warmth", cooldown=6.5)
         if re.search(r"\b(ia|ai|chip|processador|algoritmo|neural|console|ps5|xbox|dados|mem[óo]ria)\b", _txt_s):
@@ -9711,8 +9902,6 @@ def _render_video_headless_core(content: dict) -> str:
             _add_sfx_seguro(tempo_s + 0.14, "curiosity_tick", cooldown=4.5)
         if any(k_com in _txt_s for k_com in ("coment", "comment", "kommentar", "meinung", "opini")):
             _add_sfx_seguro(tempo_s + max(0.8, dur * 0.42), "dopamine_spark", cooldown=4.0)
-        if re.search(r"\b(gta|grand theft auto|vice city|rockstar|estrelas?|wanted|procurad[oa]|persegui)\b", _txt_s):
-            _add_sfx_seguro(tempo_s + 0.25, "star_fill", cooldown=8.0)
         # Transições sonoras de B-roll em Vídeo Longo (16:9):
         # - Primeiros 50s (Zona Crítica de Retenção): acompanha cada troca de tomada (~4.0s)
         # - Após 50s (Zona de Flow Documental): espaçamento anti-fadiga (~9.5s, apenas nas trocas impares)
@@ -9757,6 +9946,38 @@ def _render_video_headless_core(content: dict) -> str:
             _add_sfx_seguro(_tw_c, "dopamine_spark" if int(_tw_c * 10) % 2 == 0 else "data_stream", cooldown=3.8 * _cd_mult)
     pecas.append((tdir / "outro-voice.mp3", tempo_s + 0.15, 1.45))
     _add_sfx_seguro(max(1.0, total_video_dur - 0.46), "loop_bridge", cooldown=1.0)
+    try:
+        try:
+            from robots import hud_impacto as _HUD_SFX_FE
+        except ImportError:
+            import hud_impacto as _HUD_SFX_FE  # type: ignore
+        _cenas_sfx_fe = []
+        _acc_t_hud = float(intro_dur)
+        for _i_hs, _d_hs in enumerate(scene_durations):
+            _s_hs = sentences[_i_hs] if _i_hs < len(sentences) else {}
+            _cenas_sfx_fe.append({
+                "t_inicio": _acc_t_hud,
+                "texto": str(_s_hs.get("text") or ""),
+                "_hud_dinheiro": _s_hs.get("_hud_dinheiro"),
+                "_hud_estrelas": _s_hs.get("_hud_estrelas"),
+                "ocultar_hud": bool(_s_hs.get("_narrador_secundario")),
+            })
+            _acc_t_hud += float(_d_hs)
+        for _ev_hud_fe in _HUD_SFX_FE.gerar_eventos_sfx_hud_gta(
+            _cenas_sfx_fe,
+            canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+            contexto_tema=search_term,
+            formato="16:9",
+            planos_hud=(_planos_hud_fe if len(_planos_hud_fe) == len(_cenas_sfx_fe) else None),
+        ):
+            _nome_ev_h = str(_ev_hud_fe["sfx"])
+            _cd_hud = {
+                "star_fill": 0.16, "cash_hit": 3.5, "wanted_secret": 5.5,
+                "xp_level_up": 8.0, "mission_passed": 12.0, "like_pop": 8.0, "playful_wink": 8.0,
+            }.get(_nome_ev_h, 2.5)
+            _add_sfx_seguro(float(_ev_hud_fe["t"]), _nome_ev_h, cooldown=_cd_hud)
+    except Exception as _err_sfx_hud_fe:
+        print(f"> [video-robot] Aviso no agendamento SFX HUD GTA: {_err_sfx_hud_fe}", flush=True)
     narracao_wav = tdir / "narracao-mix.wav"
     sfx_stem_wav = tdir / "sfx-stem.wav"
     try:
@@ -9799,7 +10020,7 @@ def _render_video_headless_core(content: dict) -> str:
         cmd.extend(["-i", str(narracao_wav)])
         next_in_idx = 3
         _voice_chain = (
-            f"[{nar_idx}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
+            f"[{nar_idx}]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,"
             f"afade=t=in:st=0:d=0.04,highpass=f=75,lowpass=f=14500,"
             f"equalizer=f=150:t=q:w=1.2:g=1.8,equalizer=f=340:t=q:w=1.3:g=-1.4,"
             f"equalizer=f=3000:t=q:w=1.2:g=1.6,equalizer=f=7500:t=q:w=1.5:g=1.2,"
@@ -9811,7 +10032,7 @@ def _render_video_headless_core(content: dict) -> str:
             cmd.extend(["-i", str(clipes_audio_wav)])
             _mix_voz_clip = (
                 f"{_voice_chain},asplit=2[v_narr_m][v_narr_sc];"
-                f"[{clip_in_idx}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,highpass=f=75,volume=0.26[v_clip_pre];"
+                f"[{clip_in_idx}]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,highpass=f=75,volume=0.26[v_clip_pre];"
                 f"[v_clip_pre][v_narr_sc]sidechaincompress=threshold=0.03:ratio=4.0:attack=25:release=300[v_clip];"
                 f"[v_narr_m][v_clip]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0,asplit=2[v_out][v_sc];"
             )
@@ -9823,8 +10044,8 @@ def _render_video_headless_core(content: dict) -> str:
             next_in_idx += 1
             cmd.extend(["-i", str(sfx_stem_wav)])
             _sfx_chain = (
-                f"[{sfx_in_idx}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
-                f"volume=1.08,asplit=2[sfx][sfx_sc];"
+                f"[{sfx_in_idx}]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,"
+                f"volume=1.18,asplit=2[sfx][sfx_sc];"
                 f"[v_sc][sfx_sc]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[duck_ctrl];"
             )
             _duck_ref = "[duck_ctrl]"
@@ -9839,28 +10060,28 @@ def _render_video_headless_core(content: dict) -> str:
         filter_complex_duck = (
             f"{_mix_voz_clip}"
             f"{_sfx_chain}"
-            f"[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
-            f"loudnorm=I=-23:TP=-2.0:LRA=7,highpass=f=42,lowpass=f=5600,equalizer=f=2600:t=q:w=0.9:g=-3.4,"
-            f"volume={vol_bgm * 1.45:.2f}[bgm_pre];"
-            f"[bgm_pre]{_duck_ref}sidechaincompress=threshold=0.036:ratio=3.4:attack=28:release=340[bgm];"
+            f"[1:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,"
+            f"loudnorm=I=-23:TP=-2.0:LRA=7,highpass=f=42,lowpass=f=9500,equalizer=f=2600:t=q:w=0.9:g=-3.6,"
+            f"volume={vol_bgm * 1.62:.2f}[bgm_pre];"
+            f"[bgm_pre]{_duck_ref}sidechaincompress=threshold=0.036:ratio=3.2:attack=28:release=320[bgm];"
             f"{_mix_all}"
-            f"{fim_fade},loudnorm=I=-14:TP=-1.0:LRA=7,alimiter=limit=0.95[aout]"
+            f"{fim_fade},loudnorm=I=-14:TP=-1.0:LRA=7,alimiter=limit=0.95,aformat=sample_rates=48000:channel_layouts=stereo[aout]"
         )
         filter_complex_simples = (
-            f"[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,lowpass=f=2200,highpass=f=45,volume={vol_bgm}[bgm];"
-            f"[{nar_idx}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[voz_fmt];"
-            f"[bgm][voz_fmt]amix=inputs=2:duration=longest:dropout_transition=0,volume=1.8,{fim_fade},alimiter=limit=0.95[aout]"
+            f"[1:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,lowpass=f=2200,highpass=f=45,volume={vol_bgm}[bgm];"
+            f"[{nar_idx}]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[voz_fmt];"
+            f"[bgm][voz_fmt]amix=inputs=2:duration=longest:dropout_transition=0,volume=1.8,{fim_fade},alimiter=limit=0.95,aformat=sample_rates=48000:channel_layouts=stereo[aout]"
         )
         filter_complex = filter_complex_duck
     elif n_vozes:
         cmd.extend(["-i", str(narracao_wav)])
         filter_complex_simples = (
-            f"[{nar_idx}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
+            f"[{nar_idx}]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,"
             f"highpass=f=75,lowpass=f=14500,{fim_fade},alimiter=limit=0.95[aout]"
         )
         filter_complex = filter_complex_simples
     elif has_bgm:
-        filter_complex_simples = f"[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,lowpass=f=2200,highpass=f=45,volume={vol_bgm},{fim_fade}[aout]"
+        filter_complex_simples = f"[1:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,lowpass=f=2200,highpass=f=45,volume={vol_bgm},{fim_fade}[aout]"
         filter_complex = filter_complex_simples
     else:
         filter_complex_simples = ""
@@ -9876,12 +10097,22 @@ def _render_video_headless_core(content: dict) -> str:
     ]
     temp_muxed_mp4 = tdir / "temp-muxed.mp4"
     # Vídeo já está em H.264: só copia (segundos). Só recodifica (via GPU QSV) se o gravador caiu no modo OpenCV.
+    _HWA_MX = None
     try:
         from robots import hw_accel as _HWA_MX
-        _enc_mux_fb = _HWA_MX.args_encoder_rapido(ffmpeg_exe, qualidade=21)
+        _enc_mux_fb = _HWA_MX.args_encoder_rapido(ffmpeg_exe, qualidade=18)
+        _aud_yt_mx = _HWA_MX.args_audio_youtube_master("384k")
+        _mp4_yt_mx = _HWA_MX.args_mp4_youtube_flags()
     except Exception:
-        _enc_mux_fb = ["-c:v", "libx264", "-preset", "fast", "-crf", "21", "-pix_fmt", "yuv420p"]
+        _enc_mux_fb = ["-c:v", "libx264", "-preset", "fast", "-crf", "18", "-profile:v", "high", "-g", "15", "-bf", "2", "-pix_fmt", "yuv420p"]
+        _aud_yt_mx = ["-c:a", "aac", "-profile:a", "aac_low", "-ar", "48000", "-ac", "2", "-b:a", "384k"]
+        _mp4_yt_mx = ["-use_editlist", "0", "-movflags", "+faststart"]
     codec_video = ["-c:v", "copy"] if writer.h264 else _enc_mux_fb
+    _bsf_yt_fe = (
+        _HWA_MX.args_h264_bt709_bsf()
+        if (_HWA_MX is not None and writer.h264 and os.environ.get("VIDEO_MAKER_HDR10_YOUTUBE", "0").strip() != "1" and hasattr(_HWA_MX, "args_h264_bt709_bsf"))
+        else []
+    )
     cmd_base = list(cmd)
     if filter_complex:
         cmd.extend([
@@ -9890,14 +10121,14 @@ def _render_video_headless_core(content: dict) -> str:
             "-map", "[aout]",
             "-t", f"{total_video_dur:.2f}",
             *codec_video,
-            "-movflags", "+faststart",
-            "-c:a", "aac",
-            "-b:a", "256k",
+            *_bsf_yt_fe,
+            *_aud_yt_mx,
+            *_mp4_yt_mx,
             *meta_audio_primario,
             str(temp_muxed_mp4),
         ])
     else:
-        cmd.extend(["-map", "0:v:0", *codec_video, "-movflags", "+faststart", str(temp_muxed_mp4)])
+        cmd.extend(["-map", "0:v:0", *codec_video, *_bsf_yt_fe, *_mp4_yt_mx, str(temp_muxed_mp4)])
 
     marcar_etapa("trilha e mixagem")
     print("> [video-robot] Muxing final video, voiceovers, transitions and background music with FFmpeg...", flush=True)
@@ -9908,7 +10139,7 @@ def _render_video_headless_core(content: dict) -> str:
         cmd_fb = cmd_base + [
             "-filter_complex", filter_complex_simples,
             "-map", "0:v:0", "-map", "[aout]", "-t", f"{total_video_dur:.2f}",
-            *codec_video, "-movflags", "+faststart", "-c:a", "aac", "-b:a", "192k", *meta_audio_primario, str(temp_muxed_mp4),
+            *codec_video, *_aud_yt_mx, *_mp4_yt_mx, *meta_audio_primario, str(temp_muxed_mp4),
         ]
         mux = subprocess.run(cmd_fb, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=3600)
     if (mux.returncode != 0 or not temp_muxed_mp4.exists()) and n_vozes and narracao_wav.exists():
@@ -9917,8 +10148,8 @@ def _render_video_headless_core(content: dict) -> str:
         cmd_fb_dir = [
             ffmpeg_exe, "-y", "-i", str(temp_visual_mp4), "-i", str(narracao_wav),
             "-map", "0:v:0", "-map", "1:a:0",
-            *codec_video, "-c:a", "aac", "-b:a", "192k", *meta_audio_primario,
-            "-shortest", "-movflags", "+faststart", str(temp_muxed_mp4),
+            *codec_video, *_aud_yt_mx, *_mp4_yt_mx, *meta_audio_primario,
+            "-shortest", str(temp_muxed_mp4),
         ]
         mux = subprocess.run(cmd_fb_dir, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=3600)
     if mux.returncode != 0 or not temp_muxed_mp4.exists():
@@ -9930,22 +10161,6 @@ def _render_video_headless_core(content: dict) -> str:
         raise RuntimeError(f"Vídeo final incompleto: {dur_final:.1f}s de {total_video_dur:.1f}s esperados.")
 
     os.replace(temp_muxed_mp4, output_mp4)
-    # SFX temáticos GTA 6 (carimbo dossiê, chime de estrela, sirene tática e acorde Vice City) — exclusivo dossies-gta-6
-    if os.environ.get("VIDEO_MAKER_CHANNEL", "").strip().lower() == "dossies-gta-6":
-        try:
-            try:
-                from robots import gta6_engine as _G6_SFX
-            except ImportError:
-                import gta6_engine as _G6_SFX  # type: ignore
-            _cenas_t = []
-            _t_acc_g6 = float(intro_dur)
-            for _s_g6, _d_g6 in zip(sentences, scene_durations):
-                _cenas_t.append((_t_acc_g6, str(_s_g6.get("text") or "")))
-                _t_acc_g6 += float(_d_g6)
-            if _G6_SFX.mixar_sfx_gta6_em_mp4(ffmpeg_exe, output_mp4, _cenas_t, float(dur_final)):
-                print("> [gta6-sfx] 🔊 SFX temáticos GTA 6 mixados (carimbo, estrelas, sirene, Vice City).")
-        except Exception:
-            pass
     for sobra in (temp_visual_mp4, original_bgm_wav, narracao_wav, output_mov):
         try:
             sobra.unlink(missing_ok=True)
