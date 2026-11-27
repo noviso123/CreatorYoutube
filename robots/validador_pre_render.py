@@ -152,24 +152,53 @@ def validar_material_pre_render(
                     if diff < 0.5:
                         erros.append("A imagem do teste e a imagem de revelação são idênticas (sem destaque da resposta).")
 
-    # 2. Validação das Mídias Coletadas (Fotos & Clipes de apoio)
-    fotos_validas = 0
-    for f in midias.get("fotos", []):
+    # 2. Validação & Limpeza Cirúrgica das Mídias Coletadas (Fotos & Clipes de apoio)
+    fotos_originais = list(midias.get("fotos", []))
+    fotos_limpas = []
+    for f in fotos_originais:
         arq = f.get("arquivo") if isinstance(f, dict) else f
-        ok_f, _ = _imagem_valida(arq)
+        ok_f, msg_f = _imagem_valida(arq)
         if ok_f:
-            fotos_validas += 1
+            fotos_limpas.append(f)
+        else:
+            avisos.append(f"Foto removida antes do render (corrompida/inválida): {Path(str(arq)).name if arq else '?'} ({msg_f})")
 
-    clipes_validos = 0
-    for c in midias.get("clipes", []):
+    if len(fotos_limpas) < len(fotos_originais) and auto_corrigir:
+        midias["fotos"] = fotos_limpas
+        correcoes.append(f"Removidas {len(fotos_originais) - len(fotos_limpas)} foto(s) corrompida(s) da lista de render.")
+
+    fotos_validas = len(fotos_limpas)
+
+    clipes_originais = list(midias.get("clipes", []))
+    clipes_limpos = []
+    for c in clipes_originais:
         arq = c.get("arquivo") if isinstance(c, dict) else c
         if arq and Path(arq).exists() and Path(arq).stat().st_size > 20_000:
-            clipes_validos += 1
+            clipes_limpos.append(c)
+        else:
+            avisos.append(f"Clipe removido antes do render (vazio/inexistente): {Path(str(arq)).name if arq else '?'}")
+
+    if len(clipes_limpos) < len(clipes_originais) and auto_corrigir:
+        midias["clipes"] = clipes_limpos
+        correcoes.append(f"Removidos {len(clipes_originais) - len(clipes_limpos)} clipe(s) inválido(s) da lista de render.")
+
+    clipes_validos = len(clipes_limpos)
 
     if fotos_validas == 0 and clipes_validos == 0 and tipo_esperado is None:
         erros.append("Nenhuma foto ou clipe válido encontrado para compor as cenas do vídeo.")
     elif fotos_validas < 2 and tipo_esperado is None:
         avisos.append(f"Poucas fotos válidas coletadas ({fotos_validas}).")
+
+    # 3. Validação de Coerência do Roteiro e CTA antes do render
+    if not blocos or len(blocos) < 2:
+        erros.append("Roteiro insuficiente (menos de 2 blocos narrativos).")
+    else:
+        tem_like = any(k in texto_completo.lower() for k in ("like", "gostei", "curte", "curtida"))
+        tem_insc = any(k in texto_completo.lower() for k in ("inscrev", "segue", "seguir", "subscribe"))
+        if not tem_like:
+            avisos.append("Roteiro sem menção explícita de 'like' antes do render.")
+        if not tem_insc:
+            avisos.append("Roteiro sem chamada de inscrição antes do render.")
 
     return {
         "aprovado": len(erros) == 0,
