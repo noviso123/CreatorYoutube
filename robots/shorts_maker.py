@@ -1306,6 +1306,39 @@ def main():
         except Exception as _err_th:
             print(f"> [shorts-maker] (pré-geração de thumbnail: {_err_th})")
 
+        # 4.5. Barreira de Validação Pré-Render (poupa CPU/GPU garantindo material coerente antes do render)
+        try:
+            try:
+                from robots.validador_pre_render import validar_material_pre_render
+            except ImportError:
+                from validador_pre_render import validar_material_pre_render  # type: ignore
+
+            _res_pre = validar_material_pre_render(
+                termo=termo,
+                blocos=blocos,
+                pasta_trabalho=t_dir,
+                midias=pacote,
+                auto_corrigir=True,
+            )
+            for _cor in _res_pre.get("correcoes", []):
+                print(f"> [validador-pre-render] 🛠️ Auto-correção aplicada: {_cor}", flush=True)
+            for _av in _res_pre.get("avisos", []):
+                print(f"> [validador-pre-render] ⚠️ Aviso: {_av}", flush=True)
+            if not _res_pre.get("aprovado"):
+                for _er in _res_pre.get("erros", []):
+                    print(f"> [validador-pre-render] ❌ BLOQUEIO PRÉ-RENDER: {_er}", flush=True)
+                sys.exit(4)
+            print(
+                f"> [validador-pre-render] ✅ Material 100% aprovado antes do render "
+                f"(enigma={_res_pre.get('tipo_enigma_esperado') or 'N/A'}, "
+                f"fotos={_res_pre.get('fotos_validas')}, clipes={_res_pre.get('clipes_validos')}).",
+                flush=True,
+            )
+        except SystemExit:
+            raise
+        except Exception as _err_pre:
+            print(f"> [validador-pre-render] Aviso não-bloqueante: {_err_pre}", flush=True)
+
         # 5. render + Quality Gate científico V6 (com auto-cura quando abaixo da meta)
         saida = t_dir / "shorts.mp4"
         if not a_path.exists() or a_path.stat().st_size < 1000:
