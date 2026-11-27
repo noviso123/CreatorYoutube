@@ -467,11 +467,46 @@ def buscar_imagens_ddgs(
                         pass
                     return out_n
 
-                with ThreadPoolExecutor(max_workers=3) as _pool_img:
+                def _fetch_flickr():
+                    out_f = []
+                    try:
+                        import json as _json_f
+                        _tags_f = urllib.parse.quote(",".join(q.split()[:3]))
+                        _f_url = f"https://api.flickr.com/services/feeds/photos_public.gne?tags={_tags_f}&format=json&nojsoncallback=1"
+                        with urllib.request.urlopen(urllib.request.Request(_f_url, headers=_hdr_web), timeout=5) as _f_resp:
+                            _f_data = _json_f.loads(_f_resp.read().decode("utf-8", errors="ignore"))
+                        for _fi in (_f_data.get("items", []) or [])[:por_consulta]:
+                            _m_u = (_fi.get("media") or {}).get("m") or ""
+                            if _m_u:
+                                _m_u = _m_u.replace("_m.jpg", "_b.jpg")
+                                out_f.append({"image": _m_u, "title": _fi.get("title") or q, "source": "flickr_public"})
+                    except Exception:
+                        pass
+                    return out_f
+
+                def _fetch_archive():
+                    out_a = []
+                    try:
+                        import json as _json_a
+                        _aq = urllib.parse.quote(f"({q}) AND mediatype:image")
+                        _a_url = f"https://archive.org/advancedsearch.php?q={_aq}&fl[]=identifier,title&rows={por_consulta}&output=json"
+                        with urllib.request.urlopen(urllib.request.Request(_a_url, headers=_hdr_web), timeout=5) as _a_resp:
+                            _a_data = _json_a.loads(_a_resp.read().decode("utf-8", errors="ignore"))
+                        for _ad in (_a_data.get("response", {}).get("docs", []) or []):
+                            _ident = _ad.get("identifier")
+                            if _ident:
+                                out_a.append({"image": f"https://archive.org/services/img/{_ident}", "title": _ad.get("title") or q, "source": "internet_archive"})
+                    except Exception:
+                        pass
+                    return out_a
+
+                with ThreadPoolExecutor(max_workers=5) as _pool_img:
                     _fut_d = _pool_img.submit(_fetch_ddgs)
                     _fut_b = _pool_img.submit(_fetch_bing)
                     _fut_n = _pool_img.submit(_fetch_nasa)
-                    itens = _fut_d.result() + _fut_b.result() + _fut_n.result()
+                    _fut_f = _pool_img.submit(_fetch_flickr)
+                    _fut_a = _pool_img.submit(_fetch_archive)
+                    itens = _fut_d.result() + _fut_b.result() + _fut_n.result() + _fut_f.result() + _fut_a.result()
 
                 # Ranqueamento de relevância semântica: prioriza fotos cujo título/URL contém mais palavras-chave do tema/query
                 _kws_rank = [w for w in re.findall(r"[a-zA-ZÀ-ÿ0-9]{3,}", f"{termo_tema} {q}".lower()) if w not in ("diagram", "chart", "infographic", "screenshot", "text", "pdf", "slide", "whiteboard")]
