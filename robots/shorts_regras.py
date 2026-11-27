@@ -1361,9 +1361,9 @@ def _prosodia_bloco(texto: str, tipo: str = "", badge: str = "", rate_base: str 
             return f"{min(13, base_pct + 6):+d}%", "+3Hz"
         return f"{min(13, base_pct + 6):+d}%", "+2Hz"
 
-    # Contagem regressiva / foco de enigma: voz tensa, concentrada e levemente grave
+    # Contagem regressiva / foco de enigma: ritmo pausado e preciso (1s por número)
     if re.search(r"cinco[\s,]+quatro[\s,]+tr[eê]s|olhe\s+fixo|olhe\s+bem|teste\s+visual|5[\s,]+4[\s,]+3|five[\s,]+four[\s,]+three", t, re.I):
-        return f"{max(-6, base_pct - 1):+d}%", "-2Hz"
+        return "-18%", "-2Hz"
 
     # Quebra-gelo bem-humorado / convite ao comentário: tom caloroso, divertido e cúmplice
     if re.search(r"sem\s+roubar|sem\s+colar|duvido|confessa|comenta|acertei|achei|vi\s+ou\s+perdi|valendo", t, re.I):
@@ -3874,12 +3874,30 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                         _fnt_num = _IF_SH.load_default()
                         _fnt_lbl = _IF_SH.load_default()
                     if _eh_contagem_enigma:
-                        # Cronômetro regressivo de 5 segundos sincronizado ao bloco do desafio
+                        # Cronômetro regressivo de 5 segundos sincronizado EXATAMENTE com a fala de "cinco, quatro, três, dois, um"
                         _t_b_ini = inicios_blocos[_bi_vis] if _bi_vis < len(inicios_blocos) else t
                         _t_b_fim = inicios_blocos[_bi_vis + 1] if (_bi_vis + 1) < len(inicios_blocos) else min(duracao, _t_b_ini + 5.5)
-                        _dur_b = max(1.0, _t_b_fim - _t_b_ini)
-                        _frac_rest = max(0.0, min(1.0, (_t_b_fim - t) / _dur_b))
-                        _seg_disp = max(1, min(5, int(np.ceil(_frac_rest * 5.0))))
+                        # Busca os timestamps falados de "cinco" e "um" dentro do bloco
+                        _t_cinco = _t_b_ini
+                        _t_um = _t_b_fim
+                        for _pw in (tempos or []):
+                            _pw_t = float(_pw.get("start") or 0.0)
+                            if _t_b_ini - 0.1 <= _pw_t <= _t_b_fim + 0.1:
+                                _w_txt = str(_pw.get("txt") or "").lower().strip(",.!?:;")
+                                if _w_txt in ("cinco", "5", "five"):
+                                    _t_cinco = _pw_t
+                                elif _w_txt in ("um", "1", "one"):
+                                    _t_um = float(_pw.get("end") or _pw_t + 0.4)
+                        _dur_cnt = max(1.0, _t_um - _t_cinco)
+                        if t < _t_cinco:
+                            _frac_rest = 1.0
+                            _seg_disp = 5
+                        elif t >= _t_um:
+                            _frac_rest = 0.0
+                            _seg_disp = 1
+                        else:
+                            _frac_rest = max(0.0, min(1.0, (_t_um - t) / _dur_cnt))
+                            _seg_disp = max(1, min(5, int(np.ceil(_frac_rest * 5.0))))
                         _cx_t, _cy_t, _r_t = W // 2, 195, 76
                         _drw_fs.ellipse((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), fill=(8, 12, 22, 215), outline=(6, 182, 212, 255), width=6)
                         _drw_fs.arc((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), start=-90, end=-90 + int(360 * _frac_rest), fill=(245, 158, 11, 255), width=9)
@@ -4433,12 +4451,12 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
         if len(faixas) > 1:
             norm_opt = ":normalize=0" if com_efeitos else ""
             filtros.append("".join(faixas) + f"amix=inputs={len(faixas)}:duration=first:dropout_transition=0{norm_opt}[a_raw]")
-            master_suf = ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,loudnorm=I=-14:TP=-1.5:LRA=7,alimiter=limit=0.89" if com_efeitos else ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,alimiter=limit=0.89"
+            master_suf = ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,loudnorm=I=-14:TP=-1.5:LRA=7,alimiter=limit=0.80" if com_efeitos else ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,alimiter=limit=0.80"
             filtros.append(f"[a_raw]afade=t=out:st={st_fade:.3f}:d=0.015{master_suf},aformat=sample_rates=48000:channel_layouts=stereo[a]")
             cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]"]
         else:
             src_a = "[v_base]" if com_efeitos else "[1:a]"
-            master_suf = ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,loudnorm=I=-14:TP=-1.5:LRA=7,alimiter=limit=0.89" if com_efeitos else ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,alimiter=limit=0.89"
+            master_suf = ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,loudnorm=I=-14:TP=-1.5:LRA=7,alimiter=limit=0.80" if com_efeitos else ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,alimiter=limit=0.80"
             filtros.append(f"{src_a}afade=t=out:st={st_fade:.3f}:d=0.015{master_suf},aformat=sample_rates=48000:channel_layouts=stereo[a]")
             cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]"]
         _aud_yt_sh = (
