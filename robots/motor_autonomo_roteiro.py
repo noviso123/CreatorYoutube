@@ -36,7 +36,7 @@ _GANCHOS_ZERO_SHORT: list[dict[str, str]] = [
         "pergunta_comentario": "Você achou o erro no topo ou na base?",
         "opcao_a": "topo",
         "opcao_b": "base",
-        "cta_comentario": "Achou antes do tempo? Comenta exatamente onde estava o erro!",
+        "cta_comentario": "Achou antes do tempo? Confessa sem roubar onde estava o erro!",
         "tom": "desafio_urgente",
     },
     {
@@ -45,7 +45,7 @@ _GANCHOS_ZERO_SHORT: list[dict[str, str]] = [
         "pergunta_comentario": "O erro estava na esquerda ou na direita?",
         "opcao_a": "esquerda",
         "opcao_b": "direita",
-        "cta_comentario": "Viu em três segundos? Comenta aqui embaixo sem olhar as respostas!",
+        "cta_comentario": "Viu em três segundos? Comenta sem dar spoiler onde você achou!",
         "tom": "desafio_intelectual",
     },
     {
@@ -54,7 +54,7 @@ _GANCHOS_ZERO_SHORT: list[dict[str, str]] = [
         "pergunta_comentario": "O detalhe proibido estava no topo ou na base?",
         "opcao_a": "topo",
         "opcao_b": "base",
-        "cta_comentario": "Quem achou sem pausar comenta agora onde está a anomalia!",
+        "cta_comentario": "Quem achou sem pausar confessa agora onde está a anomalia!",
         "tom": "tensao_investigativa",
     },
     {
@@ -63,7 +63,7 @@ _GANCHOS_ZERO_SHORT: list[dict[str, str]] = [
         "pergunta_comentario": "O código falso estava no centro ou no canto?",
         "opcao_a": "centro",
         "opcao_b": "canto",
-        "cta_comentario": "Comenta se você precisou pausar o vídeo para enxergar!",
+        "cta_comentario": "Duvido acertar sem roubar: comenta se você precisou pausar!",
         "tom": "curiosidade_hipnotica",
     },
 ]

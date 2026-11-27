@@ -1530,25 +1530,7 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
                     os.replace(tmp_tl_b, seg_wav)
                 else:
                     tmp_tl_b.unlink(missing_ok=True)
-                # Micro-pausa dramática de 135 ms antes de revelações para pico de antecipação dopaminérgica
-                if idx_b > 0 and idx_b < n_bl_tot - 1 and re.search(
-                    r"\b(segredo|escondid|ningu[eé]m|ocult|revela|verdade|mist[eé]r|choque)\b", txt_b, re.I
-                ):
-                    tmp_mp_b = seg_wav.with_suffix(".mp.wav")
-                    r_mpb = subprocess.run(
-                        [
-                            ffmpeg, "-y", "-loglevel", "error", "-i", str(seg_wav),
-                            "-af", "adelay=135:all=1", "-c:a", "pcm_s16le", "-ar", "48000", str(tmp_mp_b),
-                        ],
-                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_fl_tr_seg, timeout=10,
-                    )
-                    if r_mpb.returncode == 0 and tmp_mp_b.exists() and tmp_mp_b.stat().st_size > 1000:
-                        for _mk_b in marcas_b:
-                            if "start" in _mk_b:
-                                _mk_b["start"] = round(float(_mk_b["start"]) + 0.135, 4)
-                        os.replace(tmp_mp_b, seg_wav)
-                    else:
-                        tmp_mp_b.unlink(missing_ok=True)
+                # Removido adelay=135ms para garantir sincronia A/V cirúrgica (0ms de atraso de áudio)
                 dur_b = duracao_audio(ffmpeg, seg_wav)
                 seg_paths.append(seg_wav)
                 tempos_b = fe.build_word_timings(txt_b, dur_b, marcas_b)
