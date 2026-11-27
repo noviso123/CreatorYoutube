@@ -5,5 +5,9 @@
   "cenas_longo": "48 (~15 min)",
   "rodada_avatar_modo": "Respeitar cada canal (Recomendado)",
   "agenda_data": "26/11/2026",
-  "agenda_hora": "18:00"
+  "agenda_hora": "18:00",
+  "motor_offline": true,
+  "aprendizado_ativo": false,
+  "hud_gta": true,
+  "enigma_dif": "extremo"
 }

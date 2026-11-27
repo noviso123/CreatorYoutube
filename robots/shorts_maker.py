@@ -1373,17 +1373,6 @@ def main():
                         av_qg = av_qg2
             if isinstance(av_qg, dict):
                 (t_dir / "avaliacao_qualidade.json").write_text(json.dumps(av_qg, ensure_ascii=False, indent=2), encoding="utf-8")
-                try:
-                    from robots import aprendizado_continuo as _AP_REG_SM
-                    _cid_sm = os.environ.get("VIDEO_MAKER_CHANNEL", "") or canal_ativo
-                    _meta_e_sm = {
-                        "enigma_tipo": (_enigma_info or {}).get("enigma_tipo") if '_enigma_info' in locals() and _enigma_info else "",
-                        "enigma_pos": (_enigma_info or {}).get("enigma_pos") if '_enigma_info' in locals() and _enigma_info else "",
-                        "enigma_dificuldade": (_enigma_info or {}).get("enigma_dificuldade") if '_enigma_info' in locals() and _enigma_info else "",
-                    }
-                    _AP_REG_SM.registrar_avaliacao(_cid_sm, termo, av_qg, pasta=str(t_dir), meta_extra=_meta_e_sm)
-                except Exception as _err_ap:
-                    print(f"> [shorts-maker] (aprendizado contínuo: {_err_ap})", flush=True)
         except Exception as _err_qg:
             print(f"> [quality-gate] Aviso na auditoria automática: {_err_qg}", flush=True)
 

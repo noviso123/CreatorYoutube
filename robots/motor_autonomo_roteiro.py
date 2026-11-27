@@ -26,59 +26,59 @@ from typing import Any
 
 _GANCHOS_ZERO_SHORT: list[dict[str, str]] = [
     {
-        "texto": "Ache o erro nesta imagem ultra secreta em cinco segundos.",
-        "pergunta_comentario": "Você notou o detalhe na sombra ou no reflexo?",
-        "opcao_a": "sombra",
-        "opcao_b": "reflexo",
-        "cta_comentario": "Sombra ou reflexo? Deixa nos comentários quem acertou de primeira!",
+        "texto": "Ache o erro neste radar em cinco segundos.",
+        "pergunta_comentario": "Você notou o detalhe no topo ou na base?",
+        "opcao_a": "topo",
+        "opcao_b": "base",
+        "cta_comentario": "Topo ou base? Comenta aí sem colar se você acertou de primeira!",
         "tom": "urgencia_investigativa",
     },
     {
-        "texto": "Apenas um por cento consegue achar a falha neste documento confidencial.",
+        "texto": "Apenas um por cento acha esta falha.",
         "pergunta_comentario": "O erro estava na data ou no carimbo oficial?",
         "opcao_a": "data",
         "opcao_b": "carimbo",
-        "cta_comentario": "Data ou carimbo? Comenta agora se você viu em menos de três segundos!",
+        "cta_comentario": "Data ou carimbo? Comenta e confessa aqui embaixo quem pausou a tela!",
         "tom": "desafio_intelectual",
     },
     {
-        "texto": "Encontre o símbolo intruso neste radar tático antes do alarme.",
+        "texto": "Encontre o símbolo intruso antes do alarme.",
         "pergunta_comentario": "O alvo falso estava no topo ou na base?",
         "opcao_a": "topo",
         "opcao_b": "base",
-        "cta_comentario": "Topo ou base? Quem tiver olhos de águia comenta aí embaixo!",
+        "cta_comentario": "Topo ou base? Quem tiver olhos de águia comenta aí sem roubar!",
         "tom": "tensao_militar",
     },
     {
-        "texto": "Descubra a anomalia oculta nesta gravação antes que desapareça.",
+        "texto": "Descubra a anomalia oculta nesta gravação.",
         "pergunta_comentario": "Você achou o código falso na esquerda ou na direita?",
         "opcao_a": "esquerda",
         "opcao_b": "direita",
-        "cta_comentario": "Esquerda ou direita? Comenta aí quem pausou o vídeo pra ter certeza!",
+        "cta_comentario": "Esquerda ou direita? Comenta aí quem duvida acertar sem pausar!",
         "tom": "misterio_cyber",
     },
     {
-        "texto": "Ache o elemento proibido neste teste militar em tempo recorde.",
-        "pergunta_comentario": "O objeto estranho era a chave ou o número invertido?",
+        "texto": "Ache o elemento proibido em tempo recorde.",
+        "pergunta_comentario": "O objeto estranho era a chave ou o código?",
         "opcao_a": "chave",
-        "opcao_b": "número",
-        "cta_comentario": "Chave ou número? Comenta aqui embaixo antes que eu revele a verdade!",
+        "opcao_b": "código",
+        "cta_comentario": "Chave ou código? Comenta aqui sem dar spoiler pros outros!",
         "tom": "segredo_governo",
     },
 ]
 
 _CONTAGENS_REGRESSIVAS: list[str] = [
-    "Olhe com muita atenção agora cinco quatro três dois um tempo esgotado.",
-    "Foque nos mínimos detalhes da tela cinco quatro três dois um.",
-    "Seus olhos conseguem captar cinco quatro três dois um encerrou.",
-    "Analise cada milímetro da imagem cinco quatro três dois um.",
+    "Olhe com atenção e já bate no like cinco quatro três dois um tempo esgotado.",
+    "Foque nos mínimos detalhes e deixa o like cinco quatro três dois um tempo esgotado.",
+    "Seus olhos conseguem ver? Deixa o like cinco quatro três dois um tempo esgotado.",
+    "Analise cada ponto e já dá o like cinco quatro três dois um tempo esgotado.",
 ]
 
 _INSCRICOES_PERPETUAS: list[str] = [
-    "Se inscreve agora no canal para não perder o arquivo confidencial de amanhã.",
-    "Já deixa o like e se inscreve aqui no canal para decifrar o próximo mistério amanhã.",
-    "Clica em inscrever-se e ativa o sino para receber em primeira mão o desafio de amanhã.",
-    "Se inscreve no canal agora e prove que sua mente é mais rápida que noventa e nove por cento das pessoas.",
+    "Deixa o like agora e se inscreve no canal para o arquivo secreto de amanhã.",
+    "Bate no like e se inscreve aqui no canal para o próximo mistério de amanhã.",
+    "Já deixa o seu like e se inscreve no canal para o teste confidencial de amanhã.",
+    "Deixa o like e se inscreve no canal para ver o caso ultra secreto de amanhã.",
 ]
 
 # ==============================================================================
@@ -119,9 +119,18 @@ def gerar_roteiro_short_autonomo(
     # 3. Monta os 5 blocos com contagem estrita de palavras para respeitar 18s a 24s
     b1_texto = template["texto"]  # 6-9 palavras
     b2_texto = contagem            # 11-13 palavras
+    
+    # Bloco 3: Revelação com menção implícita de valor ou caso de 6 estrelas da CIA/Stargate
+    revelacao_txt = (
+        f"A anomalia do radar militar estava bem aqui {pos_desc} oculta sob as linhas de varredura."
+        if "radar" in enigma_tipo or "militar" in enigma_tipo
+        else f"O erro do arquivo confidencial estava {pos_desc} camuflado entre os dados originais."
+    )
     b3_texto = revelacao_txt       # 12-16 palavras
+    
+    # Bloco 4: Pergunta binária de comentários + indução de like e debate provocativo
     b4_texto = template["cta_comentario"]  # 12-15 palavras
-    b5_texto = sub_cta             # 12-16 palavras
+    b5_texto = sub_cta             # 12-16 palavras (contém 'like', 'inscreve no canal' e 'amanhã')
     
     blocos = [
         {

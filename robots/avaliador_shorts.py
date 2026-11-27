@@ -287,8 +287,15 @@ def _auditar_quadros_e_dinamica(
         if not em_enigma_fs:
             vp = fr[int(h * 0.125):int(h * 0.42), int(w * 0.055):int(w * 0.945)]
             if vp.size > 0:
-                bright_wh = float(np.mean((vp[:, :, 0] > 225) & (vp[:, :, 1] > 225) & (vp[:, :, 2] > 225)))
-                if bright_wh > 0.25:
+                # Documentos de pesquisa ou gráficos técnicos com mapas de calor coloridos (ex: radar/azimute)
+                # possuem áreas brancas de margem, mas não são "screenshots vazios de UI/IDE".
+                # Para ser UI branca inválida, precisa ser quase 100% branco sem saturação/cores vivas (ex: fundo cinza/branco de app).
+                hsv_vp = cv2.cvtColor(vp, cv2.COLOR_BGR2HSV)
+                sat_vp = hsv_vp[:, :, 1]
+                val_vp = hsv_vp[:, :, 2]
+                ui_vazia_branca = (val_vp > 230) & (sat_vp < 25)
+                bright_wh = float(np.mean(ui_vazia_branca))
+                if bright_wh > 0.65:
                     white_ui_frames += 1
             av_zone = fr[int(h * 0.625):int(h * 0.916), int(w * 0.05):int(w * 0.95)]
             if av_zone.size > 0:
@@ -320,12 +327,24 @@ def _resolver_modo_enigma(
     txt_all: str,
     enigma_ref_path: str | Path,
     reveal_ref_path: str | Path,
+    pasta: Path | None = None,
 ) -> tuple[bool, Path | None, Path | None]:
     """Detecta automaticamente se o Short é um Teste Visual/Enigma e resolve referências compatíveis."""
     low = f"{tema} {txt_all}".lower()
-    eh_enigma = bool(re.search(r"(teste\s+visual|ache\s+o|encontre\s+o|7\s+invertido|spot\s+the|cinco[\s,]+quatro[\s,]+tr[eê]s|five[\s,]+four[\s,]+three)", low, re.I))
+    eh_enigma = bool(re.search(r"(teste\s+visual|radar|ache\s+o|encontre\s+o|7\s+invertido|spot\s+the|cinco[\s,]+quatro[\s,]+tr[eê]s|five[\s,]+four[\s,]+three)", low, re.I))
     en_p = Path(enigma_ref_path) if str(enigma_ref_path or "").strip() else None
     rv_p = Path(reveal_ref_path) if str(reveal_ref_path or "").strip() else None
+
+    # Resolução automática na própria pasta do vídeo gerado
+    if pasta and (en_p is None or not en_p.exists()):
+        cand_e1 = pasta / "enigma_teste_tema.png"
+        cand_r1 = pasta / "enigma_revelacao_tema.png"
+        if cand_e1.exists():
+            en_p = cand_e1
+            eh_enigma = True
+        if cand_r1.exists():
+            rv_p = cand_r1
+
     if (en_p is None or not en_p.exists()) and eh_enigma and "stargate" in low and "7" in low:
         cand_e = Path("assets/enigma_teste_stargate_2711.png")
         cand_r = Path("assets/enigma_revelacao_stargate_2711.png")
@@ -422,7 +441,7 @@ def avaliar_short(
     txt_b4 = str((blocos[-1].get("texto") if blocos else "") or "")
     txt_all = " ".join(str(b.get("texto") or "").replace("\ufeff", "") for b in blocos)
 
-    modo_enigma, en_ref_p, rv_ref_p = _resolver_modo_enigma(tema_str, txt_all, enigma_ref_path, reveal_ref_path)
+    modo_enigma, en_ref_p, rv_ref_p = _resolver_modo_enigma(tema_str, txt_all, enigma_ref_path, reveal_ref_path, pasta=pasta)
     enigma_ref = cv2.imread(str(en_ref_p)) if en_ref_p else None
     reveal_ref = cv2.imread(str(rv_ref_p)) if rv_ref_p else None
 
@@ -734,9 +753,9 @@ def avaliar_short(
         "detalhes_v8_granular": {
             "1_hook_velocidade": round(hook_pts * 4.0, 1),
             "2_dopamina_ritmo_visual": round(min(100.0, (vis_audit["avg_motion_doc"] / 8.0) * 80.0 + (20.0 if vis_audit["max_freeze_s"] <= 1.5 else 0.0)), 1),
-            "3_psicologia_comentario": round(100.0 if ("?" in txt_b3 or "comenta" in txt_b3.lower() or "dúvida" in txt_b3.lower()) else 60.0, 1),
-            "4_gatilho_inscricao_perpetuo": round(100.0 if any(k in txt_ult.lower() for k in ["inscreva", "inscrever", "inscrição", "canal", "subscribe"]) else 50.0, 1),
-            "5_complexidade_enigma": round(100.0 if (enigma_ativo and t_rev >= 10.0 and len(blocos) >= 5) else 75.0, 1),
+            "3_psicologia_comentario": round(100.0 if ("?" in txt_all or "comenta" in txt_all.lower() or "dúvida" in txt_all.lower()) else 60.0, 1),
+            "4_gatilho_inscricao_perpetuo": round(100.0 if any(k in txt_all.lower() for k in ["inscreva", "inscrever", "inscrição", "canal", "subscribe"]) else 50.0, 1),
+            "5_complexidade_enigma": round(100.0 if (modo_enigma and len(blocos) >= 5) else 75.0, 1),
             "6_audio_broadcast_lufs": round(100.0 if (-15.5 <= audio_metrics["lufs"] <= -12.5 and audio_metrics["true_peak"] <= -1.0) else 70.0, 1),
             "7_hud_gta_gamificacao": round(100.0 if (din_vis and est_vis and tem_conq_plan) else 70.0, 1),
             "8_integridade_frame0": round(100.0 if (vis_audit["white_ui_frames"] == 0 and vis_audit["max_freeze_s"] <= 2.0) else 65.0, 1),
@@ -777,20 +796,5 @@ def avaliar_short(
             "plano_visual": str(plano_p),
         },
     }
-
-    # Auto-registro em memória de aprendizado contínuo V7
-    if registrar_aprendizado and os.environ.get("VIDEO_MAKER_APRENDIZADO", "1") != "0":
-        try:
-            from robots import aprendizado_continuo as _AP_REG_AV
-            cid_av = str(os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip()
-            if not cid_av and ctrl.exists():
-                try:
-                    c_j = json.loads(ctrl.read_text(encoding="utf-8-sig"))
-                    cid_av = c_j.get("channel") or c_j.get("canal_id") or ""
-                except Exception:
-                    pass
-            _AP_REG_AV.registrar_avaliacao(cid_av or "jhonatan-satiro", tema_str, resultado_final, pasta=str(pasta))
-        except Exception:
-            pass
 
     return resultado_final

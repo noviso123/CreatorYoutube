@@ -273,13 +273,6 @@ Retorne APENAS JSON válido neste formato exato:
                 if str(x).strip()
             ]
             forbid_global = list(dict.fromkeys(GLOBAL_FORBID_UI + forbid_tema + proibidas_ia))
-            try:
-                from robots import aprendizado_continuo as _AP_DIR
-                ap_fb = _AP_DIR.obter_forbid_aprendidos(canal_id)
-                if ap_fb:
-                    forbid_global = list(dict.fromkeys(forbid_global + [str(x).strip().lower() for x in ap_fb if str(x).strip()]))
-            except Exception:
-                pass
             cenas_merged: list[dict[str, Any]] = []
             for base_c in plano_final["cenas"]:
                 idx = base_c["indice"]
@@ -352,16 +345,6 @@ def filtrar_candidato_por_plano(
 
     tema_ref = tema or (plano_visual or {}).get("tema") or ""
     proibidas: list[str] = list(GLOBAL_FORBID_UI)
-    try:
-        from robots import aprendizado_continuo as _AP_FLT
-        forbid_ap = _AP_FLT.obter_forbid_aprendidos()
-        if forbid_ap:
-            for x in forbid_ap:
-                xs = str(x).strip().lower()
-                if xs and xs not in proibidas:
-                    proibidas.append(xs)
-    except Exception:
-        pass
     forbid_auto, _, _ = _regras_anti_homonimo_para_texto(f"{tema_ref} {query}")
     for w in forbid_auto:
         if w not in proibidas:
