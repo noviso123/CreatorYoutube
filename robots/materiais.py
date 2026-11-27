@@ -431,6 +431,17 @@ def buscar_imagens_ddgs(
                     itens = list(ddgs.images(q, max_results=por_consulta + 5, safesearch="strict", type_image="photo"))
                 except Exception:
                     itens = []
+                # Complemento automático com Bing Images (somente fotos) para garantir variedade e qualidade HD
+                try:
+                    import urllib.request, urllib.parse
+                    _b_url = f"https://www.bing.com/images/search?q={urllib.parse.quote(q)}&qft=+filterui:photo-photo&FORM=IRFLTR"
+                    _b_req = urllib.request.Request(_b_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36"})
+                    with urllib.request.urlopen(_b_req, timeout=6) as _b_resp:
+                        _b_html = _b_resp.read().decode("utf-8", errors="ignore")
+                    for _bu in re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', _b_html)[:por_consulta]:
+                        itens.append({"image": _bu, "title": q, "source": "bing_images"})
+                except Exception:
+                    pass
                 cache_q[q_low] = itens
             for it in itens:
                 url = str(it.get("image") or it.get("thumbnail") or "").strip()
