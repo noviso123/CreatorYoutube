@@ -3820,7 +3820,7 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                 )
                 _eh_contagem_enigma = bool(
                     _bi_vis > 0 and re.search(
-                        r"(cinco[\s,]+quatro[\s,]+tr[eê]s|olhe bem para a imagem|encontre o detalhe|o que tem de errado|teste visual|5[\s,]+4[\s,]+3|segundos para|five[\s,]+four[\s,]+three|look closely at the image|spot what is wrong)",
+                        r"(cinco[\s,]+quatro[\s,]+tr[eê]s|tr[eê]s[\s,]+dois[\s,]+um|olhe bem para a imagem|encontre o detalhe|o que tem de errado|teste visual|5[\s,]+4[\s,]+3|3[\s,]+2[\s,]+1|segundos para|five[\s,]+four[\s,]+three|three[\s,]+two[\s,]+one|look closely at the image|spot what is wrong)",
                         _txt_b, re.I,
                     )
                 )
@@ -3924,19 +3924,20 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                                 elif _w_txt in ("um", "1", "one"):
                                     _ts_nums[1] = _pw_t
                                     _t_um_fim = float(_pw.get("end") or _pw_t + 0.4)
-                        _t_cinco = _ts_nums.get(5, _t_b_ini)
-                        _dur_cnt = max(0.8, _t_um_fim - _t_cinco)
-                        if t < _t_cinco:
+                        _t_inicio_cnt = _ts_nums.get(5, _ts_nums.get(3, _t_b_ini))
+                        _max_num_cnt = 5 if 5 in _ts_nums else 3
+                        _dur_cnt = max(0.8, _t_um_fim - _t_inicio_cnt)
+                        if t < _t_inicio_cnt:
                             _frac_rest = 1.0
-                            _seg_disp = 5
+                            _seg_disp = _max_num_cnt
                         elif t >= _t_um_fim:
                             _frac_rest = 0.0
                             _seg_disp = 0
                         else:
                             _frac_rest = max(0.0, min(1.0, (_t_um_fim - t) / _dur_cnt))
-                            _seg_disp = 5
+                            _seg_disp = _max_num_cnt
                             for _n_v in (4, 3, 2, 1):
-                                if _n_v in _ts_nums and t >= _ts_nums[_n_v] - 0.08:
+                                if _n_v <= _max_num_cnt and _n_v in _ts_nums and t >= _ts_nums[_n_v] - 0.08:
                                     _seg_disp = _n_v
                         _cx_t, _cy_t, _r_t = W // 2, 195, 76
                         _drw_fs.ellipse((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), fill=(8, 12, 22, 215), outline=(6, 182, 212, 255), width=6)
