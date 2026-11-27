@@ -4433,12 +4433,12 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
         if len(faixas) > 1:
             norm_opt = ":normalize=0" if com_efeitos else ""
             filtros.append("".join(faixas) + f"amix=inputs={len(faixas)}:duration=first:dropout_transition=0{norm_opt}[a_raw]")
-            master_suf = ",stereotools=mlev=1:slev=1.18:sbal=0.05,loudnorm=I=-14:TP=-1.0:LRA=7,alimiter=limit=0.95" if com_efeitos else ",stereotools=mlev=1:slev=1.18:sbal=0.05,alimiter=limit=0.95"
+            master_suf = ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,loudnorm=I=-14:TP=-1.5:LRA=7,alimiter=limit=0.89" if com_efeitos else ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,alimiter=limit=0.89"
             filtros.append(f"[a_raw]afade=t=out:st={st_fade:.3f}:d=0.015{master_suf},aformat=sample_rates=48000:channel_layouts=stereo[a]")
             cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]"]
         else:
             src_a = "[v_base]" if com_efeitos else "[1:a]"
-            master_suf = ",stereotools=mlev=1:slev=1.18:sbal=0.05,loudnorm=I=-14:TP=-1.0:LRA=7,alimiter=limit=0.95" if com_efeitos else ",stereotools=mlev=1:slev=1.18:sbal=0.05,alimiter=limit=0.95"
+            master_suf = ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,loudnorm=I=-14:TP=-1.5:LRA=7,alimiter=limit=0.89" if com_efeitos else ",pan=stereo|c0=c0|c1=0.92*c1,adelay=0|12,alimiter=limit=0.89"
             filtros.append(f"{src_a}afade=t=out:st={st_fade:.3f}:d=0.015{master_suf},aformat=sample_rates=48000:channel_layouts=stereo[a]")
             cmd += ["-filter_complex", ";".join(filtros), "-map", "0:v", "-map", "[a]"]
         _aud_yt_sh = (
