@@ -3901,12 +3901,12 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                             _seg_disp = 5
                         elif t >= _t_um_fim:
                             _frac_rest = 0.0
-                            _seg_disp = 1
+                            _seg_disp = 0
                         else:
                             _frac_rest = max(0.0, min(1.0, (_t_um_fim - t) / _dur_cnt))
                             _seg_disp = 5
                             for _n_v in (4, 3, 2, 1):
-                                if _n_v in _ts_nums and t >= _ts_nums[_n_v]:
+                                if _n_v in _ts_nums and t >= _ts_nums[_n_v] - 0.08:
                                     _seg_disp = _n_v
                         _cx_t, _cy_t, _r_t = W // 2, 195, 76
                         _drw_fs.ellipse((_cx_t - _r_t - 8, _cy_t - _r_t - 8, _cx_t + _r_t + 8, _cy_t + _r_t + 8), fill=(8, 12, 22, 215), outline=(6, 182, 212, 255), width=6)
