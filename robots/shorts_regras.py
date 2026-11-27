@@ -3846,17 +3846,22 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                         _rev_img = Image.open(_rev_src_p).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
                         _hib_meta_cache[_rev_key] = _rev_img
                     tela = _rev_img.copy()
-                    # Posiciona o Avatar 3D compacto no canto inferior esquerdo (fora da área da resposta) apontando/olhando para a revelação
+                    # Posiciona o Avatar 3D compacto no lado OPOSTO à resposta para nunca cobrir o setor revelado
                     if _av3d_on_sh and _AV3D_SH is not None:
                         try:
                             _v_en_r = float(env[min(f, len(env) - 1)])
                             _j_r, _s_r, _b_r, _h_r, _e_r = fe.compute_realtime_viseme(t, _env_list, tempos, fps=FPS)
+                            _txt_rev_l = _txt_b.lower()
+                            # Se a resposta está na esquerda (SO/NO/esquerdo), avatar vai para a direita; caso contrário, esquerda
+                            _resp_esq = any(k in _txt_rev_l for k in ("esquerd", "so", "no"))
+                            _av_x_r = (W - 334) if _resp_esq else 24
+                            _yaw_r = 0.20 if _resp_esq else -0.20
                             _av_rev_pil = _AV3D_SH.renderizar_frame_avatar_3d(
-                                jaw=_j_r, smile=_s_r, blink=_b_r, head_yaw=-0.18, pitch=0.05,
-                                energia=_v_en_r, modo_pose="apontando", largura=310, altura=310
+                                jaw=_j_r, smile=_s_r, blink=_b_r, head_yaw=_yaw_r, pitch=0.05,
+                                energia=_v_en_r, modo_pose="apontando", largura=300, altura=300
                             )
                             if _av_rev_pil is not None:
-                                tela.paste(_av_rev_pil, (24, H - 380), _av_rev_pil)
+                                tela.paste(_av_rev_pil, (_av_x_r, H - 360), _av_rev_pil)
                         except Exception:
                             pass
                 elif _eh_enigma_fs:
