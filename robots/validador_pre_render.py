@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+==============================================================================
+   VALIDADOR PRÉ-RENDER DE COERÊNCIA & INTEGRIDADE DE MATERIAL (ZERO RETRABALHO)
+==============================================================================
+Atua como barreira rigorosa ANTES de iniciar a renderização de vídeo (economizando
+CPU/GPU, energia e tempo). Garante 100% de alinhamento entre:
+1. O que o roteiro narra e promete (ex: "radar", "relógio", "câmera", "dossiê").
+2. O material visual gerado/coletado (enigma_teste, enigma_revelacao, fotos, clipes).
+3. A presença obrigatória de imagem de teste e imagem de revelação distintas e válidas.
+4. A suficiência mínima de mídias limpas (sem arquivos corrompidos ou vazios).
+
+Se detectar qualquer inconsistência, tenta auto-corrigir antes do render ou aborta
+com diagnóstico claro antes de gastar recursos de renderização.
+==============================================================================
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+
+
+# Mapeamento semântico: palavras-chave no roteiro/tema -> tipo de enigma visual obrigatório
+_MAPA_SEMANTICO_ENIGMA = {
+    "radar": "radar_tatico",
+    "militar": "radar_tatico",
+    "alvo": "radar_tatico",
+    "relógio": "grade_relogios",
+    "relogio": "grade_relogios",
+    "hora": "grade_relogios",
+    "câmera": "cameras_cctv",
+    "camera": "cameras_cctv",
+    "cctv": "cameras_cctv",
+    "vigilância": "cameras_cctv",
+    "código": "codigo_cripto",
+    "codigo": "codigo_cripto",
+    "cripto": "codigo_cripto",
+    "cifra": "codigo_cripto",
+    "cadeado": "cadeados_biometria",
+    "bunker": "portas_bunker",
+    "porta": "portas_bunker",
+    "dossiê": "dossie_erro_logico",
+    "dossie": "dossie_erro_logico",
+    "arquivo": "dossie_erro_logico",
+    "documento": "dossie_erro_logico",
+    "cia": "dossie_erro_logico",
+}
+
+
+def detectar_tipo_enigma_esperado(termo: str, texto_roteiro: str) -> str | None:
+    """Identifica deterministicamente o tipo de teste visual esperado pelo roteiro."""
+    base = f"{termo} {texto_roteiro}".lower()
+    # Prioridade 1: radar explícito
+    if "radar" in base:
+        return "radar_tatico"
+    for chave, tipo_enigma in _MAPA_SEMANTICO_ENIGMA.items():
+        if chave in base:
+            return tipo_enigma
+    if any(k in base for k in ("enigma", "teste visual", "ache o erro", "99%", "1%", "anomalia", "falha oculta")):
+        return "auto"
+    return None
+
+
+def _imagem_valida(caminho: str | Path | None) -> tuple[bool, str]:
+    """Verifica se a imagem existe, tem tamanho > 5KB, abre no OpenCV e não é tela sólida/preta."""
+    if not caminho:
+        return False, "caminho vazio"
+    p = Path(caminho)
+    if not p.exists():
+        return False, f"arquivo inexistente: {p.name}"
+    if p.stat().st_size < 5000:
+        return False, f"arquivo muito pequeno ({p.stat().st_size} bytes)"
+    img = cv2.imread(str(p))
+    if img is None or img.size == 0:
+        return False, "falha ao decodificar imagem no OpenCV"
+    # Verifica se a imagem não é totalmente monocromática (tela preta ou branca)
+    std_val = float(np.std(img))
+    if std_val < 5.0:
+        return False, f"imagem monocromática/vazia (desvio padrão={std_val:.2f})"
+    return True, "OK"
+
+
+def validar_material_pre_render(
+    termo: str,
+    blocos: list[dict],
+    pasta_trabalho: Path,
+    midias: dict | None = None,
+    auto_corrigir: bool = True,
+) -> dict[str, Any]:
+    """
+    Executa auditoria completa do material ANTES de iniciar a renderização do vídeo.
+    Retorna {"aprovado": bool, "erros": list[str], "avisos": list[str], "correcoes": list[str]}.
+    """
+    erros: list[str] = []
+    avisos: list[str] = []
+    correcoes: list[str] = []
+    midias = midias or {}
+
+    texto_completo = " ".join(str(b.get("texto") or b.get("narracao") or "") for b in (blocos or []))
+    tipo_esperado = detectar_tipo_enigma_esperado(termo, texto_completo)
+
+    # 1. Validação do Teste Visual / Enigma (se o roteiro exige um desafio visual)
+    if tipo_esperado is not None:
+        env_enigma = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
+        env_reveal = str(os.environ.get("VIDEO_MAKER_REVEAL_IMG") or "").strip()
+
+        ok_en, msg_en = _imagem_valida(env_enigma)
+        ok_rv, msg_rv = _imagem_valida(env_reveal)
+
+        if not ok_en or not ok_rv:
+            if auto_corrigir:
+                try:
+                    from robots.gerador_enigma_visual import preparar_enigma_para_tema
+                except ImportError:
+                    from gerador_enigma_visual import preparar_enigma_para_tema  # type: ignore
+
+                tipo_forcado = None if tipo_esperado == "auto" else tipo_esperado
+                info_en = preparar_enigma_para_tema(
+                    termo=termo,
+                    pasta_saida=pasta_trabalho,
+                    tipo_forcado=tipo_forcado,
+                    dificuldade_forcada=os.environ.get("VIDEO_MAKER_ENIGMA_DIFICULDADE") or "extremo",
+                    canal_id=os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatansatiro1",
+                    registrar_aprendizado=False,
+                )
+                if info_en:
+                    os.environ["VIDEO_MAKER_ENIGMA_IMG"] = info_en["enigma_img"]
+                    os.environ["VIDEO_MAKER_REVEAL_IMG"] = info_en["reveal_img"]
+                    env_enigma = info_en["enigma_img"]
+                    env_reveal = info_en["reveal_img"]
+                    ok_en, msg_en = _imagem_valida(env_enigma)
+                    ok_rv, msg_rv = _imagem_valida(env_reveal)
+                    correcoes.append(f"Enigma '{info_en.get('enigma_tipo')}' gerado automaticamente antes do render.")
+
+        if not ok_en:
+            erros.append(f"Imagem do teste visual inválida/ausente: {msg_en}")
+        if not ok_rv:
+            erros.append(f"Imagem de revelação do teste inválida/ausente: {msg_rv}")
+
+        # Verifica se a imagem de teste e a de revelação são realmente diferentes (se houver revelação)
+        if ok_en and ok_rv:
+            img_a = cv2.imread(env_enigma)
+            img_b = cv2.imread(env_reveal)
+            if img_a is not None and img_b is not None:
+                if img_a.shape == img_b.shape:
+                    diff = float(np.mean(np.abs(img_a.astype(np.float32) - img_b.astype(np.float32))))
+                    if diff < 0.5:
+                        erros.append("A imagem do teste e a imagem de revelação são idênticas (sem destaque da resposta).")
+
+    # 2. Validação das Mídias Coletadas (Fotos & Clipes de apoio)
+    fotos_validas = 0
+    for f in midias.get("fotos", []):
+        arq = f.get("arquivo") if isinstance(f, dict) else f
+        ok_f, _ = _imagem_valida(arq)
+        if ok_f:
+            fotos_validas += 1
+
+    clipes_validos = 0
+    for c in midias.get("clipes", []):
+        arq = c.get("arquivo") if isinstance(c, dict) else c
+        if arq and Path(arq).exists() and Path(arq).stat().st_size > 20_000:
+            clipes_validos += 1
+
+    if fotos_validas == 0 and clipes_validos == 0 and tipo_esperado is None:
+        erros.append("Nenhuma foto ou clipe válido encontrado para compor as cenas do vídeo.")
+    elif fotos_validas < 2 and tipo_esperado is None:
+        avisos.append(f"Poucas fotos válidas coletadas ({fotos_validas}).")
+
+    return {
+        "aprovado": len(erros) == 0,
+        "tipo_enigma_esperado": tipo_esperado,
+        "fotos_validas": fotos_validas,
+        "clipes_validos": clipes_validos,
+        "erros": erros,
+        "avisos": avisos,
+        "correcoes": correcoes,
+    }
