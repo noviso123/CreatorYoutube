@@ -326,7 +326,7 @@ def _publicar_slot_agendado(canal_id: str, slot: dict) -> tuple[str, str]:
 const fs = require('fs');
 const { google } = require('googleapis');
 (async () => {
-  const p = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  const p = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
   const cred = JSON.parse(fs.readFileSync(p.credPath, 'utf8'));
   const tok = JSON.parse(fs.readFileSync(p.tokensPath, 'utf8'));
   const cfg = cred.installed || cred.web;
