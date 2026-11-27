@@ -784,9 +784,21 @@ def main():
                 from robots.gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_sm, preparar_enigma_para_tema as _prep_tv_sm
             except ImportError:
                 from gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_sm, preparar_enigma_para_tema as _prep_tv_sm  # type: ignore
-            if _eh_tv_sm(termo):
+            _tipo_en_env = os.environ.get("VIDEO_MAKER_ENIGMA_TIPO") or None
+            _dif_en_env = os.environ.get("VIDEO_MAKER_ENIGMA_DIFICULDADE") or None
+            # Se o texto ou termo contiver radar, força radar_tatico
+            _txt_full_check = f"{termo} {texto_custom or ''}".lower()
+            if not _tipo_en_env and ("radar" in _txt_full_check):
+                _tipo_en_env = "radar_tatico"
+
+            if _eh_tv_sm(termo) or _tipo_en_env or ("radar" in _txt_full_check):
                 if not os.environ.get("VIDEO_MAKER_ENIGMA_IMG"):
-                    _enigma_info = _prep_tv_sm(termo, t_dir, canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""))
+                    _enigma_info = _prep_tv_sm(
+                        termo, t_dir,
+                        tipo_forcado=_tipo_en_env,
+                        dificuldade_forcada=_dif_en_env,
+                        canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", "")
+                    )
                     if _enigma_info:
                         os.environ["VIDEO_MAKER_ENIGMA_IMG"] = _enigma_info["enigma_img"]
                         os.environ["VIDEO_MAKER_REVEAL_IMG"] = _enigma_info["reveal_img"]
