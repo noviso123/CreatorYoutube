@@ -47,7 +47,7 @@ ENIGMA_DIFICULDADES = ("auto", "normal", "dificil", "extremo", "impossivel")
 _RE_TEMA_ENIGMA = re.compile(
     r"(teste visual|teste de qi|teste de foco|teste de aten[çc][ãa]o|teste psicol[oó]gico|"
     r"desafio visual|desafio de percep|desafio cognitivo|desafio dos 1%|desafio final|desafio do erro|"
-    r"enigma visual|ver o erro|qual o erro|erro nessa|erro nesta|erro oculto|"
+    r"enigma|enigmas|charada|ver o erro|qual o erro|erro nessa|erro nesta|erro oculto|"
     r"o que h[aá] de errado|o que tem de errado|"
     r"encontre|ache o|descubra o que|ilus[ãa]o|erro no rel[oó]gio|sombra que n[ãa]o faz|"
     r"letra escondida|n[uú]mero diferente|n[uú]mero.*invertid|porta leva|objeto est[aá] fora|"
