@@ -189,19 +189,71 @@ def validar_material_pre_render(
     elif fotos_validas < 2 and tipo_esperado is None:
         avisos.append(f"Poucas fotos válidas coletadas ({fotos_validas}).")
 
-    # 3. Validação de Coerência do Roteiro e CTA antes do render
+    # 3. Auditoria de Qualidade & Simulação de Nota Pré-Render (0 a 100)
+    nota_prevista = 100.0
     if not blocos or len(blocos) < 2:
         erros.append("Roteiro insuficiente (menos de 2 blocos narrativos).")
+        nota_prevista = 0.0
     else:
-        tem_like = any(k in texto_completo.lower() for k in ("like", "gostei", "curte", "curtida"))
-        tem_insc = any(k in texto_completo.lower() for k in ("inscrev", "segue", "seguir", "subscribe"))
+        txt_low = texto_completo.lower()
+        tem_like = any(k in txt_low for k in ("like", "gostei", "curte", "curtida"))
+        tem_insc = any(k in txt_low for k in ("inscrev", "segue", "seguir", "subscribe"))
+        tem_coment = any(k in txt_low for k in ("coment", "responda", "escreve", "diz aí", "confessa"))
+        tem_especifico = any(k in txt_low for k in ("topo", "base", "esquerda", "direita", "onde", "qual", "local"))
+
+        # Auto-injeção de gatilhos ausentes no roteiro antes do render para garantir nota máxima
+        if auto_corrigir and blocos:
+            ultimo_bloco = blocos[-1]
+            txt_ult = str(ultimo_bloco.get("texto") or ultimo_bloco.get("narracao") or "").strip()
+            adicoes = []
+            if not tem_like:
+                adicoes.append("Bate no like agora")
+                tem_like = True
+            if not tem_insc:
+                adicoes.append("se inscreve no canal para o próximo desafio")
+                tem_insc = True
+            if not tem_coment:
+                adicoes.append("e comenta onde você viu o erro!")
+                tem_coment = True
+                tem_especifico = True
+            if adicoes:
+                novo_ult = f"{txt_ult.rstrip('.!')} {', '.join(adicoes)}.".strip()
+                ultimo_bloco["texto"] = novo_ult
+                if "narracao" in ultimo_bloco:
+                    ultimo_bloco["narracao"] = novo_ult
+                correcoes.append(f"Gatilhos de retenção/CTA injetados automaticamente antes do render: {', '.join(adicoes)}")
+
         if not tem_like:
+            nota_prevista -= 5.0
             avisos.append("Roteiro sem menção explícita de 'like' antes do render.")
         if not tem_insc:
+            nota_prevista -= 5.0
             avisos.append("Roteiro sem chamada de inscrição antes do render.")
+        if not tem_coment:
+            nota_prevista -= 5.0
+            avisos.append("Roteiro sem chamada de comentário.")
+        elif not tem_especifico:
+            nota_prevista -= 3.0
+            avisos.append("Chamada de comentário genérica (sem pergunta específica).")
+
+        # Checagem de velocidade do gancho (Bloco 1 ideal <= 12 palavras / <= 3.5s)
+        pal_b1 = len(str(blocos[0].get("texto") or "").split())
+        if pal_b1 > 14:
+            nota_prevista -= 6.0
+            avisos.append(f"Gancho inicial longo ({pal_b1} palavras); ideal <= 12 para retenção nos 3 primeiros segundos.")
+
+        # Checagem de duração estimada (ideal 15s a 24s)
+        pal_totais = sum(len(str(b.get("texto") or "").split()) for b in blocos)
+        dur_est = round(pal_totais / 3.4, 1)
+        if dur_est > 32.0:
+            nota_prevista -= 6.0
+            avisos.append(f"Duração estimada longa ({dur_est}s); ideal para retenção máxima é 16s-24s.")
+
+    nota_prevista = max(0.0, min(100.0, round(nota_prevista, 1)))
 
     return {
-        "aprovado": len(erros) == 0,
+        "aprovado": len(erros) == 0 and nota_prevista >= 88.0,
+        "nota_prevista": nota_prevista,
         "tipo_enigma_esperado": tipo_esperado,
         "fotos_validas": fotos_validas,
         "clipes_validos": clipes_validos,
