@@ -575,8 +575,8 @@ Retorne EXATAMENTE este JSON:
     dados = None
     blocos_limpos = []
 
-    # Suporte ao Motor Autônomo 100% Local (VIDEO_MAKER_OFFLINE=1 ou default quando consolidado)
-    if os.environ.get("VIDEO_MAKER_OFFLINE", "1") == "1":
+    # Suporte ao Motor Autônomo 100% Local apenas quando VIDEO_MAKER_OFFLINE=1 explícito (padrão = IA ativa para coerência máxima)
+    if os.environ.get("VIDEO_MAKER_OFFLINE", "0") == "1":
         try:
             from robots import motor_autonomo_roteiro as _MAR
             cid_canal = str(os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro").strip()
