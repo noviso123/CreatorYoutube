@@ -457,6 +457,8 @@ def main():
     ap.add_argument("--output-dir", default="", help="Pasta de saída isolada para este vídeo")
     ap.add_argument("--usar-avatar", action="store_true", help="Força renderização com avatar falante")
     ap.add_argument("--sem-avatar", action="store_true", help="Gera em modo faceless/dark sem avatar")
+    ap.add_argument("--enigma-tipo", default="", help="Força o arquétipo do teste visual (ex: radar_tatico, grade_relogios, etc.)")
+    ap.add_argument("--enigma-dif", default="", help="Força a dificuldade do teste visual (normal, dificil, extremo, impossivel)")
     ap.add_argument("--text-file", default="", help="Arquivo .txt com roteiro personalizado para seguir fielmente")
     ap.add_argument("--descricao", default="", help="Descrição personalizada do tema para orientar/narrar o Short")
     ap.add_argument("--nota-minima", type=float, default=90.0, help="Nota mínima do Quality Gate V6 (0-100)")
@@ -784,8 +786,8 @@ def main():
                 from robots.gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_sm, preparar_enigma_para_tema as _prep_tv_sm
             except ImportError:
                 from gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_sm, preparar_enigma_para_tema as _prep_tv_sm  # type: ignore
-            _tipo_en_env = os.environ.get("VIDEO_MAKER_ENIGMA_TIPO") or None
-            _dif_en_env = os.environ.get("VIDEO_MAKER_ENIGMA_DIFICULDADE") or None
+            _tipo_en_env = getattr(args, "enigma_tipo", "") or os.environ.get("VIDEO_MAKER_ENIGMA_TIPO") or None
+            _dif_en_env = getattr(args, "enigma_dif", "") or os.environ.get("VIDEO_MAKER_ENIGMA_DIFICULDADE") or None
             # Se o texto ou termo contiver radar, força radar_tatico
             _txt_full_check = f"{termo} {texto_custom or ''}".lower()
             if not _tipo_en_env and ("radar" in _txt_full_check):
