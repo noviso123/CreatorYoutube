@@ -431,15 +431,46 @@ def buscar_imagens_ddgs(
                     itens = list(ddgs.images(q, max_results=por_consulta + 5, safesearch="strict", type_image="photo"))
                 except Exception:
                     itens = []
-                # Complemento automático com Bing Images (somente fotos) para garantir variedade e qualidade HD
+                # Motores complementares de alta precisão contextual: Bing Images + Google Images + Brave + Yahoo
+                _hdr_web = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"}
+                import urllib.request, urllib.parse
+                _q_enc = urllib.parse.quote(q)
+                # 1. Bing Images (somente fotos)
                 try:
-                    import urllib.request, urllib.parse
-                    _b_url = f"https://www.bing.com/images/search?q={urllib.parse.quote(q)}&qft=+filterui:photo-photo&FORM=IRFLTR"
-                    _b_req = urllib.request.Request(_b_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36"})
-                    with urllib.request.urlopen(_b_req, timeout=6) as _b_resp:
+                    _b_url = f"https://www.bing.com/images/search?q={_q_enc}&qft=+filterui:photo-photo&FORM=IRFLTR"
+                    with urllib.request.urlopen(urllib.request.Request(_b_url, headers=_hdr_web), timeout=5) as _b_resp:
                         _b_html = _b_resp.read().decode("utf-8", errors="ignore")
                     for _bu in re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', _b_html)[:por_consulta]:
                         itens.append({"image": _bu, "title": q, "source": "bing_images"})
+                except Exception:
+                    pass
+                # 2. Google Images (tbm=isch)
+                try:
+                    _g_url = f"https://www.google.com/search?q={_q_enc}&tbm=isch&tbs=itp:photo"
+                    with urllib.request.urlopen(urllib.request.Request(_g_url, headers=_hdr_web), timeout=5) as _g_resp:
+                        _g_html = _g_resp.read().decode("utf-8", errors="ignore")
+                    for _gu in re.findall(r'\["(https?://[^"]+\.(?:jpg|jpeg|png|webp))",\s*\d+,\s*\d+\]', _g_html, re.I)[:por_consulta]:
+                        if "gstatic.com" not in _gu and "google.com" not in _gu:
+                            itens.append({"image": _gu, "title": q, "source": "google_images"})
+                except Exception:
+                    pass
+                # 3. Brave Search Images
+                try:
+                    _br_url = f"https://search.brave.com/images?q={_q_enc}"
+                    with urllib.request.urlopen(urllib.request.Request(_br_url, headers=_hdr_web), timeout=5) as _br_resp:
+                        _br_html = _br_resp.read().decode("utf-8", errors="ignore")
+                    for _bru in re.findall(r'"src":"(https?://[^"]+?\.(?:jpg|jpeg|png|webp))"', _br_html, re.I)[:por_consulta]:
+                        itens.append({"image": _bru, "title": q, "source": "brave_images"})
+                except Exception:
+                    pass
+                # 4. Yahoo Images
+                try:
+                    _yh_url = f"https://images.search.yahoo.com/search/images?p={_q_enc}"
+                    with urllib.request.urlopen(urllib.request.Request(_yh_url, headers=_hdr_web), timeout=5) as _yh_resp:
+                        _yh_html = _yh_resp.read().decode("utf-8", errors="ignore")
+                    for _yhu in re.findall(r'"iurl":"(https?://[^"]+?)"', _yh_html)[:por_consulta]:
+                        _yhu_clean = _yhu.replace("\\/", "/")
+                        itens.append({"image": _yhu_clean, "title": q, "source": "yahoo_images"})
                 except Exception:
                     pass
                 cache_q[q_low] = itens
