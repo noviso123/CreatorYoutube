@@ -67,26 +67,33 @@ def detectar_tipo_enigma_esperado(termo: str, texto_roteiro: str) -> str | None:
 
 
 def _imagem_valida(caminho: str | Path | None, rejeitar_fundo_branco: bool = False) -> tuple[bool, str]:
-    """Verifica se a imagem existe, tem tamanho > 5KB, abre no OpenCV, não é monocromática e não tem excesso de fundo branco/UI."""
+    """Verifica se a imagem existe, tem resolução HD mínima, nitidez real (sem borrão) e sem fundo branco/UI."""
     if not caminho:
         return False, "caminho vazio"
     p = Path(caminho)
     if not p.exists():
         return False, f"arquivo inexistente: {p.name}"
-    if p.stat().st_size < 5000:
+    if p.stat().st_size < 15000:
         return False, f"arquivo muito pequeno ({p.stat().st_size} bytes)"
     img = cv2.imread(str(p))
     if img is None or img.size == 0:
         return False, "falha ao decodificar imagem no OpenCV"
+    h_im, w_im = img.shape[:2]
+    if rejeitar_fundo_branco and (w_im < 600 or h_im < 400):
+        return False, f"baixa resolução ({w_im}x{h_im})"
     # Verifica se a imagem não é totalmente monocromática (tela preta ou branca)
     std_val = float(np.std(img))
-    if std_val < 5.0:
-        return False, f"imagem monocromática/vazia (desvio padrão={std_val:.2f})"
+    if std_val < 12.0:
+        return False, f"imagem sem contraste/vazia (desvio padrão={std_val:.2f})"
     if rejeitar_fundo_branco:
-        # Calcula proporção de pixels muito claros (>235 em RGB) que indicam screenshot de navegador/UI branca
         cinza = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        # Rejeita imagens borradas/pixeladas usando variância do Laplaciano
+        nitidez = float(cv2.Laplacian(cinza, cv2.CV_64F).var())
+        if nitidez < 45.0:
+            return False, f"imagem borrada/baixa nitidez (laplaciano={nitidez:.1f})"
+        # Calcula proporção de pixels muito claros (>235 em RGB) que indicam screenshot de navegador/UI branca
         prop_branco = float(np.mean(cinza > 235))
-        if prop_branco > 0.42:
+        if prop_branco > 0.35:
             return False, f"excesso de fundo branco/UI ({prop_branco*100:.1f}%)"
     return True, "OK"
 
