@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * Assistente Interativo Local para Conectar o Projeto Google Cloud `YoutubeCreator` (meta-shape-513011-v5)
- * ao Canal YouTube `@jhonatan.satiro` (UCrtwJqjr28ewq25vgwFKBCA).
+ * ao Canal YouTube `@jhonatansatiro1` (UC1nR6shitKTG9oK4K-14SRA).
  *
  * - Detecta automaticamente qualquer `client_secret_*.json` baixado na pasta Downloads;
  * - Ou permite colar diretamente o Client ID e Client Secret na interface local (http://localhost:5000/setup);
- * - Executa o fluxo OAuth2 completo e salva o token permanente em `credentials/youtube-tokens.json`.
+ * - Executa o fluxo OAuth2 completo e salva o token permanente em `credentials/youtube-tokens-jhonatansatiro1.json`.
  */
 
 const express = require('express')
@@ -17,15 +17,15 @@ const youtubeRobot = require('./robots/youtube.js')
 
 const credentialsDir = path.resolve(__dirname, 'credentials')
 const credentialsPath = path.resolve(credentialsDir, 'google-youtube.json')
-const savedTokensPath = path.resolve(credentialsDir, 'youtube-tokens.json')
+const savedTokensPath = path.resolve(credentialsDir, 'youtube-tokens-jhonatansatiro1.json')
 
 const GCP_PROJECT_ID = 'meta-shape-513011-v5'
 const GCP_PROJECT_NUMBER = '662290832760'
 const USER_EMAIL = 'jhonatan.satiro1@gmail.com'
-const CHANNEL_ID = 'UCrtwJqjr28ewq25vgwFKBCA'
-const ACTIVE_CHANNEL = process.env.VIDEO_MAKER_CHANNEL || ''
-const ACTIVE_HANDLE = process.env.VIDEO_MAKER_CHANNEL_HANDLE || '@jhonatan.satiro'
-const ACTIVE_TOKENS = process.env.VIDEO_MAKER_TOKENS || ''
+const CHANNEL_ID = 'UC1nR6shitKTG9oK4K-14SRA'
+const ACTIVE_CHANNEL = process.env.VIDEO_MAKER_CHANNEL || 'jhonatansatiro1'
+const ACTIVE_HANDLE = process.env.VIDEO_MAKER_CHANNEL_HANDLE || '@jhonatansatiro1'
+const ACTIVE_TOKENS = process.env.VIDEO_MAKER_TOKENS || savedTokensPath
 
 function tryAutoImportFromDownloads() {
   if (!fs.existsSync(credentialsDir)) {
