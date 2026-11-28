@@ -303,6 +303,7 @@ def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
         "--privacy", "unlisted",
         "--min-duration", "28",
         "--max-duration", "34",
+        "--nota-minima", "95",
         "--output-dir", str(out_dir),
     ]
     if canal_id == "jhonatansatiro1":
@@ -565,9 +566,9 @@ def executar_rodada_completa(
                             break
                 continue
 
-            # Fluxo padrão: gera e agenda direto (respeitando cota prévia)
+            # Fluxo padrão: gera e agenda direto (respeitando cota e cooldown prévio)
             if not checar_cota(canal):
-                print(f"> ⚠️ Cota do canal {canal} esgotada no momento. Use --somente-gerar para preparar os arquivos offline.", flush=True)
+                print(f"> ⚠️ Cota ou cooldown de upload ativo para {canal}. Aguardando liberação para gerar e publicar imediatamente na sequência.", flush=True)
                 continue
             alvos = pendentes_gerar[:limite_por_canal] if limite_por_canal > 0 else pendentes_gerar
             for idx_a, s in enumerate(alvos):
