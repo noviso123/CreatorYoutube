@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -232,7 +233,46 @@ def _salvar_grade(gp: Path, grade: dict) -> None:
     gp.write_text(json.dumps(grade, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def _cooldown_path(canal_id: str) -> Path:
+    cid = re.sub(r"[^a-zA-Z0-9_-]", "", str(canal_id or "default")) or "default"
+    return CONTENT_DIR / f".upload_cooldown_{cid}.json"
+
+
+def _verificar_cooldown_upload(canal_id: str) -> tuple[bool, str]:
+    cp = _cooldown_path(canal_id)
+    if not cp.exists():
+        return False, ""
+    try:
+        data = json.loads(cp.read_text(encoding="utf-8"))
+        retry_str = str(data.get("retry_after") or "").strip()
+        if retry_str:
+            retry_dt = datetime.fromisoformat(retry_str)
+            if datetime.now() < retry_dt:
+                return True, retry_str
+        cp.unlink(missing_ok=True)
+    except Exception:
+        pass
+    return False, ""
+
+
+def _registrar_cooldown_upload(canal_id: str, motivo: str, horas: float = 2.0) -> None:
+    cp = _cooldown_path(canal_id)
+    now_dt = datetime.now()
+    retry_dt = now_dt + timedelta(hours=horas)
+    payload = {
+        "blocked_at": now_dt.isoformat(timespec="seconds"),
+        "retry_after": retry_dt.isoformat(timespec="seconds"),
+        "reason": motivo,
+    }
+    CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+    cp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def checar_cota(canal_id: str) -> bool:
+    bloqueado, retry_at = _verificar_cooldown_upload(canal_id)
+    if bloqueado:
+        print(f"> [orquestrador] ⏳ Upload em cooldown para {canal_id} (uploadLimitExceeded). Retomar após {retry_at}.", flush=True)
+        return False
     try:
         go_bin = ROOT_DIR / "native_go" / "youtube_fast.exe"
         cmd = [str(go_bin), "checar-cota", canal_id] if go_bin.exists() else ["node", str(ROOT_DIR / "robots" / "checar_cota_canal.js"), canal_id]
@@ -395,7 +435,11 @@ const { google } = require('googleapis');
         out = (res.stdout or "") + "\n" + (res.stderr or "")
         for ln in out.splitlines():
             if ln.startswith("UPLOAD_OK:"):
+                _cooldown_path(canal_id).unlink(missing_ok=True)
                 return ln.split("UPLOAD_OK:", 1)[1].strip(), "ok"
+        if "uploadlimitexceeded" in out.lower() or "exceeded the number of videos they may upload" in out.lower():
+            _registrar_cooldown_upload(canal_id, "uploadLimitExceeded", horas=2.0)
+            return "", "upload_limit"
         if "quota" in out.lower():
             return "", "quota"
         return "", out.strip()[:240]

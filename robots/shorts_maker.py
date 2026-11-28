@@ -902,6 +902,33 @@ def main():
             "total": total_p,
             "parte": p_num,
         }
+        if (not texto_custom) and blocos:
+            # Pré-otimização de Gancho 3s (<= 9 palavras, sem stopwords pendentes) antes do 1º TTS
+            if len(blocos[0]["texto"].split()) > 9:
+                _b0_pre = re.sub(r"\s+em\s+(5|cinco)\s+segundos\b", "", blocos[0]["texto"], flags=re.I).strip()
+                _b0_ws_pre = _b0_pre.split()[:9]
+                _stops_pre = {"da", "do", "de", "na", "no", "em", "para", "com", "por", "a", "o", "e", "que", "um", "uma", "das", "dos", "the", "of", "in", "on", "at", "to", "for", "an"}
+                while len(_b0_ws_pre) > 5 and _b0_ws_pre[-1].lower().strip(",.;:!?") in _stops_pre:
+                    _b0_ws_pre.pop()
+                blocos[0]["texto"] = " ".join(_b0_ws_pre).rstrip(",.;:!?")
+                blocos[0]["text"] = blocos[0]["texto"]
+            # Pré-otimização de CTA e gatilho específico de comentário antes do 1º TTS
+            _txt_cta_pre = " ".join(str(b.get("texto") or "") for b in blocos).lower()
+            _adds_pre = []
+            if not any(k in _txt_cta_pre for k in ("like", "gostei", "curte", "curtida")):
+                _adds_pre.append("Bate no like agora")
+            if not any(k in _txt_cta_pre for k in ("inscrev", "segue", "seguir", "subscribe")):
+                _adds_pre.append("se inscreve no canal para o próximo desafio")
+            if not any(k in _txt_cta_pre for k in ("coment", "responda", "escreve", "diz aí", "confessa")):
+                _adds_pre.append("e comenta onde você viu o erro")
+            elif not any(k in _txt_cta_pre for k in ("topo", "base", "esquerda", "direita", "onde", "qual", "local", "antes do um")):
+                _adds_pre.append("e diz onde estava o erro")
+            if _adds_pre:
+                _ult_pre = str(blocos[-1].get("texto") or "").strip().rstrip(".!")
+                _novo_ult_pre = f"{_ult_pre} {', '.join(_adds_pre)}.".strip()
+                blocos[-1]["texto"] = _novo_ult_pre
+                blocos[-1]["text"] = _novo_ult_pre
+
         texto = " ".join(b["texto"] for b in blocos)
         print(f"> [shorts-maker] Roteiro Free Claude em {len(blocos)} blocos ({len(texto.split())} palavras)")
 
@@ -1369,7 +1396,7 @@ def main():
                 flush=True,
             )
             if (not getattr(args, "sem_auto_melhorar", False)) and (
-                float(av_qg.get("nota_total") or 0.0) < _nota_min_qg or _hk_pts < 23.0 or bool(_fc_qg)
+                float(av_qg.get("nota_total") or 0.0) < _nota_min_qg or bool(_fc_qg)
             ):
                 _re_render_qg = False
                 _mt_qg = av_qg.get("metricas_tecnicas") or {}

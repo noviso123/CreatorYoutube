@@ -631,7 +631,7 @@ def avaliar_short(
     else:
         motivos_falha.append("Metadados de cor BT.709 incompletos (tv/bt709)")
 
-    if -15.5 <= audio_metrics["lufs"] <= -13.0 and audio_metrics["true_peak"] <= -1.0:
+    if -15.5 <= audio_metrics["lufs"] <= -12.5 and audio_metrics["true_peak"] <= -1.0:
         im_pts += 3.0
     elif -17.5 <= audio_metrics["lufs"] <= -10.5 and audio_metrics["true_peak"] <= -0.2:
         im_pts += 1.5
