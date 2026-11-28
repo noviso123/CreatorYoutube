@@ -68,35 +68,48 @@ SLOTS_PRE_AGENDADOS = {
 }
 
 # Rotação estrita de 26 enigmas visuais 100% únicos e distintos (sem repetição de arquétipo em sequência)
+# NOTA: O canal JÁ possui publicado publicamente um Radar Tático (mXt9iurBFL4) e um Teste 7 Stargate (3pZ_zdJc4_A).
+# O roster elimina qualquer radar ou repetição nos primeiros dias e distribui testes inovadores e únicos:
 ENIGMAS_ROSTER_JHONATANSATIRO1 = [
+    # 28/11 (09:00 e 18:00)
     {"tipo": "grade_relogios", "dif": "dificil", "tema": "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (O Erro no Relógio)"},
     {"tipo": "codigo_cripto", "dif": "extremo", "tema": "A Patente Secreta de Criptografia Confiscada em 1943: Decifre o Código em 5s"},
-    {"tipo": "radar_tatico", "dif": "extremo", "tema": "Radar Tático da Força Aérea: Encontre o Caça Invertido em 5 Segundos"},
+    # 29/11 (09:00 e 18:00) - SUBSTITUÍDO RADAR por TESTE DE ILUSÃO ÓPTICA ESPACIAL
+    {"tipo": "ilusao_linhas", "dif": "dificil", "tema": "Teste Óptico da Força Aérea: Qual Feixe de Laser Não É Paralelo em 5s"},
     {"tipo": "cadeados_biometria", "dif": "dificil", "tema": "O Lacre Militar do Bunker: Ache o Cadeado Aberto na Matriz em 5s"},
+    # 30/11 (09:00 e 18:00)
     {"tipo": "cameras_cctv", "dif": "dificil", "tema": "Câmeras de Segurança da Área 51: Qual Monitor Tem a Anomalia em 5 Segundos"},
     {"tipo": "dossie_erro_logico", "dif": "extremo", "tema": "Dossiê Desclassificado da CIA: Ache a Data Impossível no Documento em 5s"},
+    # 01/12 (09:00 e 18:00)
     {"tipo": "portas_bunker", "dif": "normal", "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s"},
     {"tipo": "relogio_reflexo", "dif": "dificil", "tema": "O Mistério do Espelho Forense: Encontre o Ponteiro Incompatível no Reflexo"},
+    # 02/12 (09:00 e 18:00)
     {"tipo": "ilusao_linhas", "dif": "extremo", "tema": "A Ilusão de Ótica que Engana Pilotos: Qual Linha É Curva em 5 Segundos"},
     {"tipo": "matriz_confusao", "dif": "extremo", "tema": "Teste de Foco Extremo: Encontre o Caractere Intruso na Matriz em 5s"},
-    # Ciclo 2 com variações e dificuldades aumentadas
+    # 03/12 (09:00 e 18:00)
     {"tipo": "grade_relogios", "dif": "extremo", "tema": "Desafio dos Relógios Sincronizados da Marinha: Qual Está Fora de Fase em 5s"},
     {"tipo": "codigo_cripto", "dif": "impossivel", "tema": "O Código Indecifrável de Langley: Descubra o Hexadecimal Falso em 5s"},
-    {"tipo": "radar_tatico", "dif": "impossivel", "tema": "Interceptação Satelital: Identifique o Sinal Não Identificado no Radar em 5s"},
+    # 04/12 (09:00 e 18:00)
+    {"tipo": "portas_bunker", "dif": "extremo", "tema": "Quarentena Subterrânea: Qual Válvula de Pressão Está Desregulada em 5s"},
     {"tipo": "cadeados_biometria", "dif": "extremo", "tema": "Teste Biométrico da CIA: Ache o Sensor Invadido na Grade em 5 Segundos"},
+    # 05/12 (09:00 e 18:00)
     {"tipo": "cameras_cctv", "dif": "extremo", "tema": "Monitoramento CCTV de Alta Resolução: Encontre a Sombra Invertida em 5s"},
     {"tipo": "dossie_erro_logico", "dif": "impossivel", "tema": "Planilha Confidencial do Pentágono: O Erro de Cálculo que Revelou o Esquema"},
-    {"tipo": "portas_bunker", "dif": "dificil", "tema": "Quarentena Subterrânea: Qual Válvula de Pressão Está Desregulada em 5s"},
+    # 06/12 (09:00 e 18:00)
     {"tipo": "relogio_reflexo", "dif": "extremo", "tema": "Ilusão Temporal Óptica: Descubra Qual Mostrador Quebra a Simetria em 5s"},
-    {"tipo": "ilusao_linhas", "dif": "impossivel", "tema": "Teste de Percepção Espacial: Qual Feixe Laser Não É Paralelo em 5s"},
     {"tipo": "matriz_confusao", "dif": "impossivel", "tema": "Teste de Atenção Extrema: Encontre o Símbolo Invertido em 5 Segundos"},
-    # Ciclo 3 (reta final até 10/12)
+    # 07/12 (09:00 e 18:00)
     {"tipo": "grade_relogios", "dif": "impossivel", "tema": "O Relógio Atômico Sabotado: Qual Fuso Horário Está Atrasado em 5 Segundos"},
     {"tipo": "codigo_cripto", "dif": "extremo", "tema": "Criptoanálise da Guerra Fria: Ache a Sequência Alfanumérica Intruso em 5s"},
-    {"tipo": "radar_tatico", "dif": "extremo", "tema": "Varredura de Sonar Naval: Qual Alvo Submarino Está em Direção Oposta em 5s"},
+    # 08/12 (09:00 e 18:00)
     {"tipo": "cadeados_biometria", "dif": "impossivel", "tema": "Cofre Militar Nível 5: Descubra o Fecho com Pino Desalinhado em 5s"},
     {"tipo": "cameras_cctv", "dif": "impossivel", "tema": "Vigilância Urbana em Tempo Real: Encontre o Frame Congelado na Grade em 5s"},
+    # 09/12 (09:00 e 18:00)
     {"tipo": "dossie_erro_logico", "dif": "impossivel", "tema": "Arquivo Final do Projeto MKUltra: O Carimbo que Entrega a Falsificação"},
+    {"tipo": "portas_bunker", "dif": "dificil", "tema": "Bunker de Testes Químicos: Qual Câmara de Descontaminação Está Ativa em 5s"},
+    # 10/12 (09:00 e 18:00)
+    {"tipo": "relogio_reflexo", "dif": "impossivel", "tema": "Enigma de Simetria Forense: Ache o Reflexo Desalinhado no Vidro Blindado em 5s"},
+    {"tipo": "matriz_confusao", "dif": "impossivel", "tema": "Desafio do Cérebro Rápido: Encontre o Caractere Falso na Tabela Confidencial em 5s"},
 ]
 
 # 28 temas virais únicos e 100% seguros para jhonatansatiro1 (27/11 a 10/12 — 2/dia)
