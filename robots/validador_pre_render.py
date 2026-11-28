@@ -28,8 +28,6 @@ import numpy as np
 # Mapeamento semântico: palavras-chave no roteiro/tema -> tipo de enigma visual obrigatório
 _MAPA_SEMANTICO_ENIGMA = {
     "radar": "radar_tatico",
-    "militar": "radar_tatico",
-    "alvo": "radar_tatico",
     "relógio": "grade_relogios",
     "relogio": "grade_relogios",
     "hora": "grade_relogios",
@@ -49,19 +47,33 @@ _MAPA_SEMANTICO_ENIGMA = {
     "arquivo": "dossie_erro_logico",
     "documento": "dossie_erro_logico",
     "cia": "dossie_erro_logico",
+    "laser": "ilusao_linhas",
+    "feixe": "ilusao_linhas",
+    "paralelo": "ilusao_linhas",
+    "linhas": "ilusao_linhas",
+    "linha": "ilusao_linhas",
+    "curva": "ilusao_linhas",
+    "espelho": "relogio_reflexo",
+    "reflexo": "relogio_reflexo",
+    "matriz": "matriz_confusao",
 }
 
 
 def detectar_tipo_enigma_esperado(termo: str, texto_roteiro: str) -> str | None:
     """Identifica deterministicamente o tipo de teste visual esperado pelo roteiro."""
+    # Se já foi definido explicitamente nas variáveis de ambiente, respeita com prioridade máxima
+    env_tipo = (os.environ.get("VIDEO_MAKER_ENIGMA_TIPO") or "").strip()
+    if env_tipo:
+        return env_tipo
+
     base = f"{termo} {texto_roteiro}".lower()
-    # Prioridade 1: radar explícito
-    if "radar" in base:
-        return "radar_tatico"
     for chave, tipo_enigma in _MAPA_SEMANTICO_ENIGMA.items():
         if chave in base:
+            # Trava para o canal jhonatansatiro1: nunca inferir radar_tatico se não foi explicitamente solicitado
+            if tipo_enigma == "radar_tatico" and os.environ.get("VIDEO_MAKER_CHANNEL") == "jhonatansatiro1":
+                continue
             return tipo_enigma
-    if any(k in base for k in ("enigma", "teste visual", "ache o erro", "99%", "1%", "anomalia", "falha oculta")):
+    if any(k in base for k in ("enigma", "teste visual", "ache o erro", "99%", "1%", "anomalia", "falha oculta", "óptico", "óptica")):
         return "auto"
     return None
 
@@ -143,10 +155,11 @@ def validar_material_pre_render(
                 )
                 # Fallback garantido caso tipo_forcado ou tema não gere na primeira tentativa
                 if not info_en:
+                    fb_tipo = "ilusao_linhas" if os.environ.get("VIDEO_MAKER_CHANNEL") == "jhonatansatiro1" else "radar_tatico"
                     info_en = preparar_enigma_para_tema(
-                        termo="radar tatico militar",
+                        termo="ilusao de optica militar" if fb_tipo == "ilusao_linhas" else "radar tatico militar",
                         pasta_saida=pasta_trabalho,
-                        tipo_forcado="radar_tatico",
+                        tipo_forcado=fb_tipo,
                         dificuldade_forcada="extremo",
                         canal_id=os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatansatiro1",
                         registrar_aprendizado=False,
