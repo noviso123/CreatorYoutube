@@ -817,7 +817,8 @@ def preparar_enigma_para_tema(
     if tipo_ativo == "radar_tatico":
         n_alvos = {"normal": 22, "dificil": 30, "extremo": 38, "impossivel": 46}.get(dif_ativa, 32)
         idx_alvo = random.SystemRandom().choice([i for i in range(n_alvos) if f"ALVO_{i+1}" not in pos_bloqueadas] or list(range(n_alvos)))
-        ang_alvo = 225
+        # Rotaciona ângulo do alvo de forma procedural para nunca repetir a mesma direção/sentido
+        ang_alvo = random.SystemRandom().choice([45, 90, 135, 180, 225, 270, 315])
         pos_fixa_r = (idx_alvo, ang_alvo, f"ALVO_{idx_alvo+1}")
         im_t, _, _, _ = _render_radar_tatico(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_r)
         im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_radar_tatico(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_r)
