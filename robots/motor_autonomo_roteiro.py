@@ -87,9 +87,9 @@ _INSCRICOES_PERPETUAS: list[str] = [
 
 def gerar_roteiro_short_autonomo(
     tema: str,
-    canal_id: str = "jhonatan-satiro",
+    canal_id: str = "jhonatansatiro1",
     lang: str = "pt-BR",
-    enigma_tipo: str = "radar_tatico",
+    enigma_tipo: str = "grade_relogios",
     enigma_pos: str = "SE",
     dificuldade: str = "extremo",
 ) -> dict[str, Any]:
