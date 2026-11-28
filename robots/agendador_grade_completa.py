@@ -530,10 +530,16 @@ def executar_rodada_completa(
                 if idx_a > 0 and not checar_cota(canal):
                     print(f"> ⚠️ Cota atingida durante o lote de {canal}.", flush=True)
                     break
-                ok, _ = _gerar_short_slot(canal, s)
+                ok, mp4_gerado = _gerar_short_slot(canal, s)
                 if not ok:
                     total_falhas += 1
+                    # Deleta pasta do slot se falhou
+                    pasta_slot = VIDEOS_DIR / canal / "grade_2711_1012" / s["slot"]
+                    if pasta_slot.exists():
+                        import shutil
+                        shutil.rmtree(pasta_slot, ignore_errors=True)
                     continue
+
                 s["status"] = "gerado"
                 _salvar_grade(gp, grade)
                 vid, st = _publicar_slot_agendado(canal, s)
@@ -545,9 +551,17 @@ def executar_rodada_completa(
                     print(f"> ✅ Gerado e agendado: {s['publish_at']} -> https://youtube.com/shorts/{vid}", flush=True)
                 else:
                     total_falhas += 1
-                    print(f"> ⚠️ Gerado localmente, mas upload parou ({st}).", flush=True)
-                    if st == "quota":
-                        break
+                    print(f"> ❌ Publicação falhou ({st}) para {s['publish_at']}. Interrompendo esteira imediatamente para manter fluxo unitário.", flush=True)
+                    # Exclui pasta do vídeo gerado localmente que não pôde ser publicado
+                    pasta_slot = VIDEOS_DIR / canal / "grade_2711_1012" / s["slot"]
+                    if pasta_slot.exists():
+                        import shutil
+                        shutil.rmtree(pasta_slot, ignore_errors=True)
+                    s["status"] = "pendente"
+                    s["video_path"] = ""
+                    s["title"] = ""
+                    _salvar_grade(gp, grade)
+                    break
                 time.sleep(2)
 
         print(f"\n=== ESTEIRA FINALIZADA | Sucessos: {total_sucesso} | Falhas: {total_falhas} ===", flush=True)
