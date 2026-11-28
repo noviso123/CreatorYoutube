@@ -57,6 +57,10 @@ CASCATA_MODELOS: dict[str, list[str]] = {
         "deepseek-ai/deepseek-r1-distill-llama-70b",
         "mistralai/mistral-large-2-instruct",
         "google/gemma-2-27b-it",
+        "nvidia/llama-3.1-nemotron-70b-instruct",
+        "meta/llama-3.1-405b-instruct",
+        "qwen/qwen2.5-coder-32b-instruct",
+        "microsoft/phi-4",
     ],
     "roteiro_longo": [
         "nvidia/nemotron-3-ultra-550b-a55b",
