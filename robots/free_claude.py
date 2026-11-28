@@ -50,7 +50,9 @@ CASCATA_MODELOS: dict[str, list[str]] = {
     ],
     "roteiro_short": [
         "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3.5-bolt-e4b",
     ],
     "roteiro_longo": [
@@ -303,9 +305,11 @@ def chamar_claude(
                     continue
             except Exception as e:
                 ultimo_erro = e
+                print(f"> [IA] Falha/timeout em {mod_nim} ({e}); acionando próximo modelo da cascata...", flush=True)
+                continue
 
-        # 2. Tentar via servidor local Free Claude Code (se ativo)
-        if servidor_online(0.3) or garantir_servidor(2.0):
+        # 2. Tentar via servidor local Free Claude Code (apenas se já estiver online ou sem chave NIM)
+        if servidor_online(0.2) or (not chave_nim and garantir_servidor(2.0)):
             mod_fcc = f"nvidia_nim/{modelo_cand}" if not modelo_cand.startswith("nvidia_nim/") else modelo_cand
             payload_fcc = {
                 "model": mod_fcc,
