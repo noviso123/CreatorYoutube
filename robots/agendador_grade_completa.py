@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -301,7 +302,7 @@ def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
         "--forcar",
         "--no-publish",
         "--privacy", "unlisted",
-        "--min-duration", "28",
+        "--min-duration", "18",
         "--max-duration", "34",
         "--nota-minima", "95",
         "--output-dir", str(out_dir),
@@ -345,6 +346,13 @@ def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
         if proc.returncode == 0 and mp4.exists() and mp4.stat().st_size > 200_000:
             slot["video_path"] = str(mp4)
             slot["title"] = titulo_det
+            qg_p = out_dir / "avaliacao_qualidade.json"
+            if qg_p.exists():
+                try:
+                    qg_d = json.loads(qg_p.read_text(encoding="utf-8"))
+                    slot["nota_qg"] = qg_d.get("nota_total")
+                except Exception:
+                    pass
             return True, str(mp4)
         return False, ""
     except subprocess.TimeoutExpired:
@@ -375,13 +383,25 @@ def _publicar_slot_agendado(canal_id: str, slot: dict) -> tuple[str, str]:
     desc = str(meta_lida.get("description") or f"{slot['tema']}\n\n⏱️ Comente SIM ou NÃO!\n🔔 Inscreva-se em @jhonatansatiro1\n\n#shorts #misterios #curiosidades")
     tags = list(meta_lida.get("tags") or ["shorts", "misterios", "curiosidades", "teste visual", "jhonatan satiro"])
 
+    pub_at_str = str(slot.get("publish_at") or "").strip()
+    try:
+        dt_pub = datetime.fromisoformat(pub_at_str)
+        dt_agora = datetime.now(dt_pub.tzinfo) if dt_pub.tzinfo else datetime.now()
+        if dt_pub <= dt_agora + timedelta(minutes=5):
+            dt_pub = dt_agora + timedelta(minutes=15)
+            pub_at_str = dt_pub.isoformat(timespec="seconds")
+            slot["publish_at"] = pub_at_str
+            print(f"> [orquestrador] ⏰ Horário do slot ajustado para {pub_at_str} (evita rejeição de publishAt no passado).", flush=True)
+    except Exception:
+        pass
+
     payload = {
         "videoPath": str(mp4),
         "title": title,
         "description": desc,
         "tags": tags[:15],
         "categoryId": "24",
-        "publishAt": slot["publish_at"],
+        "publishAt": pub_at_str,
         "tokensPath": str(ROOT_DIR / "credentials" / f"youtube-tokens-{canal_id}.json"),
         "credPath": str(ROOT_DIR / "credentials" / "google-youtube.json"),
     }
@@ -446,6 +466,12 @@ const { google } = require('googleapis');
         return "", out.strip()[:240]
     finally:
         tmp_p.unlink(missing_ok=True)
+
+
+def _limpar_pasta_slot(canal_id: str, slot_name: str) -> None:
+    pasta_slot = VIDEOS_DIR / canal_id / "grade_2711_1012" / slot_name
+    if pasta_slot.exists():
+        shutil.rmtree(pasta_slot, ignore_errors=True)
 
 
 def _pid_vivo(pid: int) -> bool:
@@ -578,11 +604,7 @@ def executar_rodada_completa(
                 ok, mp4_gerado = _gerar_short_slot(canal, s)
                 if not ok:
                     total_falhas += 1
-                    # Deleta pasta do slot se falhou
-                    pasta_slot = VIDEOS_DIR / canal / "grade_2711_1012" / s["slot"]
-                    if pasta_slot.exists():
-                        import shutil
-                        shutil.rmtree(pasta_slot, ignore_errors=True)
+                    _limpar_pasta_slot(canal, s["slot"])
                     continue
 
                 s["status"] = "gerado"
@@ -597,11 +619,7 @@ def executar_rodada_completa(
                 else:
                     total_falhas += 1
                     print(f"> ❌ Publicação falhou ({st}) para {s['publish_at']}. Interrompendo esteira imediatamente para manter fluxo unitário.", flush=True)
-                    # Exclui pasta do vídeo gerado localmente que não pôde ser publicado
-                    pasta_slot = VIDEOS_DIR / canal / "grade_2711_1012" / s["slot"]
-                    if pasta_slot.exists():
-                        import shutil
-                        shutil.rmtree(pasta_slot, ignore_errors=True)
+                    _limpar_pasta_slot(canal, s["slot"])
                     s["status"] = "pendente"
                     s["video_path"] = ""
                     s["title"] = ""
