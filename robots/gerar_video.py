@@ -72,80 +72,94 @@ def main():
 
     import roteiro as ROT  # type: ignore
     import free_engine as FE  # type: ignore
-
-    print(f"PROGRESSO: 5 | Gerando roteiro longo via Free Claude: '{args.term}'", flush=True)
-    print(f"> [gerar-video] 1/3 Gerando roteiro via Free Claude: '{args.term}' ({args.lang})...", flush=True)
-    _tags_extras = [t.strip() for t in str(getattr(args, "tags", "") or "").split(",") if t.strip()]
-    content = ROT.gerar_roteiro_longo(
-        termo=args.term,
-        prefixo=args.prefix,
-        lang=args.lang,
-        text_file=args.text_file,
-        descricao_extra=args.descricao,
-        cenas_alvo=args.cenas,
-        destino_json=CONTENT_DIR / "content.json",
-        max_minutos=float(getattr(args, "max_minutos", 0.0) or 0.0),
-        tags_extras=_tags_extras,
-    )
-    print(f"> [gerar-video] Roteiro pronto: {len(content.get('sentences', []))} cenas.", flush=True)
-
-    print("PROGRESSO: 15 | Coletando 16 imagens (DuckDuckGo Images)", flush=True)
-    print("> [gerar-video] 2/3 Coletando imagens (DuckDuckGo Images) e preparando cards...", flush=True)
-    FE.collect_scene_images(content)
-    print("PROGRESSO: 26 | Preparando cards e thumbnail", flush=True)
-    content = json.loads((CONTENT_DIR / "content.json").read_text(encoding="utf-8"))
-    for idx, sent in enumerate(content.get("sentences", [])):
-        FE.convert_image_pillow(idx)
-        FE.create_sentence_image_pillow(idx, sent.get("text", ""))
-    title = content.get("title") or f"{args.prefix} {args.term}".strip()
-    FE.create_youtube_thumbnail_pillow(title)
-
-    print("PROGRESSO: 35 | Renderizando vídeo longo 16:9", flush=True)
-    print("> [gerar-video] 3/3 Renderizando vídeo longo 16:9...", flush=True)
-    saida = FE.render_video_headless(content)
-
-    # Grava metadados SEO completos na pasta do vídeo para publicação direta no YouTube
     try:
-        pasta_out = Path(saida).parent
-        meta_seo = {
-            "title": content.get("title") or title,
-            "description": content.get("description") or args.term,
-            "tags": content.get("tags") or [],
-            "idioma": args.lang,
-            "channel": os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatan-satiro"),
-            "canal_id": os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatan-satiro"),
-            "searchTerm": args.term,
-            "tipo": "longo",
-            **({"publishAt": args.publish_at.strip()} if getattr(args, "publish_at", "").strip() else {}),
-        }
-        (pasta_out / "youtube-metadata.json").write_text(
-            json.dumps(meta_seo, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        (CONTENT_DIR / "youtube-metadata.json").write_text(
-            json.dumps(meta_seo, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        from robots.hw_accel import TravaEnergiaWindows
     except Exception:
-        pass
+        TravaEnergiaWindows = None
 
-    print(f"> [gerar-video] ✅ Concluído: {saida}", flush=True)
+    _trava_ctx = TravaEnergiaWindows() if TravaEnergiaWindows is not None else None
+    if _trava_ctx is not None:
+        _trava_ctx.__enter__()
+    try:
+        print(f"PROGRESSO: 5 | Gerando roteiro longo via Free Claude: '{args.term}'", flush=True)
+        print(f"> [gerar-video] 1/3 Gerando roteiro via Free Claude: '{args.term}' ({args.lang})...", flush=True)
+        _tags_extras = [t.strip() for t in str(getattr(args, "tags", "") or "").split(",") if t.strip()]
+        content = ROT.gerar_roteiro_longo(
+            termo=args.term,
+            prefixo=args.prefix,
+            lang=args.lang,
+            text_file=args.text_file,
+            descricao_extra=args.descricao,
+            cenas_alvo=args.cenas,
+            destino_json=CONTENT_DIR / "content.json",
+            max_minutos=float(getattr(args, "max_minutos", 0.0) or 0.0),
+            tags_extras=_tags_extras,
+        )
+        print(f"> [gerar-video] Roteiro pronto: {len(content.get('sentences', []))} cenas.", flush=True)
 
-    if getattr(args, "publish", False) or getattr(args, "publish_at", "").strip():
-        pasta_out = Path(saida).parent
-        cid_pub = os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatan-satiro")
-        cmd_pub = [
-            "node",
-            str(ROOT_DIR / "publicar_ultimo_video.js"),
-            "--dir", str(pasta_out),
-            "--channel", cid_pub,
-        ]
-        if getattr(args, "publish_at", "").strip():
-            cmd_pub.extend(["--publish-at", args.publish_at.strip()])
-        else:
-            cmd_pub.extend(["--privacy", "public"])
-        print(f"> [gerar-video] 📤 Enviando vídeo para o YouTube ({cid_pub})...", flush=True)
-        res_pub = subprocess.run(cmd_pub, cwd=str(ROOT_DIR))
-        if res_pub.returncode != 0:
-            raise SystemExit(res_pub.returncode)
+        print("PROGRESSO: 15 | Coletando 16 imagens (DuckDuckGo Images)", flush=True)
+        print("> [gerar-video] 2/3 Coletando imagens (DuckDuckGo Images) e preparando cards...", flush=True)
+        FE.collect_scene_images(content)
+        print("PROGRESSO: 26 | Preparando cards e thumbnail", flush=True)
+        content = json.loads((CONTENT_DIR / "content.json").read_text(encoding="utf-8"))
+        for idx, sent in enumerate(content.get("sentences", [])):
+            FE.convert_image_pillow(idx)
+            FE.create_sentence_image_pillow(idx, sent.get("text", ""))
+        title = content.get("title") or f"{args.prefix} {args.term}".strip()
+        FE.create_youtube_thumbnail_pillow(title)
+
+        print("PROGRESSO: 35 | Renderizando vídeo longo 16:9", flush=True)
+        print("> [gerar-video] 3/3 Renderizando vídeo longo 16:9...", flush=True)
+        saida = FE.render_video_headless(content)
+
+        # Grava metadados SEO completos na pasta do vídeo para publicação direta no YouTube
+        try:
+            pasta_out = Path(saida).parent
+            meta_seo = {
+                "title": content.get("title") or title,
+                "description": content.get("description") or args.term,
+                "tags": content.get("tags") or [],
+                "idioma": args.lang,
+                "channel": os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatansatiro1"),
+                "canal_id": os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatansatiro1"),
+                "searchTerm": args.term,
+                "tipo": "longo",
+                **({"publishAt": args.publish_at.strip()} if getattr(args, "publish_at", "").strip() else {}),
+            }
+            (pasta_out / "youtube-metadata.json").write_text(
+                json.dumps(meta_seo, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            (CONTENT_DIR / "youtube-metadata.json").write_text(
+                json.dumps(meta_seo, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except Exception:
+            pass
+
+        print(f"> [gerar-video] ✅ Concluído: {saida}", flush=True)
+
+        if getattr(args, "publish", False) or getattr(args, "publish_at", "").strip():
+            pasta_out = Path(saida).parent
+            cid_pub = os.environ.get("VIDEO_MAKER_CHANNEL", "jhonatansatiro1")
+            cmd_pub = [
+                "node",
+                str(ROOT_DIR / "publicar_ultimo_video.js"),
+                "--dir", str(pasta_out),
+                "--channel", cid_pub,
+            ]
+            if getattr(args, "publish_at", "").strip():
+                cmd_pub.extend(["--publish-at", args.publish_at.strip()])
+            else:
+                cmd_pub.extend(["--privacy", "public"])
+            print(f"> [gerar-video] 📤 Enviando vídeo para o YouTube ({cid_pub})...", flush=True)
+            res_pub = subprocess.run(cmd_pub, cwd=str(ROOT_DIR))
+            if res_pub.returncode != 0:
+                raise SystemExit(res_pub.returncode)
+    finally:
+        if _trava_ctx is not None:
+            try:
+                _trava_ctx.__exit__(None, None, None)
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":
