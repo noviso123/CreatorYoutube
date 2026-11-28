@@ -842,7 +842,7 @@ def preparar_enigma_para_tema(
     p_teste = p_saida / "enigma_teste_tema.png"
     p_rev = p_saida / "enigma_revelacao_tema.png"
 
-    cid = (canal_id or os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro").strip()
+    cid = (canal_id or os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatansatiro1").strip()
     historico_en = _carregar_historico_enigmas(cid)
     tipos_recentes: list[str] = [str(h.get("enigma_tipo")) for h in historico_en[-10:] if h.get("enigma_tipo")]
     pos_bloqueadas: list[str] = [str(h.get("enigma_pos")) for h in historico_en[-20:] if h.get("enigma_pos")]

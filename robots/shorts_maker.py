@@ -461,7 +461,7 @@ def main():
     ap.add_argument("--enigma-dif", default="", help="Força a dificuldade do teste visual (normal, dificil, extremo, impossivel)")
     ap.add_argument("--text-file", default="", help="Arquivo .txt com roteiro personalizado para seguir fielmente")
     ap.add_argument("--descricao", default="", help="Descrição personalizada do tema para orientar/narrar o Short")
-    ap.add_argument("--nota-minima", type=float, default=90.0, help="Nota mínima do Quality Gate V6 (0-100)")
+    ap.add_argument("--nota-minima", type=float, default=95.0, help="Nota mínima do Quality Gate V6 (0-100)")
     ap.add_argument("--sem-auto-melhorar", action="store_true", help="Desativa auto-cura do Quality Gate V6")
     args = ap.parse_args()
     if getattr(args, "publish_at", ""):

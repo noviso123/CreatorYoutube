@@ -908,13 +908,13 @@ class CreatorApp(tk.Tk):
         self.cmb_enigma_dif.bind("<<ComboboxSelected>>", _limpar_selecao_combobox)
 
         self._lbl(v7_row, "QG Mín:", muted=True, size=8).pack(side="left")
-        self.var_nota_min = tk.StringVar(value=str(self.cfg.get("nota_minima_qg", "90")))
+        self.var_nota_min = tk.StringVar(value=str(self.cfg.get("nota_minima_qg", "95")))
         self.cmb_nota_min = ttk.Combobox(
             v7_row,
             textvariable=self.var_nota_min,
             state="readonly",
             width=5,
-            values=("86", "90", "94", "96"),
+            values=("86", "90", "94", "95", "96"),
         )
         self.cmb_nota_min.pack(side="left", padx=(3, 6))
 
@@ -1372,7 +1372,7 @@ class CreatorApp(tk.Tk):
                 prev_dir = CONTENT_DIR / "preview_enigma"
                 tipo = self.var_enigma_tipo.get() if hasattr(self, "var_enigma_tipo") else "auto"
                 dif = self.var_enigma_dif.get() if hasattr(self, "var_enigma_dif") else "extremo"
-                cid = str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
+                cid = str(self._canal_selecionado_obj().get("id") or "jhonatansatiro1")
                 info = _GEV_PREV.preparar_enigma_para_tema(
                     "Teste de Percepção Visual Preview",
                     prev_dir,
@@ -1642,7 +1642,7 @@ class CreatorApp(tk.Tk):
         self._carregar_integracao_cache()
         reg = CN.carregar_registro()
         self.canais_lista = list((reg.get("canais") or {}).values())
-        ativo_id = str(reg.get("canal_ativo") or "jhonatan-satiro")
+        ativo_id = str(reg.get("canal_ativo") or "jhonatansatiro1")
 
         nomes = [f"{c.get('nome', c['id'])} ({c.get('idioma', 'pt-BR')})" for c in self.canais_lista]
         self.cmb_canal["values"] = nomes
@@ -1773,13 +1773,13 @@ class CreatorApp(tk.Tk):
         idx = self.cmb_canal.current()
         if 0 <= idx < len(self.canais_lista):
             return self.canais_lista[idx]
-        return self.canais_lista[0] if self.canais_lista else {"id": "jhonatan-satiro", "idioma": "pt-BR"}
+        return self.canais_lista[0] if self.canais_lista else {"id": "jhonatansatiro1", "idioma": "pt-BR"}
 
     def _canal_tabela_id(self) -> str:
         sel = self.tree_canais.selection()
         if sel:
             return sel[0]
-        return str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
+        return str(self._canal_selecionado_obj().get("id") or "jhonatansatiro1")
 
     def _build_tab_novela(self) -> None:
         """Aba exclusiva e isolada para o canal Drama Shorts Play (Novelas 2D em Shorts)."""
@@ -2554,7 +2554,7 @@ class CreatorApp(tk.Tk):
         self._aplicar_canal_ativo(ch, logar=True)
 
     def _aplicar_canal_ativo(self, ch: dict, logar: bool = True) -> None:
-        cid = ch.get("id", "jhonatan-satiro")
+        cid = ch.get("id", "jhonatansatiro1")
         CN.definir_canal_ativo(cid)
         CN.aplicar_env_canal(cid)
         usar_av = bool(ch.get("usar_avatar", True))
@@ -2783,7 +2783,7 @@ class CreatorApp(tk.Tk):
         threading.Thread(target=_worker, daemon=True).start()
 
     def _montar_env_canal(self, canal_id: str | None = None) -> dict:
-        cid = canal_id or str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
+        cid = canal_id or str(self._canal_selecionado_obj().get("id") or "jhonatansatiro1")
         env = dict(os.environ)
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUTF8"] = "1"
@@ -3103,7 +3103,7 @@ class CreatorApp(tk.Tk):
             pass
 
     def _pasta_saida_longo_canal(self, cid: str, tema: str, idioma: str) -> Path:
-        base = CN.pasta_videos_canal(cid) if hasattr(CN, "pasta_videos_canal") else (VIDEOS_DIR if cid == "jhonatan-satiro" else (VIDEOS_DIR / cid))
+        base = CN.pasta_videos_canal(cid) if hasattr(CN, "pasta_videos_canal") else (VIDEOS_DIR if cid == "jhonatansatiro1" else (VIDEOS_DIR / cid))
         slug = CN.slug_canal(tema) if hasattr(CN, "slug_canal") else re.sub(r"[^a-z0-9]+", "-", tema.lower()).strip("-")
         if idioma != "pt-BR":
             slug = f"{slug}_{idioma.lower()}"
@@ -3145,20 +3145,24 @@ class CreatorApp(tk.Tk):
         flag_av = "--usar-avatar" if self.var_avatar.get() else "--sem-avatar"
         rot_arq = self.var_roteiro_arq.get().strip()
         desc = self.ent_desc.get().strip()
-        cid = env.get("VIDEO_MAKER_CHANNEL", "jhonatan-satiro")
+        cid = env.get("VIDEO_MAKER_CHANNEL", "jhonatansatiro1")
         lang = env.get("VIDEO_MAKER_LANG", "pt-BR")
 
         if fmt in ("short", "trilogia"):
             cmd = [
                 PYTHON,
-                str(ROBOTS_DIR / "shorts_maker.py"),
+                "-u", "-m", "robots.shorts_maker",
                 "--term", tema,
                 "--lang", lang,
                 "--channel", cid,
                 "--forcar",
                 flag_av,
-                "--nota-minima", str(self.var_nota_min.get() or "90"),
+                "--nota-minima", str(self.var_nota_min.get() or "95"),
             ]
+            if env.get("VIDEO_MAKER_ENIGMA_TIPO") and env["VIDEO_MAKER_ENIGMA_TIPO"] != "auto":
+                cmd += ["--enigma-tipo", env["VIDEO_MAKER_ENIGMA_TIPO"]]
+            if env.get("VIDEO_MAKER_ENIGMA_DIFICULDADE") and env["VIDEO_MAKER_ENIGMA_DIFICULDADE"] != "auto":
+                cmd += ["--enigma-dif", env["VIDEO_MAKER_ENIGMA_DIFICULDADE"]]
             if not self.var_auto_cura.get():
                 cmd.append("--sem-auto-melhorar")
             if fmt == "trilogia":
@@ -3392,7 +3396,7 @@ class CreatorApp(tk.Tk):
     def _publicar_ultimo(self) -> None:
         env = self._montar_env_canal()
         env["VIDEO_MAKER_TEMA_LIVRE"] = "1" if getattr(self, "_tema_livre_ativo", False) else "0"
-        cid_ativo = (env.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro").strip()
+        cid_ativo = (env.get("VIDEO_MAKER_CHANNEL") or "jhonatansatiro1").strip()
         try:
             priv_yt = self._aplicar_priv_e_agenda_env(env)
         except ValueError:
@@ -3659,8 +3663,8 @@ class CreatorApp(tk.Tk):
         except Exception:
             pass
 
-        # 3. Fallback: canal principal (pastas em videos/<slug>/ pertencem a jhonatan-satiro)
-        return "jhonatan-satiro" if "jhonatan-satiro" in canais_ids else str(self._canal_selecionado_obj().get("id") or "jhonatan-satiro")
+        # 3. Fallback: canal principal (pastas em videos/<slug>/ pertencem a jhonatansatiro1)
+        return "jhonatansatiro1" if "jhonatansatiro1" in canais_ids else str(self._canal_selecionado_obj().get("id") or "jhonatansatiro1")
 
     def _calcular_tamanho_dir(self, pasta: Path) -> float:
         total = 0
@@ -4028,7 +4032,7 @@ class CreatorApp(tk.Tk):
         q = self.ent_hist_busca.get().strip().lower() if hasattr(self, "ent_hist_busca") else ""
 
         for idx, it in enumerate(self.historico_itens):
-            cid = str(it.get("canal_id") or "jhonatan-satiro")
+            cid = str(it.get("canal_id") or "jhonatansatiro1")
             if filtro_c != "Todos" and cid != filtro_c:
                 continue
             tema = str(it.get("titulo") or it.get("tema") or "")
@@ -4286,7 +4290,7 @@ class CreatorApp(tk.Tk):
             self._log_massa("⚠️ Selecione pelo menos um canal para iniciar.")
             return
 
-        dt_ini = self.ent_massa_ini.get().strip() or "2026-11-30"
+        dt_ini = self.ent_massa_ini.get().strip() or _dt.datetime.now().strftime("%Y-%m-%d")
         dt_fim = self.ent_massa_fim.get().strip() or "2026-12-10"
         try:
             lim = int(self.ent_massa_lim.get().strip() or "0")
@@ -4294,7 +4298,7 @@ class CreatorApp(tk.Tk):
             lim = 0
 
         cmd = [
-            sys.executable, "-u", str(ROOT_DIR / "robots" / "agendador_grade_completa.py"),
+            sys.executable, "-u", "-m", "robots.agendador_grade_completa",
             "--inicio", dt_ini,
             "--fim", dt_fim,
             "--limite-por-canal", str(max(0, lim)),
