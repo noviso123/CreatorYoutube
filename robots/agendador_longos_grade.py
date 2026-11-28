@@ -31,6 +31,29 @@ if sys.platform == "win32":
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT_DIR / "content"
 VIDEOS_DIR = ROOT_DIR / "videos"
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+try:
+    from robots.hw_accel import TravaEnergiaWindows
+except Exception:
+    TravaEnergiaWindows = None
+
+try:
+    from robots.agendador_grade_completa import (
+        _cooldown_path,
+        _registrar_cooldown_upload,
+        _verificar_cooldown_upload,
+    )
+except Exception:
+    def _cooldown_path(canal_id: str) -> Path:
+        return CONTENT_DIR / f".upload_cooldown_{canal_id}.json"
+
+    def _verificar_cooldown_upload(canal_id: str) -> tuple[bool, str]:
+        return False, ""
+
+    def _registrar_cooldown_upload(canal_id: str, motivo: str, horas: float = 2.0) -> None:
+        pass
 
 GRADE_PADRAO_LONGO = [
     {
@@ -163,7 +186,7 @@ def _gerar_longo_slot(canal_id: str, slot: dict, max_minutos: int = 10, cenas: i
     out_dir = VIDEOS_DIR / canal_id / "grade_longos_1012" / slot["slot"] / "video_longo"
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
-        sys.executable, "-u", str(ROOT_DIR / "robots" / "gerar_video.py"),
+        sys.executable, "-u", "-m", "robots.gerar_video",
         "--channel", canal_id,
         "--lang", "pt-BR",
         "--term", slot["tema"],
@@ -258,7 +281,7 @@ def _publicar_longo_agendado(canal_id: str, slot: dict) -> tuple[str, str]:
 const fs = require('fs');
 const { google } = require('googleapis');
 (async () => {
-  const p = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  const p = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
   const cred = JSON.parse(fs.readFileSync(p.credPath, 'utf8'));
   const tok = JSON.parse(fs.readFileSync(p.tokensPath, 'utf8'));
   const cfg = cred.installed || cred.web;
@@ -311,7 +334,11 @@ const { google } = require('googleapis');
         out = (res.stdout or "") + "\n" + (res.stderr or "")
         for ln in out.splitlines():
             if ln.startswith("UPLOAD_OK:"):
+                _cooldown_path(canal_id).unlink(missing_ok=True)
                 return ln.split("UPLOAD_OK:", 1)[1].strip(), "ok"
+        if "uploadlimitexceeded" in out.lower() or "exceeded the number of videos they may upload" in out.lower():
+            _registrar_cooldown_upload(canal_id, "uploadLimitExceeded", horas=2.0)
+            return "", "upload_limit"
         if "quota" in out.lower():
             return "", "quota"
         return "", out.strip()[:240]
@@ -343,47 +370,67 @@ def main():
             print(f"  [DRY-RUN] {s['publish_at']} | {s['status'].upper():8s} | {s['tema']}", flush=True)
         return
 
-    if args.somente_gerar:
+    trava_ctx = TravaEnergiaWindows() if TravaEnergiaWindows is not None else None
+    if trava_ctx is not None:
+        trava_ctx.__enter__()
+    try:
+        if args.somente_gerar:
+            alvos = pend[:args.limite] if args.limite > 0 else pend
+            for s in alvos:
+                if _gerar_longo_slot(args.canal, s, max_minutos=args.max_minutos, cenas=args.cenas):
+                    s["status"] = "gerado"
+                    _salvar_grade(gp, grade)
+                    print(f"> ✅ Vídeo Longo gerado e salvo para {s['publish_at']}: {s['video_path']}", flush=True)
+                else:
+                    print(f"> ❌ Falha ao gerar Vídeo Longo {s['publish_at']}", flush=True)
+            return
+
+        if args.publicar_fila:
+            bloqueado, retry_at = _verificar_cooldown_upload(args.canal)
+            if bloqueado:
+                print(f"> [grade-longos] ⏳ Upload em cooldown para {args.canal} (uploadLimitExceeded). Retomar após {retry_at}.", flush=True)
+                return
+            alvos = ger[:args.limite] if args.limite > 0 else ger
+            for s in alvos:
+                vid, st = _publicar_longo_agendado(args.canal, s)
+                if vid:
+                    s["status"] = "agendado"
+                    s["video_id"] = vid
+                    _salvar_grade(gp, grade)
+                    print(f"> ✅ Vídeo Longo agendado: {s['publish_at']} -> https://youtu.be/{vid}", flush=True)
+                else:
+                    print(f"> ⚠️ Upload longo interrompido em {s['publish_at']} (motivo={st}).", flush=True)
+                    if st in ("quota", "upload_limit"):
+                        break
+            return
+
+        # Padrão: verifica cooldown, gera e publica 1 por vez
+        bloqueado, retry_at = _verificar_cooldown_upload(args.canal)
+        if bloqueado:
+            print(f"> [grade-longos] ⏳ Upload em cooldown para {args.canal} (uploadLimitExceeded). Retomar após {retry_at}.", flush=True)
+            return
+
         alvos = pend[:args.limite] if args.limite > 0 else pend
         for s in alvos:
             if _gerar_longo_slot(args.canal, s, max_minutos=args.max_minutos, cenas=args.cenas):
                 s["status"] = "gerado"
                 _salvar_grade(gp, grade)
-                print(f"> ✅ Vídeo Longo gerado e salvo para {s['publish_at']}: {s['video_path']}", flush=True)
-            else:
-                print(f"> ❌ Falha ao gerar Vídeo Longo {s['publish_at']}", flush=True)
-        return
-
-    if args.publicar_fila:
-        alvos = ger[:args.limite] if args.limite > 0 else ger
-        for s in alvos:
-            vid, st = _publicar_longo_agendado(args.canal, s)
-            if vid:
-                s["status"] = "agendado"
-                s["video_id"] = vid
-                _salvar_grade(gp, grade)
-                print(f"> ✅ Vídeo Longo agendado: {s['publish_at']} -> https://youtu.be/{vid}", flush=True)
-            else:
-                print(f"> ⚠️ Upload longo interrompido em {s['publish_at']} (motivo={st}). Retome após 04:00 BRT.", flush=True)
-                if st == "quota":
-                    break
-        return
-
-    # Padrão: gera e publica 1 por vez
-    alvos = pend[:args.limite] if args.limite > 0 else pend
-    for s in alvos:
-        if _gerar_longo_slot(args.canal, s, max_minutos=args.max_minutos, cenas=args.cenas):
-            s["status"] = "gerado"
-            _salvar_grade(gp, grade)
-            vid, st = _publicar_longo_agendado(args.canal, s)
-            if vid:
-                s["status"] = "agendado"
-                s["video_id"] = vid
-                _salvar_grade(gp, grade)
-                print(f"> ✅ Longo gerado e agendado: {s['publish_at']} -> https://youtu.be/{vid}", flush=True)
-            elif st == "quota":
-                print("> ⚠️ Cota diária esgotada. Vídeo salvo localmente para envio automático após 04:00 BRT.", flush=True)
-                break
+                vid, st = _publicar_longo_agendado(args.canal, s)
+                if vid:
+                    s["status"] = "agendado"
+                    s["video_id"] = vid
+                    _salvar_grade(gp, grade)
+                    print(f"> ✅ Longo gerado e agendado: {s['publish_at']} -> https://youtu.be/{vid}", flush=True)
+                else:
+                    print(f"> ⚠️ Upload longo parou ({st}). Vídeo salvo localmente para envio após liberação.", flush=True)
+                    if st in ("quota", "upload_limit"):
+                        break
+    finally:
+        if trava_ctx is not None:
+            try:
+                trava_ctx.__exit__(None, None, None)
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":
