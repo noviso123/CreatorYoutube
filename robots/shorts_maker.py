@@ -788,10 +788,11 @@ def main():
                 from gerador_enigma_visual import eh_tema_teste_visual as _eh_tv_sm, preparar_enigma_para_tema as _prep_tv_sm  # type: ignore
             _tipo_en_env = getattr(args, "enigma_tipo", "") or os.environ.get("VIDEO_MAKER_ENIGMA_TIPO") or None
             _dif_en_env = getattr(args, "enigma_dif", "") or os.environ.get("VIDEO_MAKER_ENIGMA_DIFICULDADE") or None
-            # Se o texto ou termo contiver radar, força radar_tatico
             _txt_full_check = f"{termo} {texto_custom or ''}".lower()
             if not _tipo_en_env and ("radar" in _txt_full_check):
-                _tipo_en_env = "radar_tatico"
+                # Se o canal for jhonatansatiro1, trava para NÃO forçar radar automaticamente se não foi solicitado
+                if os.environ.get("VIDEO_MAKER_CHANNEL") != "jhonatansatiro1":
+                    _tipo_en_env = "radar_tatico"
 
             if _eh_tv_sm(termo) or _tipo_en_env or ("radar" in _txt_full_check):
                 if not os.environ.get("VIDEO_MAKER_ENIGMA_IMG"):

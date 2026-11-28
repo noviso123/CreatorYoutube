@@ -52,8 +52,9 @@ _RE_TEMA_ENIGMA = re.compile(
     r"encontre|ache o|descubra o que|ilus[ãa]o|erro no rel[oó]gio|sombra que n[ãa]o faz|"
     r"letra escondida|n[uú]mero diferente|n[uú]mero.*invertid|porta leva|objeto est[aá] fora|"
     r"s[ií]mbolo repetido|spot the|can spot|find the|what is wrong|glitch in|spot what|optical illusion|iq test|"
-    r"radar|dossi[eê]|planilha|tabela|ficha|c[aâ]mera|cctv|vigil[aâ]ncia|c[oó]digo|criptograf|cifra|"
-    r"anomalia|rel[oó]gios|cadeado|bunker|sat[eé]lite|imposs[ií]vel|dif[ií]cil|g[eê]nio|detetive)",
+    r"radar|dossi[eê]|planilha|tabela|ficha|c[aâ]mera|camera|cctv|vigil[aâ]ncia|c[oó]digo|codigo|criptograf|cifra|"
+    r"anomalia|rel[oó]gios|relogio|cadeado|bunker|sat[eé]lite|satelite|imposs[ií]vel|dif[ií]cil|g[eê]nio|detetive|"
+    r"laser|feixe|paralelo|linhas|linha|curva|[oó]ptico|[oó]ptica|espelho|reflexo|vis[aã]o|percep[çc][aã]o)",
     re.I,
 )
 
@@ -754,7 +755,7 @@ def preparar_enigma_para_tema(
     Gera o par de imagens (enigma_teste_tema.png, enigma_revelacao_tema.png) em 1080x1920
     com anti-repetição ativa e escalonamento de dificuldade.
     """
-    if not eh_tema_teste_visual(termo):
+    if not tipo_forcado and not eh_tema_teste_visual(termo):
         return None
 
     p_saida = Path(pasta_saida)
