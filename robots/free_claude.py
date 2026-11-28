@@ -54,6 +54,9 @@ CASCATA_MODELOS: dict[str, list[str]] = {
         "nvidia/nemotron-3.5-bolt-e4b",
         "meta/llama-3.3-70b-instruct",
         "qwen/qwen2.5-72b-instruct",
+        "deepseek-ai/deepseek-r1-distill-llama-70b",
+        "mistralai/mistral-large-2-instruct",
+        "google/gemma-2-27b-it",
     ],
     "roteiro_longo": [
         "nvidia/nemotron-3-ultra-550b-a55b",
