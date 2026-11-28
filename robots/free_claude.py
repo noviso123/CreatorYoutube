@@ -52,6 +52,8 @@ CASCATA_MODELOS: dict[str, list[str]] = {
         "nvidia/nemotron-3-ultra-550b-a55b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "nvidia/nemotron-3.5-bolt-e4b",
+        "meta/llama-3.3-70b-instruct",
+        "qwen/qwen2.5-72b-instruct",
     ],
     "roteiro_longo": [
         "nvidia/nemotron-3-ultra-550b-a55b",
@@ -67,7 +69,7 @@ CASCATA_MODELOS: dict[str, list[str]] = {
 
 PERFIS_TAREFA: dict[str, dict] = {
     "radar": {"temperature": 0.35, "top_p": 0.85, "max_tokens": 4096, "timeout": 20},
-    "roteiro_short": {"temperature": 0.55, "top_p": 0.90, "max_tokens": 4096, "timeout": 35},
+    "roteiro_short": {"temperature": 0.55, "top_p": 0.90, "max_tokens": 4096, "timeout": 15},
     "roteiro_longo": {"temperature": 0.60, "top_p": 0.90, "max_tokens": 16000, "timeout": 90},
     "padrao": {"temperature": 0.55, "top_p": 0.90, "max_tokens": 4096, "timeout": 25},
 }
