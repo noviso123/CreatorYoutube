@@ -17,14 +17,20 @@ Arquitetura dinâmica de testes de alta cognição e percepção militar:
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import os
 import random
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+CONTENT_DIR = ROOT_DIR / "content"
 
 W, H = 1080, 1920
 
@@ -664,7 +670,17 @@ def _render_portas_bunker(
 # ------------------------------------------------------------------------------
 # 9. ARQUÉTIPO: ESPELHO / RELÓGIO REFLEXO E ILUSÃO DE ÓTICA
 # ------------------------------------------------------------------------------
-def _render_relogio_reflexo(reveal: bool = False) -> tuple[Image.Image, str, str, str]:
+def _render_relogio_reflexo(
+    reveal: bool = False,
+    seed_cfg: dict[str, Any] | None = None,
+) -> tuple[Image.Image, str, str, str]:
+    cfg = seed_cfg or {}
+    rng = random.SystemRandom()
+    ang_h = cfg.get("ang_h", rng.choice([-150, -120, -90, -60, -30, 30, 60]))
+    ang_m = cfg.get("ang_m", rng.choice([0, 45, 90, 135, 180, -45]))
+    shadow_invert_dir = cfg.get("shadow_dir", rng.choice([-1, 1]))
+    variant_id = cfg.get("variant_id", f"H{ang_h}_M{ang_m}_S{shadow_invert_dir}")
+
     img = Image.new("RGBA", (W, H), (14, 18, 28, 255))
     drw = ImageDraw.Draw(img)
     for y in range(0, 1280):
@@ -675,7 +691,10 @@ def _render_relogio_reflexo(reveal: bool = False) -> tuple[Image.Image, str, str
 
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse((-80, 320, 420, 820), fill=(255, 220, 120, 130))
+    if shadow_invert_dir == -1:
+        gd.ellipse((-80, 320, 420, 820), fill=(255, 220, 120, 130))
+    else:
+        gd.ellipse((W - 420, 320, W + 80, 820), fill=(255, 220, 120, 130))
     glow = glow.filter(ImageFilter.GaussianBlur(70))
     img = Image.alpha_composite(img, glow)
     drw = ImageDraw.Draw(img)
@@ -684,50 +703,88 @@ def _render_relogio_reflexo(reveal: bool = False) -> tuple[Image.Image, str, str
     drw.rounded_rectangle((mx0 - 12, my0 - 12, mx1 + 12, my1 + 12), radius=18, fill=(55, 65, 82, 255), outline=(140, 160, 185, 255), width=4)
     drw.rounded_rectangle((mx0, my0, mx1, my1), radius=12, fill=(28, 42, 62, 255))
 
-    f_clk = _font(34, True)
     rcx, rcy, rr = 290, 740, 145
     drw.ellipse((rcx - rr, rcy - rr, rcx + rr, rcy + rr), fill=(242, 240, 232, 255), outline=(35, 42, 55, 255), width=12)
-    drw.line([(rcx, rcy), (rcx, rcy - 92)], fill=(20, 25, 35, 255), width=9)
-    drw.line([(rcx, rcy), (rcx + 72, rcy)], fill=(185, 30, 30, 255), width=11)
+    rad_h = math.radians(ang_h)
+    rad_m = math.radians(ang_m)
+    drw.line([(rcx, rcy), (rcx + int(92 * math.cos(rad_h)), rcy + int(92 * math.sin(rad_h)))], fill=(20, 25, 35, 255), width=9)
+    drw.line([(rcx, rcy), (rcx + int(76 * math.cos(rad_m)), rcy + int(76 * math.sin(rad_m)))], fill=(185, 30, 30, 255), width=11)
 
     mcx, mcy, mrr = 765, 740, 135
     drw.ellipse((mcx - mrr, mcy - mrr, mcx + mrr, mcy + mrr), fill=(200, 218, 232, 255), outline=(65, 85, 110, 255), width=10)
-    drw.line([(mcx, mcy), (mcx, mcy + 88)], fill=(35, 48, 65, 255), width=9)
-    drw.line([(mcx, mcy), (mcx - 72, mcy)], fill=(190, 45, 45, 255), width=11)
+    # Reflexo anômalo invertido no espelho
+    rad_mh = math.radians((ang_h + 180) % 360)
+    rad_mm = math.radians((ang_m + 180) % 360)
+    drw.line([(mcx, mcy), (mcx + int(88 * math.cos(rad_mh)), mcy + int(88 * math.sin(rad_mh)))], fill=(35, 48, 65, 255), width=9)
+    drw.line([(mcx, mcy), (mcx + int(72 * math.cos(rad_mm)), mcy + int(72 * math.sin(rad_mm)))], fill=(190, 45, 45, 255), width=11)
 
     ox, oy = 540, 1340
-    drw.polygon([(ox - 35, oy + 70), (ox + 35, oy + 70), (ox - 290, oy + 135), (ox - 330, oy + 95)], fill=(8, 10, 14, 215))
+    if shadow_invert_dir == -1:
+        drw.polygon([(ox - 35, oy + 70), (ox + 35, oy + 70), (ox - 290, oy + 135), (ox - 330, oy + 95)], fill=(8, 10, 14, 215))
+        sh_box = (195, 1345, 545, 1525)
+    else:
+        drw.polygon([(ox - 35, oy + 70), (ox + 35, oy + 70), (ox + 290, oy + 135), (ox + 330, oy + 95)], fill=(8, 10, 14, 215))
+        sh_box = (535, 1345, 885, 1525)
     drw.rounded_rectangle((ox - 48, oy - 120, ox + 48, oy + 75), radius=14, fill=(175, 185, 200, 255), outline=(240, 245, 255, 255), width=3)
 
     badge_txt = "REFLEXO E SOMBRA INVERTIDOS!"
     if reveal:
         drw.ellipse((mcx - 165, mcy - 165, mcx + 165, mcy + 165), outline=(6, 182, 212, 255), width=12)
-        drw.ellipse((195, 1345, 545, 1525), outline=(245, 158, 11, 255), width=12)
+        drw.ellipse(sh_box, outline=(245, 158, 11, 255), width=12)
         _badge_revelacao(drw, badge_txt)
 
     pista = "O erro escondido na imagem é que o reflexo do relógio no espelho mostra os ponteiros invertidos e a sombra do objeto está apontando para o lado errado da luz."
-    return img.convert("RGB"), pista, badge_txt, "REFLEXO_ESPELHO"
+    return img.convert("RGB"), pista, badge_txt, f"REFLEXO_{variant_id}"
 
 
-def _render_ilusao_linhas(reveal: bool = False) -> tuple[Image.Image, str, str, str]:
-    img, drw, (gx0, gy0, gx1, gy1) = _base_dossier("OPTICAL LAB // MULLER-LYER TEST", "QUAL LINHA É FISICAMENTE MAIOR?")
+def _render_ilusao_linhas(
+    reveal: bool = False,
+    seed_cfg: dict[str, Any] | None = None,
+) -> tuple[Image.Image, str, str, str]:
+    cfg = seed_cfg or {}
+    rng = random.SystemRandom()
+    header_txt = cfg.get("header", rng.choice([
+        "OPTICAL LAB // MULLER-LYER TEST",
+        "PERCEPTION UNIT // GEOMETRIC ILLUSION",
+        "AIR FORCE OPTICS // PARALLEL CHECK",
+        "CIA COGNITIVE LAB // LINE LENGTH TEST",
+    ]))
+    lbl_pair = cfg.get("labels", rng.choice([
+        ("LINHA A", "LINHA B"),
+        ("FEIXE 1", "FEIXE 2"),
+        ("VETOR X", "VETOR Y"),
+        ("TRAÇO ALFA", "TRAÇO BETA"),
+    ]))
+    x_margin = cfg.get("x_margin", rng.choice([150, 175, 200, 220]))
+    y_off_top = cfg.get("y_off_top", rng.choice([250, 285, 315]))
+    y_gap = cfg.get("y_gap", rng.choice([310, 340, 370]))
+    swap_arrows = cfg.get("swap_arrows", rng.choice([False, True]))
+    cor1 = cfg.get("cor1", rng.choice([(245, 158, 11, 255), (239, 68, 68, 255), (168, 85, 247, 255)]))
+    cor2 = cfg.get("cor2", rng.choice([(6, 182, 212, 255), (34, 197, 94, 255), (56, 189, 248, 255)]))
+    variant_id = cfg.get("variant_id", f"M{x_margin}_G{y_gap}_S{int(swap_arrows)}_{lbl_pair[0].replace(' ', '')}")
+
+    img, drw, (gx0, gy0, gx1, gy1) = _base_dossier(header_txt, "QUAL LINHA É FISICAMENTE MAIOR?")
     drw.rounded_rectangle((gx0, gy0, gx1, gy1), radius=16, fill=(18, 24, 34, 255), outline=(55, 70, 92, 255), width=4)
-    x_a, x_b = gx0 + 180, gx1 - 180
-    y_top, y_bot = gy0 + 280, gy0 + 620
+    x_a, x_b = gx0 + x_margin, gx1 - x_margin
+    y_top = gy0 + y_off_top
+    y_bot = y_top + y_gap
+
+    dir_top = -1 if swap_arrows else 1
+    dir_bot = -dir_top
 
     drw.line([(x_a, y_top), (x_b, y_top)], fill=(255, 255, 255, 255), width=14)
-    drw.line([(x_a, y_top), (x_a + 65, y_top - 55)], fill=(245, 158, 11, 255), width=10)
-    drw.line([(x_a, y_top), (x_a + 65, y_top + 55)], fill=(245, 158, 11, 255), width=10)
-    drw.line([(x_b, y_top), (x_b - 65, y_top - 55)], fill=(245, 158, 11, 255), width=10)
-    drw.line([(x_b, y_top), (x_b - 65, y_top + 55)], fill=(245, 158, 11, 255), width=10)
-    drw.text((W // 2 - 50, y_top - 100), "LINHA A", font=_font(30, True), fill=(245, 158, 11, 255))
+    drw.line([(x_a, y_top), (x_a + 65 * dir_top, y_top - 55)], fill=cor1, width=10)
+    drw.line([(x_a, y_top), (x_a + 65 * dir_top, y_top + 55)], fill=cor1, width=10)
+    drw.line([(x_b, y_top), (x_b - 65 * dir_top, y_top - 55)], fill=cor1, width=10)
+    drw.line([(x_b, y_top), (x_b - 65 * dir_top, y_top + 55)], fill=cor1, width=10)
+    drw.text((W // 2 - 70, y_top - 105), lbl_pair[0], font=_font(30, True), fill=cor1)
 
     drw.line([(x_a, y_bot), (x_b, y_bot)], fill=(255, 255, 255, 255), width=14)
-    drw.line([(x_a, y_bot), (x_a - 65, y_bot - 55)], fill=(6, 182, 212, 255), width=10)
-    drw.line([(x_a, y_bot), (x_a - 65, y_bot + 55)], fill=(6, 182, 212, 255), width=10)
-    drw.line([(x_b, y_bot), (x_b + 65, y_bot - 55)], fill=(6, 182, 212, 255), width=10)
-    drw.line([(x_b, y_bot), (x_b + 65, y_bot + 55)], fill=(6, 182, 212, 255), width=10)
-    drw.text((W // 2 - 50, y_bot - 100), "LINHA B", font=_font(30, True), fill=(6, 182, 212, 255))
+    drw.line([(x_a, y_bot), (x_a + 65 * dir_bot, y_bot - 55)], fill=cor2, width=10)
+    drw.line([(x_a, y_bot), (x_a + 65 * dir_bot, y_bot + 55)], fill=cor2, width=10)
+    drw.line([(x_b, y_bot), (x_b - 65 * dir_bot, y_bot - 55)], fill=cor2, width=10)
+    drw.line([(x_b, y_bot), (x_b - 65 * dir_bot, y_bot + 55)], fill=cor2, width=10)
+    drw.text((W // 2 - 70, y_bot - 105), lbl_pair[1], font=_font(30, True), fill=cor2)
 
     badge_txt = "TAMANHO 100% IDÊNTICO!"
     if reveal:
@@ -736,8 +793,30 @@ def _render_ilusao_linhas(reveal: bool = False) -> tuple[Image.Image, str, str, 
             drw.line([(x_b, yy), (x_b, yy + 14)], fill=(34, 211, 238, 255), width=6)
         _badge_revelacao(drw, badge_txt)
 
-    pista = "As duas linhas horizontais A e B têm exatamente o mesmo comprimento e o cérebro só enxerga diferença por causa da ilusão de ótica das setas nas pontas."
-    return img.convert("RGB"), pista, badge_txt, "MULLER_LYER"
+    pista = f"As duas linhas horizontais ({lbl_pair[0]} e {lbl_pair[1]}) têm exatamente o mesmo comprimento e o cérebro só enxerga diferença por causa da ilusão de ótica das setas nas pontas."
+    return img.convert("RGB"), pista, badge_txt, f"MULLER_{variant_id}"
+
+
+def _carregar_historico_enigmas(canal_id: str) -> list[dict[str, Any]]:
+    cid = re.sub(r"[^a-zA-Z0-9_-]", "", str(canal_id or "default")) or "default"
+    p = CONTENT_DIR / f"historico-enigmas-{cid}.json"
+    if p.exists():
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return data
+        except Exception:
+            pass
+    return []
+
+
+def _registrar_enigma_historico(canal_id: str, entry: dict[str, Any]) -> None:
+    cid = re.sub(r"[^a-zA-Z0-9_-]", "", str(canal_id or "default")) or "default"
+    CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+    p = CONTENT_DIR / f"historico-enigmas-{cid}.json"
+    hist = _carregar_historico_enigmas(cid)
+    hist.append(entry)
+    p.write_text(json.dumps(hist[-200:], ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 # ------------------------------------------------------------------------------
@@ -764,8 +843,10 @@ def preparar_enigma_para_tema(
     p_rev = p_saida / "enigma_revelacao_tema.png"
 
     cid = (canal_id or os.environ.get("VIDEO_MAKER_CHANNEL") or "jhonatan-satiro").strip()
-    tipos_recentes: list[str] = []
-    pos_bloqueadas: list[str] = []
+    historico_en = _carregar_historico_enigmas(cid)
+    tipos_recentes: list[str] = [str(h.get("enigma_tipo")) for h in historico_en[-10:] if h.get("enigma_tipo")]
+    pos_bloqueadas: list[str] = [str(h.get("enigma_pos")) for h in historico_en[-20:] if h.get("enigma_pos")]
+    hashes_usados: set[str] = {str(h.get("hash_img")) for h in historico_en if h.get("hash_img")}
     dif_sugerida = "extremo"
 
     env_dif = os.environ.get("VIDEO_MAKER_ENIGMA_DIFICULDADE", "").strip().lower()
@@ -780,9 +861,9 @@ def preparar_enigma_para_tema(
     if tipo_ativo == "auto":
         if any(k in t_low for k in ("espelho", "sombra", "reflexo")):
             tipo_ativo = "relogio_reflexo"
-        elif any(k in t_low for k in ("ilusão", "ilusao", "linhas")):
+        elif any(k in t_low for k in ("ilusão", "ilusao", "linhas", "laser", "feixe", "paralelo")):
             tipo_ativo = "ilusao_linhas"
-        elif any(k in t_low for k in ("radar", "satélite", "satelite", "vetor")):
+        elif cid != "jhonatansatiro1" and any(k in t_low for k in ("radar", "satélite", "satelite", "vetor")):
             tipo_ativo = "radar_tatico"
         elif any(k in t_low for k in ("câmera", "camera", "cctv", "vigilância", "vigilancia")):
             tipo_ativo = "cameras_cctv"
@@ -801,93 +882,149 @@ def preparar_enigma_para_tema(
         else:
             pool_rotacao = [
                 "dossie_erro_logico",
-                "radar_tatico",
                 "grade_relogios",
                 "cameras_cctv",
                 "codigo_cripto",
                 "matriz_confusao",
                 "cadeados_biometria",
+                "portas_bunker",
+                "relogio_reflexo",
+                "ilusao_linhas",
             ]
-            cands_tipo = [t for t in pool_rotacao if t not in tipos_recentes[:3]]
+            if cid != "jhonatansatiro1":
+                pool_rotacao.append("radar_tatico")
+            cands_tipo = [t for t in pool_rotacao if t not in tipos_recentes[:4]]
             tipo_ativo = random.SystemRandom().choice(cands_tipo if cands_tipo else pool_rotacao)
 
     pos_cod_usado = ""
     badge_txt_usado = ""
     pista_exata = ""
+    img_hash = ""
+    im_t = None
+    im_r = None
+    rng_loop = random.SystemRandom()
 
-    if tipo_ativo == "radar_tatico":
-        n_alvos = {"normal": 22, "dificil": 30, "extremo": 38, "impossivel": 46}.get(dif_ativa, 32)
-        idx_alvo = random.SystemRandom().choice([i for i in range(n_alvos) if f"ALVO_{i+1}" not in pos_bloqueadas] or list(range(n_alvos)))
-        # Rotaciona ângulo do alvo de forma procedural para nunca repetir a mesma direção/sentido
-        ang_alvo = random.SystemRandom().choice([45, 90, 135, 180, 225, 270, 315])
-        pos_fixa_r = (idx_alvo, ang_alvo, f"ALVO_{idx_alvo+1}")
-        im_t, _, _, _ = _render_radar_tatico(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_r)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_radar_tatico(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_r)
+    for _tentativa in range(5):
+        if tipo_ativo == "radar_tatico":
+            n_alvos = {"normal": 22, "dificil": 30, "extremo": 38, "impossivel": 46}.get(dif_ativa, 32)
+            idx_alvo = rng_loop.choice([i for i in range(n_alvos) if f"ALVO_{i+1}" not in pos_bloqueadas] or list(range(n_alvos)))
+            ang_alvo = rng_loop.choice([45, 90, 135, 180, 225, 270, 315])
+            pos_fixa_r = (idx_alvo, ang_alvo, f"ALVO_{idx_alvo+1}")
+            im_t, _, _, _ = _render_radar_tatico(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_r)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_radar_tatico(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_r)
 
-    elif tipo_ativo == "dossie_erro_logico":
-        n_lin = {"normal": 8, "dificil": 10, "extremo": 11, "impossivel": 12}.get(dif_ativa, 10)
-        cands_l = [r for r in range(n_lin) if f"L{r+1}" not in pos_bloqueadas]
-        tr_fixo = random.SystemRandom().choice(cands_l if cands_l else list(range(n_lin)))
-        pos_fixa_d = (tr_fixo, f"L{tr_fixo+1}")
-        im_t, _, _, _ = _render_dossie_erro_logico(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_d)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_dossie_erro_logico(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_d)
+        elif tipo_ativo == "dossie_erro_logico":
+            n_lin = {"normal": 8, "dificil": 10, "extremo": 11, "impossivel": 12}.get(dif_ativa, 10)
+            cands_l = [r for r in range(n_lin) if f"L{r+1}" not in pos_bloqueadas]
+            tr_fixo = rng_loop.choice(cands_l if cands_l else list(range(n_lin)))
+            pos_fixa_d = (tr_fixo, f"L{tr_fixo+1}")
+            im_t, _, _, _ = _render_dossie_erro_logico(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_d)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_dossie_erro_logico(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_d)
 
-    elif tipo_ativo == "grade_relogios":
-        rows, cols = {"normal": (4, 5), "dificil": (5, 5), "extremo": (6, 5), "impossivel": (6, 6)}.get(dif_ativa, (5, 5))
-        pos_clk = _sortear_posicao_grade(rows, cols, pos_bloqueadas)
-        im_t, _, _, _ = _render_grade_relogios(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_clk)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_grade_relogios(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_clk)
+        elif tipo_ativo == "grade_relogios":
+            rows, cols = {"normal": (4, 5), "dificil": (5, 5), "extremo": (6, 5), "impossivel": (6, 6)}.get(dif_ativa, (5, 5))
+            pos_clk = _sortear_posicao_grade(rows, cols, pos_bloqueadas)
+            im_t, _, _, _ = _render_grade_relogios(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_clk)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_grade_relogios(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_clk)
 
-    elif tipo_ativo == "cameras_cctv":
-        cands_c = [i + 1 for i in range(4) if f"CAM_{i+1}" not in pos_bloqueadas]
-        cam_f = random.SystemRandom().choice(cands_c if cands_c else [1, 2, 3, 4])
-        pos_fixa_c = (cam_f, f"CAM_{cam_f}")
-        im_t, _, _, _ = _render_cameras_cctv(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_c)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_cameras_cctv(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_c)
+        elif tipo_ativo == "cameras_cctv":
+            cands_c = [i + 1 for i in range(4) if f"CAM_{i+1}" not in pos_bloqueadas]
+            cam_f = rng_loop.choice(cands_c if cands_c else [1, 2, 3, 4])
+            pos_fixa_c = (cam_f, f"CAM_{cam_f}")
+            im_t, _, _, _ = _render_cameras_cctv(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_c)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_cameras_cctv(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_c)
 
-    elif tipo_ativo == "codigo_cripto":
-        n_lin_c = {"normal": 8, "dificil": 9, "extremo": 10, "impossivel": 11}.get(dif_ativa, 9)
-        cands_cc = [r for r in range(n_lin_c) if f"L{r+1}" not in pos_bloqueadas]
-        tr_c = random.SystemRandom().choice(cands_cc if cands_cc else list(range(n_lin_c)))
-        pos_fixa_cr = (tr_c, f"L{tr_c+1}")
-        im_t, _, _, _ = _render_codigo_cripto(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_cr)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_codigo_cripto(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_cr)
+        elif tipo_ativo == "codigo_cripto":
+            n_lin_c = {"normal": 8, "dificil": 9, "extremo": 10, "impossivel": 11}.get(dif_ativa, 9)
+            cands_cc = [r for r in range(n_lin_c) if f"L{r+1}" not in pos_bloqueadas]
+            tr_c = rng_loop.choice(cands_cc if cands_cc else list(range(n_lin_c)))
+            pos_fixa_cr = (tr_c, f"L{tr_c+1}")
+            im_t, _, _, _ = _render_codigo_cripto(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_cr)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_codigo_cripto(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_cr)
 
-    elif tipo_ativo == "cadeados_biometria":
-        rows, cols = {"normal": (6, 6), "dificil": (7, 7), "extremo": (8, 8), "impossivel": (8, 8)}.get(dif_ativa, (7, 7))
-        pos_cad = _sortear_posicao_grade(rows, cols, pos_bloqueadas)
-        im_t, _, _, _ = _render_cadeados_biometria(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_cad)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_cadeados_biometria(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_cad)
+        elif tipo_ativo == "cadeados_biometria":
+            rows, cols = {"normal": (6, 6), "dificil": (7, 7), "extremo": (8, 8), "impossivel": (8, 8)}.get(dif_ativa, (7, 7))
+            pos_cad = _sortear_posicao_grade(rows, cols, pos_bloqueadas)
+            im_t, _, _, _ = _render_cadeados_biometria(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_cad)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_cadeados_biometria(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_cad)
 
-    elif tipo_ativo == "portas_bunker":
-        cands_p = [i + 1 for i in range(4) if f"PORTA_{i+1}" not in pos_bloqueadas]
-        p_certa = random.SystemRandom().choice(cands_p if cands_p else [1, 2, 3, 4])
-        pos_fixa_p = (p_certa, f"PORTA_{p_certa}")
-        im_t, _, _, _ = _render_portas_bunker(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_p)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_portas_bunker(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_p)
+        elif tipo_ativo == "portas_bunker":
+            cands_p = [i + 1 for i in range(4) if f"PORTA_{i+1}" not in pos_bloqueadas]
+            p_certa = rng_loop.choice(cands_p if cands_p else [1, 2, 3, 4])
+            pos_fixa_p = (p_certa, f"PORTA_{p_certa}")
+            im_t, _, _, _ = _render_portas_bunker(dif_ativa, pos_bloqueadas, reveal=False, pos_alvo_fixa=pos_fixa_p)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_portas_bunker(dif_ativa, pos_bloqueadas, reveal=True, pos_alvo_fixa=pos_fixa_p)
 
-    elif tipo_ativo == "relogio_reflexo":
-        im_t, _, _, _ = _render_relogio_reflexo(reveal=False)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_relogio_reflexo(reveal=True)
+        elif tipo_ativo == "relogio_reflexo":
+            ang_h_cfg = rng_loop.choice([-150, -120, -90, -60, -30, 30, 60])
+            ang_m_cfg = rng_loop.choice([0, 45, 90, 135, 180, -45])
+            sh_dir_cfg = rng_loop.choice([-1, 1])
+            seed_ref = {
+                "ang_h": ang_h_cfg,
+                "ang_m": ang_m_cfg,
+                "shadow_dir": sh_dir_cfg,
+                "variant_id": f"H{ang_h_cfg}_M{ang_m_cfg}_S{sh_dir_cfg}",
+            }
+            im_t, _, _, _ = _render_relogio_reflexo(reveal=False, seed_cfg=seed_ref)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_relogio_reflexo(reveal=True, seed_cfg=seed_ref)
 
-    elif tipo_ativo == "ilusao_linhas":
-        im_t, _, _, _ = _render_ilusao_linhas(reveal=False)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_ilusao_linhas(reveal=True)
+        elif tipo_ativo == "ilusao_linhas":
+            lbl_cfg = rng_loop.choice([("LINHA A", "LINHA B"), ("FEIXE 1", "FEIXE 2"), ("VETOR X", "VETOR Y"), ("TRAÇO ALFA", "TRAÇO BETA")])
+            xm_cfg = rng_loop.choice([150, 175, 200, 220])
+            yt_cfg = rng_loop.choice([250, 285, 315])
+            yg_cfg = rng_loop.choice([310, 340, 370])
+            sw_cfg = rng_loop.choice([False, True])
+            c1_cfg = rng_loop.choice([(245, 158, 11, 255), (239, 68, 68, 255), (168, 85, 247, 255)])
+            c2_cfg = rng_loop.choice([(6, 182, 212, 255), (34, 197, 94, 255), (56, 189, 248, 255)])
+            hdr_cfg = rng_loop.choice([
+                "OPTICAL LAB // MULLER-LYER TEST",
+                "PERCEPTION UNIT // GEOMETRIC ILLUSION",
+                "AIR FORCE OPTICS // PARALLEL CHECK",
+                "CIA COGNITIVE LAB // LINE LENGTH TEST",
+            ])
+            seed_ilu = {
+                "header": hdr_cfg,
+                "labels": lbl_cfg,
+                "x_margin": xm_cfg,
+                "y_off_top": yt_cfg,
+                "y_gap": yg_cfg,
+                "swap_arrows": sw_cfg,
+                "cor1": c1_cfg,
+                "cor2": c2_cfg,
+                "variant_id": f"M{xm_cfg}_G{yg_cfg}_S{int(sw_cfg)}_{lbl_cfg[0].replace(' ', '')}",
+            }
+            im_t, _, _, _ = _render_ilusao_linhas(reveal=False, seed_cfg=seed_ilu)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_ilusao_linhas(reveal=True, seed_cfg=seed_ilu)
 
-    else:
-        rows, cols = {"normal": (7, 7), "dificil": (8, 8), "extremo": (9, 9), "impossivel": (10, 9)}.get(dif_ativa, (8, 8))
-        pos_mat = _sortear_posicao_grade(rows, cols, pos_bloqueadas)
-        par_custom = None
-        if "7" in t_low or "stargate" in t_low:
-            par_custom = ("7", "7", 180)
-        elif "letra" in t_low or "letra o" in t_low:
-            par_custom = ("O", "Q", 0)
+        else:
+            rows, cols = {"normal": (7, 7), "dificil": (8, 8), "extremo": (9, 9), "impossivel": (10, 9)}.get(dif_ativa, (8, 8))
+            pos_mat = _sortear_posicao_grade(rows, cols, pos_bloqueadas)
+            par_custom = None
+            if "7" in t_low or "stargate" in t_low:
+                par_custom = ("7", "7", 180)
+            elif "letra" in t_low or "letra o" in t_low:
+                par_custom = ("O", "Q", 0)
 
-        im_t, _, _, _ = _render_matriz_confusao(dif_ativa, pos_bloqueadas, par_forçado=par_custom, reveal=False, pos_alvo_fixa=pos_mat)
-        im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_matriz_confusao(dif_ativa, pos_bloqueadas, par_forçado=par_custom, reveal=True, pos_alvo_fixa=pos_mat)
+            im_t, _, _, _ = _render_matriz_confusao(dif_ativa, pos_bloqueadas, par_forçado=par_custom, reveal=False, pos_alvo_fixa=pos_mat)
+            im_r, pista_exata, badge_txt_usado, pos_cod_usado = _render_matriz_confusao(dif_ativa, pos_bloqueadas, par_forçado=par_custom, reveal=True, pos_alvo_fixa=pos_mat)
+
+        img_hash = hashlib.md5(im_t.tobytes()).hexdigest()
+        if img_hash not in hashes_usados:
+            break
+        if pos_cod_usado:
+            pos_bloqueadas.append(pos_cod_usado)
 
     im_t.save(p_teste, quality=96)
     im_r.save(p_rev, quality=96)
+
+    if registrar_aprendizado:
+        _registrar_enigma_historico(cid, {
+            "enigma_tipo": tipo_ativo,
+            "enigma_pos": pos_cod_usado,
+            "tema": termo,
+            "hash_img": img_hash,
+            "criado_em": datetime.now().isoformat(timespec="seconds"),
+        })
 
     res_info = {
         "enigma_img": str(p_teste),
@@ -897,6 +1034,7 @@ def preparar_enigma_para_tema(
         "enigma_pos": pos_cod_usado,
         "enigma_dificuldade": dif_ativa,
         "badge_txt": badge_txt_usado,
+        "hash_img": img_hash,
     }
 
     return res_info

@@ -1,0 +1,44 @@
+[
+  {
+    "enigma_tipo": "radar_tatico",
+    "enigma_pos": "ALVO_DEFAULT",
+    "tema": "O erro que 99% das pessoas ignoram (Radar Secreto da CIA)",
+    "hash_img": "",
+    "criado_em": "2026-11-27T20:30:15"
+  },
+  {
+    "enigma_tipo": "matriz_confusao",
+    "enigma_pos": "STARGATE_7",
+    "tema": "Teste do Projeto Stargate da CIA Reprova 99% em 5 Segundos",
+    "hash_img": "",
+    "criado_em": "2026-11-27T00:01:14"
+  },
+  {
+    "enigma_tipo": "grade_relogios",
+    "enigma_pos": "L2C1",
+    "tema": "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (O Erro no Relógio)",
+    "hash_img": "",
+    "criado_em": "2026-11-28T09:00:00"
+  },
+  {
+    "enigma_tipo": "codigo_cripto",
+    "enigma_pos": "L9",
+    "tema": "A Patente Secreta de Criptografia Confiscada em 1943: Decifre o Código em 5s",
+    "hash_img": "",
+    "criado_em": "2026-11-28T18:00:00"
+  },
+  {
+    "enigma_tipo": "cadeados_biometria",
+    "enigma_pos": "L7C2",
+    "tema": "O Lacre Militar do Bunker: Ache o Cadeado Aberto na Matriz em 5s",
+    "hash_img": "",
+    "criado_em": "2026-11-29T18:00:00"
+  },
+  {
+    "enigma_tipo": "cameras_cctv",
+    "enigma_pos": "CAM_1",
+    "tema": "Câmeras de Segurança da Área 51: Qual Monitor Tem a Anomalia em 5 Segundos",
+    "hash_img": "",
+    "criado_em": "2026-11-30T09:00:00"
+  }
+]

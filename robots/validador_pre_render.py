@@ -255,6 +255,9 @@ def validar_material_pre_render(
                 adicoes.append("e comenta onde você viu o erro!")
                 tem_coment = True
                 tem_especifico = True
+            elif not tem_especifico:
+                adicoes.append("e diz onde estava o erro!")
+                tem_especifico = True
             if adicoes:
                 novo_ult = f"{txt_ult.rstrip('.!')} {', '.join(adicoes)}.".strip()
                 ultimo_bloco["texto"] = novo_ult
