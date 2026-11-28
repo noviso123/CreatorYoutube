@@ -309,11 +309,11 @@ def validar_material_pre_render(
             avisos.append(f"Thumbnail Frame 0 inválida ({msg_th}).")
             nota_prevista -= 3.0
 
-    # 5. Checagem de Alinhamento Semântico da Revelação (se o roteiro cita setor, garante coerência)
-    if tipo_esperado == "radar_tatico":
+    # 5. Checagem de Alinhamento Semântico da Revelação (garante imagem vinculada para qualquer teste visual)
+    if tipo_esperado is not None:
         enigma_img_p = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
         if not enigma_img_p or not Path(enigma_img_p).exists():
-            erros.append("Radar tático exigido pelo roteiro não está vinculado em VIDEO_MAKER_ENIGMA_IMG.")
+            erros.append(f"Enigma visual ({tipo_esperado}) exigido pelo roteiro não está vinculado em VIDEO_MAKER_ENIGMA_IMG.")
             nota_prevista -= 20.0
 
     nota_prevista = max(0.0, min(100.0, round(nota_prevista, 1)))

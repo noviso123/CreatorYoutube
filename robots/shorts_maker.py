@@ -424,6 +424,14 @@ def _tema_reserva(R) -> str:
 
 
 def main():
+    import atexit
+    try:
+        from robots.hw_accel import TravaEnergiaWindows
+        _trava_sm = TravaEnergiaWindows()
+        _trava_sm.__enter__()
+        atexit.register(lambda: _trava_sm.__exit__(None, None, None))
+    except Exception:
+        pass
     from robots import shorts_regras as R
     import robots.free_engine as fe
 
