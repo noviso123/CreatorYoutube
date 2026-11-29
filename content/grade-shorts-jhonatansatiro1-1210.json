@@ -37,10 +37,11 @@
       "tema": "Teste Óptico da Força Aérea: Qual Feixe de Laser Não É Paralelo em 5s",
       "enigma_tipo": "ilusao_linhas",
       "enigma_dif": "dificil",
-      "title": "",
-      "status": "pendente",
-      "video_id": "",
-      "video_path": ""
+      "title": "Teste Óptico Força Aérea Qual Feixe Não É Paralelo",
+      "status": "agendado",
+      "video_id": "v_lR6IyEvKE",
+      "video_path": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\grade_2711_1012\\2026-11-29_0900\\shorts.mp4",
+      "nota_qg": 100.0
     },
     {
       "slot": "2026-11-29_1800",
@@ -76,10 +77,11 @@
       "tema": "Dossiê Desclassificado da CIA: Ache a Data Impossível no Documento em 5s",
       "enigma_tipo": "dossie_erro_logico",
       "enigma_dif": "extremo",
-      "title": "",
-      "status": "pendente",
-      "video_id": "",
-      "video_path": ""
+      "title": "Dossiê CIA: Ache o erro impossível em 5 segundos",
+      "status": "agendado",
+      "video_id": "f6kICOPqitE",
+      "video_path": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\grade_2711_1012\\2026-11-30_1800\\shorts.mp4",
+      "nota_qg": 100.0
     },
     {
       "slot": "2026-12-01_0900",
@@ -89,10 +91,11 @@
       "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
       "enigma_tipo": "portas_bunker",
       "enigma_dif": "normal",
-      "title": "",
-      "status": "pendente",
-      "video_id": "",
-      "video_path": ""
+      "title": "Desafio QI Bunker Qual Porta é a Saída Segura em 5 Segundos",
+      "status": "agendado",
+      "video_id": "hFRw6NC2s5c",
+      "video_path": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\grade_2711_1012\\2026-12-01_0900\\shorts.mp4",
+      "nota_qg": 100.0
     },
     {
       "slot": "2026-12-01_1800",
@@ -102,10 +105,11 @@
       "tema": "O Mistério do Espelho Forense: Encontre o Ponteiro Incompatível no Reflexo",
       "enigma_tipo": "relogio_reflexo",
       "enigma_dif": "dificil",
-      "title": "",
-      "status": "pendente",
-      "video_id": "",
-      "video_path": ""
+      "title": "Mistério do Espelho Encontre o Ponteiro Incompatível Agora",
+      "status": "agendado",
+      "video_id": "7GeZGbiCnXM",
+      "video_path": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\grade_2711_1012\\2026-12-01_1800\\shorts.mp4",
+      "nota_qg": 100.0
     },
     {
       "slot": "2026-12-02_0900",
@@ -128,10 +132,11 @@
       "tema": "Teste de Foco Extremo: Encontre o Caractere Intruso na Matriz em 5s",
       "enigma_tipo": "matriz_confusao",
       "enigma_dif": "extremo",
-      "title": "",
-      "status": "pendente",
-      "video_id": "",
-      "video_path": ""
+      "title": "Teste de Foco Extremo Encontre o Caractere Intruso em 5 Segundos",
+      "status": "agendado",
+      "video_id": "-giPNkYHlxM",
+      "video_path": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\grade_2711_1012\\2026-12-02_1800\\shorts.mp4",
+      "nota_qg": 98.0
     },
     {
       "slot": "2026-12-03_0900",
@@ -196,7 +201,8 @@
       "title": "",
       "status": "pendente",
       "video_id": "",
-      "video_path": ""
+      "video_path": "",
+      "nota_qg": 97.0
     },
     {
       "slot": "2026-12-05_1800",
@@ -342,5 +348,5 @@
       "video_path": ""
     }
   ],
-  "atualizado_em": "2026-11-28T06:58:06"
+  "atualizado_em": "2026-11-29T09:12:51"
 }
