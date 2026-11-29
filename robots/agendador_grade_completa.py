@@ -597,7 +597,21 @@ def executar_rodada_completa(
                 print(f"> ⚠️ Cota ou cooldown de upload ativo para {canal}. Aguardando liberação para gerar e publicar imediatamente na sequência.", flush=True)
                 continue
             alvos = pendentes_gerar[:limite_por_canal] if limite_por_canal > 0 else pendentes_gerar
+            tipos_ja_publicados = {str(x.get("enigma_tipo") or "").strip() for x in ja_agendados if x.get("enigma_tipo")}
+            hist_en_p = CONTENT_DIR / f"historico-enigmas-{canal}.json"
+            if hist_en_p.exists():
+                try:
+                    for h_en in json.loads(hist_en_p.read_text(encoding="utf-8")):
+                        if h_en.get("enigma_tipo"):
+                            tipos_ja_publicados.add(str(h_en["enigma_tipo"]).strip())
+                except Exception:
+                    pass
+
             for idx_a, s in enumerate(alvos):
+                tipo_slot = str(s.get("enigma_tipo") or "").strip()
+                if tipo_slot and tipo_slot in tipos_ja_publicados:
+                    print(f"> [orquestrador] 🛡️ BLOQUEIO ANTI-REPETIÇÃO: tipo '{tipo_slot}' já existe publicado/agendado para {canal}. Pulando {s['publish_at']} (crie um arquétipo novo antes de agendar).", flush=True)
+                    continue
                 if idx_a > 0 and not checar_cota(canal):
                     print(f"> ⚠️ Cota atingida durante o lote de {canal}.", flush=True)
                     break
