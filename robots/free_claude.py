@@ -69,7 +69,7 @@ CASCATA_MODELOS: dict[str, list[str]] = {
 
 PERFIS_TAREFA: dict[str, dict] = {
     "radar": {"temperature": 0.35, "top_p": 0.85, "max_tokens": 4096, "timeout": 20},
-    "roteiro_short": {"temperature": 0.55, "top_p": 0.90, "max_tokens": 4096, "timeout": 15},
+    "roteiro_short": {"temperature": 0.55, "top_p": 0.90, "max_tokens": 4096, "timeout": 10},
     "roteiro_longo": {"temperature": 0.60, "top_p": 0.90, "max_tokens": 16000, "timeout": 90},
     "padrao": {"temperature": 0.55, "top_p": 0.90, "max_tokens": 4096, "timeout": 25},
 }
@@ -84,6 +84,21 @@ _ULTIMA_CHAMADA_TS = 0.0
 
 # Cache da chave NVIDIA NIM
 _CHAVE_NIM_CACHE: str | None = None
+
+
+def _obter_chave_fcc(nome_var: str) -> str:
+    val = os.environ.get(nome_var, "").strip()
+    if val:
+        return val
+    p = Path.home() / ".fcc" / ".env"
+    if p.exists():
+        try:
+            for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.strip().startswith(f"{nome_var}="):
+                    return line.split("=", 1)[1].strip().strip('"').strip("'")
+        except Exception:
+            pass
+    return ""
 
 
 def obter_chave_nim() -> str:
@@ -268,6 +283,43 @@ def chamar_claude(
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
 
+    if os.environ.get("USE_OLLAMA_LOCAL", "1").strip() == "1":
+        ollama_url = os.environ.get("OLLAMA_LOCAL_URL", "http://127.0.0.1:11434/api/chat").strip()
+        if perfil == "radar":
+            ollama_model = "qwen2.5:3b"
+            ol_ctx, ol_pred = 1024, min(max_tok, 400)
+        elif perfil == "roteiro_longo":
+            ollama_model = os.environ.get("OLLAMA_LOCAL_MODEL", "qwen2.5:3b").strip()
+            ol_ctx, ol_pred = 4096, max(max_tok, 3500)
+        else:
+            ollama_model = os.environ.get("OLLAMA_LOCAL_MODEL", "qwen2.5:3b").strip()
+            ol_ctx, ol_pred = 4096, max(max_tok, 1500)
+        payload_ol = json.dumps({
+            "model": ollama_model,
+            "messages": messages,
+            "stream": False,
+            "options": {
+                "num_gpu": 99,
+                "num_ctx": ol_ctx,
+                "num_batch": 512,
+                "temperature": temp,
+                "num_predict": ol_pred,
+            },
+        }).encode("utf-8")
+        try:
+            req_ol = urllib.request.Request(
+                ollama_url,
+                data=payload_ol,
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_ol, timeout=max(tout, 300)) as r_ol:
+                data_ol = json.loads(r_ol.read().decode("utf-8"))
+            txt_ol = (data_ol.get("message") or {}).get("content", "")
+            if txt_ol.strip():
+                return txt_ol
+        except Exception as e_ol:
+            print(f"> [IA] Ollama local indisponível ({e_ol}); acionando fallback Free Claude Code...", flush=True)
+
     chave_nim = obter_chave_nim()
     lista_modelos = list(CASCATA_MODELOS.get(perfil, CASCATA_MODELOS["padrao"]))
     if forcar_fallback and len(lista_modelos) > 1:
@@ -330,6 +382,27 @@ def chamar_claude(
             except Exception as e:
                 ultimo_erro = e
                 continue
+
+    # 3. Failover ultra-rápido para Groq / OpenRouter (se NVIDIA NIM falhar/oscilar)
+    for prov_nome, prov_url, prov_key_var, prov_mod in (
+        ("Groq", "https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
+        ("OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY", "google/gemini-2.5-flash"),
+    ):
+        pkey = _obter_chave_fcc(prov_key_var)
+        if not pkey:
+            continue
+        try:
+            res = _executar_post_ia(
+                prov_url,
+                {"model": prov_mod, "messages": messages, "max_tokens": max_tok, "temperature": temp, "top_p": tp},
+                {"Content-Type": "application/json", "Authorization": f"Bearer {pkey}"},
+                15,
+            )
+            if res.strip():
+                print(f"> [IA] Failover {prov_nome} ({prov_mod}) respondeu com sucesso!", flush=True)
+                return res
+        except Exception as e:
+            ultimo_erro = e
 
     if ultimo_erro:
         raise RuntimeError(f"Falha em todos os modelos da esteira de IA: {ultimo_erro}")
