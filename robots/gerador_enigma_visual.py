@@ -893,7 +893,10 @@ def preparar_enigma_para_tema(
             ]
             if cid != "jhonatansatiro1":
                 pool_rotacao.append("radar_tatico")
-            cands_tipo = [t for t in pool_rotacao if t not in tipos_recentes[:4]]
+            tipos_ja_usados_all = {str(h.get("enigma_tipo")) for h in historico_en if h.get("enigma_tipo")}
+            cands_tipo = [t for t in pool_rotacao if t not in tipos_ja_usados_all]
+            if not cands_tipo:
+                cands_tipo = [t for t in pool_rotacao if t not in tipos_recentes[:4]]
             tipo_ativo = random.SystemRandom().choice(cands_tipo if cands_tipo else pool_rotacao)
 
     pos_cod_usado = ""
