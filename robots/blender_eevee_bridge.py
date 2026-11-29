@@ -70,10 +70,10 @@ scene.frame_end = {int(frames)}
 scene.render.filepath = r"{str(out_p)}"
 """
     if eh_video:
-        header_bpy += """scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.ffmpeg.format = 'MPEG4'
-scene.render.ffmpeg.codec = 'H264'
-scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
+        tmp_frames_dir = Path(tempfile.mkdtemp(prefix="blender_frames_"))
+        header_bpy += f"""scene.render.filepath = r"{str(tmp_frames_dir / 'frame_')}"
+scene.render.image_settings.file_format = 'JPEG'
+scene.render.image_settings.quality = 92
 """
     else:
         header_bpy += """scene.render.image_settings.file_format = 'PNG'
@@ -98,6 +98,26 @@ scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
             timeout=timeout,
             creationflags=flags,
         )
-        return res.returncode == 0 and out_p.exists() and out_p.stat().st_size > 10_000
+        if res.returncode != 0:
+            return False
+        if eh_video:
+            import imageio_ffmpeg
+            ff = imageio_ffmpeg.get_ffmpeg_exe()
+            r_mux = subprocess.run(
+                [
+                    ff, "-y", "-framerate", str(int(fps)),
+                    "-i", str(tmp_frames_dir / "frame_%04d.jpg"),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                    str(out_p),
+                ],
+                capture_output=True,
+                timeout=60,
+                creationflags=flags,
+            )
+            shutil.rmtree(tmp_frames_dir, ignore_errors=True)
+            return r_mux.returncode == 0 and out_p.exists() and out_p.stat().st_size > 10_000
+        return out_p.exists() and out_p.stat().st_size > 10_000
     finally:
         tmp_py.unlink(missing_ok=True)
+        if eh_video:
+            shutil.rmtree(tmp_frames_dir, ignore_errors=True)
