@@ -91,7 +91,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ## Auditoria Automática Recente
 
 <!-- AUTO_AUDIT_START -->
-- **Última Auditoria:** `2026-11-30T15:15:50`
+- **Última Auditoria:** `2026-11-30T15:21:09`
 - **Status de Integridade:** **✅ PASSOU (Íntegro e Validado Localmente)**
 - **Canais Configurados (fonte de verdade: `content/canais.json`):** `5` (ativo: `drama-shorts-play` — `jhonatansatiro1, jhonatan-diaadia, spot-the-glitch, constelacao-sistemica-terapia, drama-shorts-play`)
 
@@ -120,5 +120,5 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ### Últimos Registros Multi-IA (`content/historico-auditoria-ia.json`)
 | Data/Hora | IA / Autor | Auditoria | Resumo |
 |---|---|---|---|
-| `2026-11-30T15:15:50` | `Antigravity/IA` | ✅ PASSOU | Posicionamento da legenda e placa do falante recalibrados para a Safe Zone inferior eliminando sobreposicao aos rostos dos personagens |
+| `2026-11-30T15:21:09` | `Antigravity/IA` | ✅ PASSOU | Sincronizacao labial por Visemas anatomicos Rhubarb Lip Sync integrada aos personagens 2D e modulada por amplitude RMS |
 <!-- AUTO_AUDIT_END -->

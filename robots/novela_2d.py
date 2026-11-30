@@ -1597,6 +1597,7 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
                                     abertura_boca=boca_val,
                                     piscar=piscar_val,
                                     traje="padrao",
+                                    fonema=ph_v,
                                 )
                                 char_np = cv2.cvtColor(np.array(char_pil), cv2.COLOR_RGBA2BGRA)
                                 ch_h, ch_w = char_np.shape[:2]

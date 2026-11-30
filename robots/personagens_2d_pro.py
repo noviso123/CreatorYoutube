@@ -18,7 +18,8 @@ def desenhar_personagem_vetorial_2d(
     machucado: bool = False,
     oculos: bool = False,
     joias: bool = True,
-    tamanho=(900, 1300)
+    tamanho=(900, 1300),
+    **kwargs
 ) -> Image.Image:
     cw, ch = tamanho
     img = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
@@ -184,28 +185,82 @@ def desenhar_personagem_vetorial_2d(
     # Nariz sutil
     d.line([(450, 475), (442, 545), (458, 552)], fill=p["pele_sombra"], width=5)
 
-    # Boca sincronizada
+    # Boca anatômica sincronizada por Visemas (Rhubarb Lip Sync: A, B, C, D, E, F, G, H, X) + Envelope RMS
     my = 605
-    h_boca = int(6 + abertura_boca * 30)
-    if abertura_boca > 0.15:
-        d.chord([405, my - h_boca // 2, 495, my + h_boca], 0, 180, fill=(95, 20, 25, 255), outline=(160, 40, 50, 255), width=3)
-        d.rectangle([415, my - h_boca // 2 + 2, 485, my + 4], fill=(250, 250, 252, 255))
-    else:
-        if emocao == "choro":
-            d.arc([405, my, 495, my + 30], 180, 360, fill=(145, 45, 50, 255), width=6)
-        elif emocao == "sorriso":
-            d.arc([405, my - 12, 495, my + 18], 10, 170, fill=(160, 40, 50, 255), width=6)
-        else:
-            d.line([(410, my), (490, my)], fill=(145, 45, 50, 255), width=6)
+    # Formatos de boca anatômicos por visema fonético
+    # X/A: Boca fechada ou repouso sutil
+    # B: Lábios levemente entreabertos (consoantes labiais M, B, P)
+    # C: Boca aberta média com dentes visíveis (S, T, D, N, K, G, L)
+    # D: Boca bem aberta oval (vogal aberta AA, AH)
+    # E: Boca aberta arredondada moderada (AO, ER)
+    # F: Lábio inferior toca dentes superiores (F, V)
+    # G: Boca arredondada projetada para frente com lábios esticados (W, OO, U)
+    # H: Boca muito aberta retangular/oval ampla (L, vogais longas)
+    fonema = str(kwargs.get("fonema", "X")).upper() if kwargs else "X"
+    if fonema not in ("A", "B", "C", "D", "E", "F", "G", "H", "X"):
+        fonema = "X" if abertura_boca < 0.1 else "C"
 
-    # Barba alinhada
+    cor_labio = (155, 42, 48, 255) if p["feminino"] else (135, 40, 42, 255)
+    cor_labio_contorno = (185, 55, 65, 255) if p["feminino"] else (160, 48, 50, 255)
+    cor_fundo_boca = (75, 12, 18, 255)
+    cor_dente = (252, 252, 254, 255)
+    cor_lingua = (215, 75, 85, 255)
+
+    if fonema in ("X", "A") and abertura_boca < 0.12:
+        # Repouso / Fechada
+        if emocao == "choro":
+            d.arc([405, my, 495, my + 30], 180, 360, fill=cor_labio, width=6)
+        elif emocao == "sorriso":
+            d.arc([405, my - 12, 495, my + 18], 10, 170, fill=cor_labio, width=6)
+        else:
+            d.line([(412, my), (488, my)], fill=cor_labio, width=6)
+            d.ellipse([406, my - 3, 414, my + 3], fill=cor_labio_contorno)
+            d.ellipse([486, my - 3, 494, my + 3], fill=cor_labio_contorno)
+    elif fonema == "B":
+        # Consoantes labiais M, B, P: lábios pressionados juntos com leve fenda
+        h_b = int(4 + abertura_boca * 10)
+        d.chord([410, my - h_b, 490, my + h_b], 0, 360, fill=cor_labio_contorno)
+        d.line([(414, my), (486, my)], fill=cor_fundo_boca, width=3)
+    elif fonema == "F":
+        # Consoantes dento-labiais F, V: dentes superiores expostos sobre o lábio inferior
+        h_b = int(12 + abertura_boca * 16)
+        d.chord([412, my - 4, 488, my + h_b], 0, 180, fill=cor_fundo_boca, outline=cor_labio, width=3)
+        d.rectangle([420, my - 4, 480, my + 4], fill=cor_dente)
+        d.arc([412, my + 4, 488, my + h_b + 4], 0, 180, fill=cor_labio_contorno, width=4)
+    elif fonema in ("G", "E"):
+        # Arredondado OO, W, O, U: formato oval fechado com abertura central circular
+        rx = int(22 + abertura_boca * 12)
+        ry = int(14 + abertura_boca * 18)
+        d.ellipse([450 - rx, my - ry, 450 + rx, my + ry], fill=cor_fundo_boca, outline=cor_labio_contorno, width=4)
+        if ry > 12:
+            d.ellipse([442, my + ry // 3, 458, my + ry - 2], fill=cor_lingua)
+    elif fonema in ("D", "H"):
+        # Vogal aberta ampla A, AH: abertura vertical generosa com dentes e língua visíveis
+        rx = int(36 + abertura_boca * 16)
+        ry = int(18 + abertura_boca * 32)
+        d.chord([450 - rx, my - ry // 2, 450 + rx, my + ry], 0, 180, fill=cor_fundo_boca, outline=cor_labio, width=4)
+        # Dentes superiores
+        d.rectangle([450 - rx + 10, my - ry // 2 + 2, 450 + rx - 10, my - ry // 2 + 10], fill=cor_dente)
+        # Língua
+        d.chord([450 - rx + 14, my + ry // 2, 450 + rx - 14, my + ry], 0, 180, fill=cor_lingua)
+    else:
+        # Fonema C e demais: abertura média típica com sorriso/articulação
+        rx = int(42 + abertura_boca * 14)
+        ry = int(10 + abertura_boca * 24)
+        d.chord([450 - rx, my - ry // 2, 450 + rx, my + ry], 0, 180, fill=cor_fundo_boca, outline=cor_labio, width=4)
+        d.rectangle([450 - rx + 8, my - ry // 2 + 2, 450 + rx - 8, my + 4], fill=cor_dente)
+        if ry > 14:
+            d.chord([450 - rx + 14, my + ry // 2, 450 + rx - 14, my + ry], 0, 180, fill=cor_lingua)
+
+    # Barba alinhada com a nova boca anatômica
     if not p["feminino"] and p.get("barba"):
         d.chord([305, 535, 595, 715], 0, 180, fill=p["cabelo"])
         d.ellipse([395, 585, 505, 635], fill=p["pele"])
-        if abertura_boca > 0.15:
-            d.chord([405, my - h_boca // 2, 495, my + h_boca], 0, 180, fill=(95, 20, 25, 255))
-        else:
+        if fonema in ("X", "A") and abertura_boca < 0.12:
             d.line([(415, my), (485, my)], fill=(120, 30, 35, 255), width=5)
+        else:
+            # Cavidade da boca esculpida na barba
+            d.chord([412, my - 8, 488, my + 20], 0, 180, fill=cor_fundo_boca, outline=(135, 40, 42, 255), width=3)
 
     # Óculos
     if oculos or char_id == "beatriz":
