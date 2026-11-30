@@ -770,7 +770,27 @@ def _aplicar_vinheta_cinema(bg):
 
 
 def make_bg(cenario="escritorio"):
-    # Integração nativa com o motor vetorial 2D canônico refinado (Paris, Jato, Cobertura, Hospital, Diretoria)
+    # 1. Tentar renderizar ou carregar maquete 3D nativa via Three.js Playwright Headless
+    try:
+        from robots.render_3d_bridge import renderizar_imagem_3d
+        c_low = str(cenario).lower()
+        mapa_3d = {
+            "sala": "sala", "mansao": "sala", "mansao_luxo": "sala", "cobertura": "sala",
+            "escritorio": "escritorio", "diretoria": "escritorio", "holding": "escritorio",
+            "predio": "predio", "cidade": "predio", "rua": "predio", "noturno": "predio",
+            "hospital": "sala", "quarto": "sala"
+        }
+        tipo_3d = mapa_3d.get(c_low, "sala")
+        cache_3d_p = _ROOT_DIR / "saida" / "cache_3d_cenarios" / f"bg_3d_{tipo_3d}.png"
+        if not cache_3d_p.exists():
+            renderizar_imagem_3d(tipo=tipo_3d, caminho_saida=cache_3d_p, largura=1080, altura=1920, mood="dusk")
+        if cache_3d_p.exists() and cache_3d_p.stat().st_size > 2000:
+            pil_3d = Image.open(str(cache_3d_p)).convert("RGB")
+            return _aplicar_vinheta_cinema(pil_3d.resize((W + 160, H + 160), Image.Resampling.LANCZOS))
+    except Exception:
+        pass
+
+    # 2. Integração nativa com o motor vetorial 2D canônico refinado (Paris, Jato, Cobertura, Hospital, Diretoria)
     try:
         from robots.renderizador_2d_canonico import (
             desenhar_cenario_cobertura,
@@ -1552,8 +1572,17 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
                             img_src, item["asset"], anim_char, rms_v, global_frame, f, action=act_name, phoneme=ph_v
                         )
                     else:
-                        # Fallback inteligente: Composição do personagem 2D vetorial diretamente sobre o cenário
-                        anim_img = img_src.copy()
+                        # Composição Cinematográfica em Camadas com Efeito 3D, Profundidade de Campo e Paralaxe
+                        bg_base = img_src.copy()
+                        # 1. Profundidade de Campo (DoF) no Fundo 3D
+                        k_blur = 15 if (cin_shot and "close" in str(cin_shot).lower()) else 7
+                        bg_dof = cv2.GaussianBlur(bg_base, (k_blur, k_blur), 0)
+                        # Movimento de câmera no fundo com paralaxe suave (0.5x da velocidade da câmera)
+                        para_dx = int(math.sin(prog * math.pi) * 24.0)
+                        para_dy = int(math.cos(prog * math.pi) * 12.0)
+                        M_bg = np.float32([[1, 0, para_dx], [0, 1, para_dy]])
+                        anim_img = cv2.warpAffine(bg_dof, M_bg, (bg_dof.shape[1], bg_dof.shape[0]), borderMode=cv2.BORDER_REPLICATE)
+
                         spk_id = item.get("char", "helena")
                         if spk_id != "narrador":
                             try:
@@ -1571,20 +1600,31 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
                                 )
                                 char_np = cv2.cvtColor(np.array(char_pil), cv2.COLOR_RGBA2BGRA)
                                 ch_h, ch_w = char_np.shape[:2]
-                                target_h = int(H * 0.72)
+                                target_h = int(H * 0.74)
                                 target_w = int(ch_w * (target_h / ch_h))
                                 char_resized = cv2.resize(char_np, (target_w, target_h), interpolation=cv2.INTER_AREA)
 
-                                # Posição na tela (esquerda ou direita dependendo da cena)
+                                # Posição na tela com sutil respiração / oscilação física sincronizada
                                 spk_left = (item.get("idx", 0) % 2 == 0)
-                                x_offset = 60 if spk_left else (W - target_w - 60)
-                                y_offset = H - target_h - 110
+                                bob_y = int(math.sin(global_frame * 0.18) * 6.0)
+                                bob_x = int(math.cos(global_frame * 0.12) * 4.0)
+                                x_offset = max(10, min(W - target_w - 10, (70 + bob_x) if spk_left else (W - target_w - 70 + bob_x)))
+                                y_offset = max(10, min(H - target_h - 10, H - target_h - 105 + bob_y))
 
                                 alpha_s = char_resized[:, :, 3] / 255.0
+                                # Iluminação 3D Rim Light (realce dourado na silhueta do personagem contra o fundo)
+                                rim_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+                                mask_u8 = (alpha_s * 255).astype(np.uint8)
+                                dilated_mask = cv2.dilate(mask_u8, rim_kernel, iterations=1)
+                                rim_edge = cv2.subtract(dilated_mask, mask_u8).astype(np.float32) / 255.0
+
+                                roi_bg = anim_img[y_offset:y_offset+target_h, x_offset:x_offset+target_w]
                                 for c_idx in range(3):
-                                    anim_img[y_offset:y_offset+target_h, x_offset:x_offset+target_w, c_idx] = (
-                                        alpha_s * char_resized[:, :, c_idx] +
-                                        (1.0 - alpha_s) * anim_img[y_offset:y_offset+target_h, x_offset:x_offset+target_w, c_idx]
+                                    # Cor de luz de recorte 3D (âmbar quente / azul volumétrico)
+                                    rim_val = 160.0 * rim_edge if c_idx == 0 else (210.0 * rim_edge if c_idx == 1 else 255.0 * rim_edge)
+                                    char_cor = np.clip(char_resized[:, :, c_idx] + rim_val, 0, 255)
+                                    roi_bg[:, :, c_idx] = (
+                                        alpha_s * char_cor + (1.0 - alpha_s) * roi_bg[:, :, c_idx]
                                     ).astype(np.uint8)
                             except Exception as _e_comp:
                                 pass
