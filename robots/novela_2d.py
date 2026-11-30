@@ -67,6 +67,7 @@ from robots.fabrica_novela_2d import (
     _criar_card_tela,
     _criar_overlay_hud,
     _criar_overlay_legenda,
+    _estruturar_legenda_karaoke,
     _desenhar_onda_vocal,
     _paginar_legenda,
     _recorte_camera_25d,
@@ -1418,8 +1419,13 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
             hk = (item["act"], item["local"], item["char"])
             if hk not in hud_cache:
                 hud_cache[hk] = _criar_overlay_hud(item["act"], item["local"], item["char"])
-            pages = _paginar_legenda(item["text"], max_chars_per_page=62)
-            cap_cache[item["idx"]] = [_criar_overlay_legenda(pg, item["char"]) for pg in pages]
+            cap_cache[item["idx"]] = _estruturar_legenda_karaoke(
+                text=item["text"],
+                speaker_key=item["char"],
+                words_timing=item.get("words_timing", []),
+                trim_offset_s=item.get("trim_offset_s", 0.0),
+                max_chars_per_page=62,
+            )
 
         ep_titulo = f"EPISÓDIO {ep_num:02d}"
         gancho = "CONTINUA NA PRÓXIMA TEMPORADA..." if ep_num >= total_eps else f"CONTINUA NO EPISÓDIO {ep_num + 1:02d}..."
@@ -1604,8 +1610,17 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
                     _blend_roi(fr, roi_spk)
                     _desenhar_onda_vocal(fr, item["char"], rms_v)
 
+                    # Legenda em modo Karaokê sincronizada frame a frame no tempo exato
+                    t_frame_s = f / float(FPS)
                     pg_idx = min(n_pages - 1, int((f / max(1, sf)) * n_pages))
-                    _blend_roi(fr, pages_ov[pg_idx])
+                    pg_info = pages_ov[pg_idx]
+                    active_w = -1
+                    for w_i, pw in enumerate(pg_info["words"]):
+                        if pw["has_timing"] and (pw["start"] <= t_frame_s <= pw["end"]):
+                            active_w = w_i
+                            break
+                    roi_legenda = pg_info["overlays"].get(active_w) or pg_info["overlays"][-1]
+                    _blend_roi(fr, roi_legenda)
 
                     feeder.write(fr)
                     global_frame += 1

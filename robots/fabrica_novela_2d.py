@@ -98,7 +98,8 @@ async def _synth_single_line(idx: int, item: dict, cache_dir: Path, sem: asyncio
     key_str = f"{item['char']}|{cfg['voice']}|{cfg['pitch']}|{item.get('rate','+0%')}|{item['text']}"
     digest = hashlib.md5(key_str.encode("utf-8")).hexdigest()[:12]
     wav_path = cache_dir / f"speech_{digest}.wav"
-    if wav_path.exists() and wav_path.stat().st_size > 2000:
+    words_json_path = cache_dir / f"words_{digest}.json"
+    if wav_path.exists() and wav_path.stat().st_size > 2000 and words_json_path.exists():
         return wav_path
 
     mp3_path = cache_dir / f"speech_{digest}.mp3"
@@ -108,13 +109,35 @@ async def _synth_single_line(idx: int, item: dict, cache_dir: Path, sem: asyncio
             "clarice", "advogada", "executiva_eu", "jornalista", "modelo_paris",
         )
         fallback = "pt-BR-FranciscaNeural" if item["char"] in _female_chars else "pt-BR-AntonioNeural"
+        words_timing = []
         for attempt in range(4):
             voice = cfg["voice"] if attempt < 2 else fallback
             pitch = cfg["pitch"] if attempt < 2 else "+0Hz"
             try:
-                comm = edge_tts.Communicate(item["text"], voice, rate=item.get("rate", "+0%"), pitch=pitch)
-                await comm.save(str(mp3_path))
-                break
+                comm = edge_tts.Communicate(
+                    item["text"], voice,
+                    rate=item.get("rate", "+0%"),
+                    pitch=pitch,
+                    boundary="WordBoundary"
+                )
+                audio_data = bytearray()
+                words_timing = []
+                async for chunk in comm.stream():
+                    if chunk["type"] == "WordBoundary":
+                        words_timing.append({
+                            "word": chunk["text"],
+                            "start": chunk["offset"] / 10_000_000,
+                            "end": (chunk["offset"] + chunk["duration"]) / 10_000_000,
+                        })
+                    elif chunk["type"] == "audio":
+                        audio_data.extend(chunk["data"])
+                
+                if audio_data:
+                    with open(str(mp3_path), "wb") as f_mp3:
+                        f_mp3.write(audio_data)
+                    with open(str(words_json_path), "w", encoding="utf-8") as f_json:
+                        json.dump(words_timing, f_json, ensure_ascii=False, indent=2)
+                    break
             except Exception:
                 if attempt == 3:
                     raise
@@ -274,6 +297,17 @@ def montar_timeline_audio(roteiro: list[dict], wav_paths: list[Path], out_dir: P
         else:
             seg_phonemes = seg_phonemes[:n_frames]
 
+        # Carregar timestamps palavra por palavra gerados pelo Edge-TTS
+        words_timing = []
+        words_json_path = wp.parent / wp.name.replace("speech_", "words_").replace(".wav", ".json")
+        if words_json_path.exists():
+            try:
+                words_timing = json.loads(words_json_path.read_text(encoding="utf-8"))
+            except Exception:
+                words_timing = []
+
+        trim_offset_s = trim_s0 / float(SAMPLE_RATE)
+
         timeline.append({
             **item,
             "idx": i,
@@ -282,6 +316,8 @@ def montar_timeline_audio(roteiro: list[dict], wav_paths: list[Path], out_dir: P
             "speech_frames": max(1, int(len(speech_i16) / SAMPLE_RATE * FPS)),
             "rms": rms_norm,
             "phonemes": seg_phonemes,
+            "words_timing": words_timing,
+            "trim_offset_s": trim_offset_s,
         })
         chunks.append(seg)
         cursor_sample += seg_samples
@@ -364,8 +400,11 @@ def _empacotar_roi(canvas: Image.Image, box: tuple[int, int, int, int]):
     return (x0, y0, x1, y1, premult, inv_alpha)
 
 
-def _criar_overlay_legenda(page_text: str, speaker_key: str):
-    """Pre-renderiza legenda na zona segura inferior (ROI uint16 premultiplicado)."""
+def _criar_overlay_legenda(page_text: str, speaker_key: str, active_word_idx: int = -1):
+    """Pre-renderiza legenda na zona segura inferior (ROI uint16 premultiplicado).
+    
+    Se active_word_idx >= 0, destaca a palavra com cor ouro brilhante (karaokê palavra por palavra).
+    """
     canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(canvas)
     lines = _wrap_text_lines(d, page_text, FONT_CAPTION, max_width=860)
@@ -386,6 +425,7 @@ def _criar_overlay_legenda(page_text: str, speaker_key: str):
     )
 
     y = base_y
+    global_word_count = 0
     for ln in lines:
         words = ln.split()
         space_w = d.textbbox((0, 0), " ", font=FONT_CAPTION)[2]
@@ -395,12 +435,92 @@ def _criar_overlay_legenda(page_text: str, speaker_key: str):
 
         for w, ww in zip(words, word_widths):
             clean_u = _strip_accents_upper(w)
-            color = (255, 214, 68, 255) if clean_u in HIGHLIGHT_KEYWORDS else (255, 255, 255, 255)
-            d.text((cx, y), w, font=FONT_CAPTION, fill=color, stroke_width=5, stroke_fill=(0, 0, 0, 255))
+            is_active = (global_word_count == active_word_idx)
+            is_spoken = (active_word_idx >= 0 and global_word_count < active_word_idx)
+
+            if is_active:
+                color = (255, 225, 45, 255)  # Dourado vívido (karaokê na palavra exata falada)
+                stroke_col = (140, 60, 0, 255)
+                strk_w = 6
+                # Cápsula de brilho na palavra ativa
+                cap_x0 = max(x0 + 4, cx - 6)
+                cap_y0 = y - 4
+                cap_x1 = min(x0 + box_w - 4, cx + ww + 6)
+                cap_y1 = y + line_h - 10
+                d.rounded_rectangle([cap_x0, cap_y0, cap_x1, cap_y1], radius=8, fill=(255, 215, 0, 55), outline=(255, 215, 0, 160), width=2)
+            elif is_spoken:
+                color = (255, 255, 255, 255)  # Branco nítido para palavras já cantadas
+                stroke_col = (0, 0, 0, 255)
+                strk_w = 4
+            elif clean_u in HIGHLIGHT_KEYWORDS:
+                color = (255, 214, 68, 255)  # Palavra-chave de drama
+                stroke_col = (0, 0, 0, 255)
+                strk_w = 5
+            else:
+                color = (215, 222, 235, 230)  # Texto pendente legível e suave
+                stroke_col = (0, 0, 0, 255)
+                strk_w = 4
+
+            d.text((cx, y), w, font=FONT_CAPTION, fill=color, stroke_width=strk_w, stroke_fill=stroke_col)
             cx += ww + space_w
+            global_word_count += 1
         y += line_h
 
     return _empacotar_roi(canvas, (x0 - 4, y_box0 - 4, x0 + box_w + 4, y_box1 + 4))
+
+
+def _estruturar_legenda_karaoke(text: str, speaker_key: str, words_timing: list[dict], trim_offset_s: float = 0.0, max_chars_per_page: int = 64):
+    """Estrutura as páginas e pré-computa os estados de karaokê palavra por palavra com timing exato."""
+    pages = _paginar_legenda(text, max_chars_per_page=max_chars_per_page)
+    pages_data = []
+    idx_wt = 0
+
+    for pg_idx, pg_text in enumerate(pages):
+        raw_words = pg_text.split()
+        page_words = []
+        for rw in raw_words:
+            clean_rw = re.sub(r"[^A-Za-z0-9À-ÿ]", "", rw).lower()
+            timing = None
+            if idx_wt < len(words_timing):
+                wt = words_timing[idx_wt]
+                clean_wt = re.sub(r"[^A-Za-z0-9À-ÿ]", "", wt.get("word", "")).lower()
+                if clean_rw == clean_wt or clean_rw.startswith(clean_wt) or clean_wt.startswith(clean_rw):
+                    timing = wt
+                    idx_wt += 1
+                else:
+                    for j in range(idx_wt, min(len(words_timing), idx_wt + 4)):
+                        if re.sub(r"[^A-Za-z0-9À-ÿ]", "", words_timing[j].get("word", "")).lower() == clean_rw:
+                            timing = words_timing[j]
+                            idx_wt = j + 1
+                            break
+            w_start = max(0.0, timing["start"] - trim_offset_s) if timing else 0.0
+            w_end = max(w_start + 0.12, timing["end"] - trim_offset_s) if timing else 0.0
+            page_words.append({
+                "word": rw,
+                "clean": clean_rw,
+                "start": w_start,
+                "end": w_end,
+                "has_timing": timing is not None,
+            })
+
+        # Pré-computar os overlays da página:
+        # Estado -1: nenhum destaque ativo
+        # Estado i: palavra de índice i destacada
+        n_w = len(page_words)
+        overlays_by_state = {
+            -1: _criar_overlay_legenda(pg_text, speaker_key, active_word_idx=-1)
+        }
+        for w_i in range(n_w):
+            overlays_by_state[w_i] = _criar_overlay_legenda(pg_text, speaker_key, active_word_idx=w_i)
+
+        pages_data.append({
+            "page_idx": pg_idx,
+            "text": pg_text,
+            "words": page_words,
+            "overlays": overlays_by_state,
+        })
+
+    return pages_data
 
 
 def _criar_overlay_hud(act: str, local: str, speaker_key: str):
@@ -606,15 +726,20 @@ def produzir_episodio_completo(out_mp4: Path | None = None) -> Path:
         hr = cv2.resize(bgr, (1440, 2560), interpolation=cv2.INTER_CUBIC)
         imgs_hr[key] = (hr.astype(np.float32) * vig_hr).astype(np.uint8)
 
-    # Pre-render HUDs e legendas
+    # Pre-render HUDs e legendas em modo karaokê sincronizado
     hud_cache = {}
     cap_cache = {}
     for item in timeline:
         hk = (item["act"], item["local"], item["char"])
         if hk not in hud_cache:
             hud_cache[hk] = _criar_overlay_hud(item["act"], item["local"], item["char"])
-        pages = _paginar_legenda(item["text"])
-        cap_cache[item["idx"]] = [_criar_overlay_legenda(pg, item["char"]) for pg in pages]
+        cap_cache[item["idx"]] = _estruturar_legenda_karaoke(
+            text=item["text"],
+            speaker_key=item["char"],
+            words_timing=item.get("words_timing", []),
+            trim_offset_s=item.get("trim_offset_s", 0.0),
+            max_chars_per_page=64,
+        )
 
     # Card de encerramento
     outro_card_base = _criar_card_tela("FIM DO EPISÓDIO 01", GANCHO_FINAL, cv2.resize(imgs_hr["confronto"], (W, H)), "DRAMA SHORTS PLAY • INSCREVA-SE")
@@ -665,9 +790,18 @@ def produzir_episodio_completo(out_mp4: Path | None = None) -> Path:
             rms_v = rms_list[f] if f < len(rms_list) else 0.0
             _desenhar_onda_vocal(fr, item["char"], rms_v)
 
-            # Legenda paginada proporcionalmente ao tempo de fala
+            # Legenda em modo Karaokê sincronizada frame a frame no tempo exato
+            t_frame_s = f / float(FPS)
             pg_idx = min(n_pages - 1, int((f / max(1, sf)) * n_pages))
-            _blend_roi(fr, pages_ov[pg_idx])
+            pg_info = pages_ov[pg_idx]
+            # Determinar a palavra ativa no frame exato
+            active_w = -1
+            for w_i, pw in enumerate(pg_info["words"]):
+                if pw["has_timing"] and (pw["start"] <= t_frame_s <= pw["end"]):
+                    active_w = w_i
+                    break
+            roi_legenda = pg_info["overlays"].get(active_w) or pg_info["overlays"][-1]
+            _blend_roi(fr, roi_legenda)
 
             proc.stdin.write(fr.tobytes())
             global_frame += 1
