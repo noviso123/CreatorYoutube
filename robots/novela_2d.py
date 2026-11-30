@@ -117,9 +117,14 @@ CHARS = {
     "patricia":     {"voice": "pt-BR-FranciscaNeural",           "pitch": "-4Hz",  "country": "BR", "suit": (40, 85, 75, 255),   "tie": None,               "skin": (236, 198, 172, 255), "hair": (30, 25, 25, 255),   "eye_color": (35, 105, 75, 255),  "long_hair": True,  "glasses": True,  "beard": False, "jewelry": True},
     "eduardo":      {"voice": "pt-PT-DuarteNeural",              "pitch": "-14Hz", "country": "BR", "suit": (30, 30, 35, 255),   "tie": (190, 30, 30, 255), "skin": (220, 178, 148, 255), "hair": (160, 165, 175, 255),"eye_color": (60, 60, 65, 255),   "long_hair": False, "glasses": True,  "beard": True,  "jewelry": False},
     "renata":       {"voice": "pt-BR-ThalitaMultilingualNeural", "pitch": "+4Hz",  "country": "BR", "suit": (140, 35, 60, 255),  "tie": None,               "skin": (238, 200, 176, 255), "hair": (185, 135, 60, 255), "eye_color": (120, 75, 35, 255),  "long_hair": True,  "glasses": False, "beard": False, "jewelry": True},
+    # Personagens Infantis (Menino e Menina)
+    "leo_crianca":  {"voice": "pt-BR-AntonioNeural",             "pitch": "+32Hz", "rate": "+8%",  "country": "BR", "suit": (35, 75, 145, 255),  "tie": (225, 65, 45, 255), "skin": (246, 212, 190, 255), "hair": (55, 38, 28, 255),   "eye_color": (45, 85, 130, 255),  "long_hair": False, "glasses": False, "beard": False, "jewelry": False, "crianca": True},
+    "nina_crianca": {"voice": "pt-BR-FranciscaNeural",           "pitch": "+26Hz", "rate": "+10%", "country": "BR", "suit": (235, 75, 130, 255), "tie": None,               "skin": (248, 215, 195, 255), "hair": (195, 145, 65, 255), "eye_color": (35, 120, 85, 255),  "long_hair": True,  "glasses": False, "beard": False, "jewelry": False, "crianca": True},
 }
 
 _ELENCO_CORES_E_ROTULOS = {
+    "leo_crianca":  {"label": "LÉO",        "color": (59, 130, 246)},
+    "nina_crianca": {"label": "NINA",       "color": (244, 114, 182)},
     "ricardo":      {"label": "RICARDO",    "color": (180, 145, 55)},
     "henrique":     {"label": "HENRIQUE",   "color": (56, 189, 248)},
     "clarice":      {"label": "CLARICE",    "color": (236, 72, 153)},

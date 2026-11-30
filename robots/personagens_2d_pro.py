@@ -76,6 +76,30 @@ def desenhar_personagem_vetorial_2d(
             "barba": False,
             "feminino": False,
         },
+        # Personagens Infantis (Menino e Menina com proporções infantis fofas)
+        "leo_crianca": {
+            "pele": (246, 212, 190, 255),
+            "pele_sombra": (225, 180, 155, 255),
+            "cabelo": (55, 38, 28, 255),
+            "olhos": (45, 85, 130, 255),
+            "terno": (35, 75, 145, 255), # Jaquetinha azul
+            "terno_detalhe": (25, 55, 115, 255),
+            "camisa": (250, 250, 255, 255),
+            "gravata": (225, 65, 45, 255), # Gravatinha borboleta ou camiseta
+            "barba": False,
+            "feminino": False,
+            "crianca": True,
+        },
+        "nina_crianca": {
+            "pele": (248, 215, 195, 255),
+            "pele_sombra": (228, 185, 160, 255),
+            "cabelo": (195, 145, 65, 255), # Cabelinho loiro/castanho claro
+            "olhos": (35, 120, 85, 255),
+            "vestido": (235, 75, 130, 255), # Vestidinho rosa/cereja
+            "vestido_detalhe": (195, 45, 95, 255),
+            "feminino": True,
+            "crianca": True,
+        },
     }
 
     p = paletas.get(char_id, paletas["gabriel"])
