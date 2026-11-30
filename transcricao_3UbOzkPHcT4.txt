@@ -1,0 +1,746 @@
+[00:00] Foi descoberto um novo nicho muito
+[00:02] viral, provavelmente você já se esbarrou
+[00:05] com um vídeo parecido com esse daqui.
+[00:07] >> do lado da sua casa para fazer uma vaga
+[00:09] para o seu carro, você não vai ter uma
+[00:10] garagem, vai ter um carro enterrado.
+[00:13] Porque a terra cortada em pé
+[00:14] >> Provavelmente você já viu milhares de
+[00:16] vídeos como esse. Tá viralizando muito,
+[00:18] como você pode ver esse daqui em
+[00:19] específico tá com 225.000 curtidas aqui
+[00:22] no YouTube Shorts. Esse canal aqui já tá
+[00:24] com 300.000 inscritos e olha a
+[00:26] quantidade de views, mano, 600.000, 4
+[00:28] milhões, 6 milhões. Tem mais esse outro
+[00:31] canal aqui de exemplo, enfim, posso
+[00:32] pegar vários exemplos aqui no TikTok, no
+[00:34] YouTube. Esse tipo de vídeo tá muito
+[00:36] viral. Mas o mais insano de tudo é que
+[00:39] esse tipo de nicho, ele é muito fácil e
+[00:42] muito barato de fazer comparado aos
+[00:45] outros. Porque nesse caso em específico,
+[00:48] você não precisa de uma IA de geração de
+[00:50] vídeo. Para você que não sabe, o
+[00:52] conjunto de IA mais caro que a gente tem
+[00:55] hoje no mercado é as IAs que geram
+[00:57] vídeo. Ela precisa gerar frame a frame,
+[01:00] é muito caro e mesmo que você consiga
+[01:02] rodar uma no seu computador, já mostrei
+[01:04] diversos aqui no canal, ainda assim é
+[01:06] muito pesado. Para você ter uma noção, a
+[01:08] OpenAI, dona do ChatGPT, tinha um
+[01:11] gerador de vídeo chamado Sora 2, eles
+[01:14] cancelaram o projeto, abandonaram porque
+[01:17] era caro demais para se manter e o lucro
+[01:20] não compensava. Aí você deve se
+[01:22] perguntar, tá, mas se não usa IA de
+[01:24] geração de vídeo, como que esse vídeo é
+[01:26] criado? É criado é utilizando uma
+[01:28] animação 3D, mas é tudo programação,
+[01:31] tudo HTML e 3JS. Só que fica tranquilo,
+[01:35] porque nesse vídeo eu irei te ensinar da
+[01:37] melhor forma possível, de uma forma tão
+[01:40] simples, mas tão fácil de fazer que
+[01:42] qualquer um consegue, você pode ser o
+[01:44] mais preguiçoso possível que, cara, eu
+[01:47] deixei tudo pronto para você, deixei
+[01:49] todos os assets, deixei prompts mestre.
+[01:52] Basicamente, eu fiz um pack que você vai
+[01:54] mandar para o seu agente de IA, seja o
+[01:56] Claude ou o ChatGPT. Esse pack, ele tem
+[01:59] tudo que precisa. Todos os assets,
+[02:01] personagens, cenários,
+[02:04] toda a estrutura para IA seguir, todas
+[02:06] as regras.
+[02:07] A única coisa que você vai precisar
+[02:09] fazer é mandar a ideia que você quer do
+[02:12] vídeo e a duração do vídeo que ele vai
+[02:15] te entregar tudo pronto com a mais alto
+[02:17] nível de qualidade. Eu resolvi fazer
+[02:19] esse vídeo da melhor forma possível,
+[02:20] porque todos os tutoriais que eu vi é
+[02:23] ensinando a fazer esse nicho,
+[02:25] cara, 90%
+[02:27] deles, o dono do tutorial sempre deixa
+[02:31] as ferramentas pagas ou só libera no
+[02:33] curso deles, tá? Ou seja, em 90% desse
+[02:37] conteúdo, para você criar o que eles
+[02:39] estão fazendo, você precisa pagar.
+[02:41] Porém, nesse caso em específico, nesse
+[02:43] vídeo aqui, assim como todos os vídeos
+[02:45] do canal, eu irei liberar tudo de graça
+[02:48] para você. Não tem burocracia nenhuma.
+[02:49] Esse canal aqui, ele não tem patrocínio
+[02:51] nenhum. O único propósito desse canal é
+[02:54] agregar valor ao máximo que eu
+[02:55] conseguir, beleza? Vamos começar então.
+[02:58] Primeiro, deixa eu te mostrar uma coisa
+[03:00] que são os assets, tá? Esse daqui é
+[03:01] muito interessante. Vou deixar tudo para
+[03:03] você de graça, como eu expliquei.
+[03:05] Primeiramente, para fazer esse tipo de
+[03:06] vídeo, cara, existe todo um processo
+[03:09] burocrático. Porque se você simplesmente
+[03:11] pedir para a IA gerar com um único
+[03:12] prompt, assim, algo bem simples, né, sem
+[03:14] muitas referências, a IA irá gastar
+[03:16] muitos créditos. Eu esqueci de falar,
+[03:18] mas esse tutorial aqui, além de ser a
+[03:20] melhor forma possível, é a forma mais
+[03:22] barata possível, tá? Assim, eu tentei ao
+[03:25] máximo criar um workflow que você
+[03:27] economiza o máximo de crédito possível
+[03:29] para gerar um vídeo, ainda assim
+[03:31] mantendo uma qualidade nos seus agentes,
+[03:32] tanto o ChatPT quanto o Claude, enfim,
+[03:34] funciona para qualquer agente de IA,
+[03:36] beleza? Então, eu fiz toda essa
+[03:38] estrutura, vou só te explicar de forma
+[03:40] bem resumida como funciona, né? Mas eu
+[03:42] só quero te dizer que eu já fiz toda
+[03:44] essa estrutura pronta, já deixei para
+[03:45] você e você não vai precisar fazer nada
+[03:47] disso daqui, porque já tá pronto,
+[03:48] beleza? Enfim. O que que eu fiz?
+[03:49] Primeiro, se você pedir é o Claude para
+[03:52] gerar os vídeos sem você criar nenhum
+[03:56] assets antes, o que vai acontecer é que
+[03:58] você vai gastar muitos créditos à toa.
+[04:00] Todos os vídeos que você gerar, ele vai
+[04:02] sempre criar tudo do zero. Todos os
+[04:05] personagens, o cenário, todo esse passo
+[04:08] inicial do zero, o que acaba gastando
+[04:10] créditos à toa. Você vai gastar mais que
+[04:13] 10 vezes, se bobear, os créditos, porque
+[04:15] ele sempre vai precisar criar do zero.
+[04:16] Então, o que eu fiz foi, primeiro, antes
+[04:18] de tudo, é criar os assets, os
+[04:21] personagens, o cenário, tudo pronto,
+[04:23] para a IA só pegar e e e montar. Ela só
+[04:26] vai montar, entendeu? Então, aqui, ó, já
+[04:28] fiz o assets de todos os personagens,
+[04:30] então fiz diversos personagens
+[04:32] diferentes, variações, né? Tudo para
+[04:34] você criar qualquer tipo de vídeo que
+[04:36] você quiser. E ainda, junto com isso, eu
+[04:38] criei as animações já prontas. E essas
+[04:40] animações se encaixam em qualquer
+[04:42] personagem, porque é universal. Então,
+[04:44] por exemplo, tem a animação parado, você
+[04:46] pode ver que é bem bonitinho, cara, bem
+[04:47] nesse estilinho mesmo, é muito fofinho.
+[04:48] Tem a animação andando,
+[04:50] tem a animação correndo. Olha só, tudo
+[04:53] no estilo bem bonitinho.
+[04:55] A gente tem aqui eles apontando, né?
+[04:57] Eles construindo. Esse aqui é deles
+[04:59] comemorando. Inclusive, eu vi que a
+[05:01] maioria utiliza esse tipo de animação no
+[05:03] final do vídeo. Tem esse aqui de
+[05:04] surpreso. Olha só, até a expressão
+[05:06] facial muda também, né? Esse aqui é
+[05:08] pensando. Enfim, tem todo tipo de
+[05:10] animação que você precisa aqui, beleza?
+[05:12] E junto com isso, eu também fiz assets
+[05:15] para cenário. Então, temos aqui casas e
+[05:17] são casas bem bonitinhas e com
+[05:19] diferentes variações, né? Tem casas mais
+[05:20] modernas para casas mais simples. Temos
+[05:23] prédios também. Olha só que legal, até
+[05:25] mesmo a ponte, né? Porque em vídeo de
+[05:27] construção faz muita falta.
+[05:30] Temos também em construção, inclusive,
+[05:31] com animação já pré-definida. Então, a
+[05:33] IA consegue customizar essa animação
+[05:35] aqui, tá? Ela consegue ter o controle.
+[05:37] Então, quando ela quiser subir cada
+[05:39] parte aqui da estrutura, é, qual ângulo
+[05:42] ela quer rotacionar o guindaste, enfim,
+[05:44] é tudo articulado, tá, gente? É como se
+[05:46] fosse um monte de bonequinho, como se
+[05:47] fosse uma maquete, velho. Temos aqui
+[05:49] árvores, né, que é importante, ruas e
+[05:51] terrenos. Isso aqui é interessante,
+[05:53] porque, por exemplo, essa esse asfalto
+[05:54] aqui, por exemplo, a IA consegue criar
+[05:57] qualquer trajetória de asfalto só com
+[05:59] isso daqui. Porque ela vai montando com
+[06:01] base nesse asset aqui, entendeu? E aqui
+[06:04] a gente tem também o cruzamento para ela
+[06:06] conseguir literalmente montar até uma
+[06:08] cidade, se ela quiser. Temos até mesmo
+[06:11] campo de futebol, terreno, temos
+[06:13] veículos também já com animações
+[06:15] inclusas, tá? Eu gastei muito tempo e
+[06:17] muitos créditos criando isso daqui para
+[06:19] deixar de graça para você, mano. Então,
+[06:21] se inscreve no canal, deixa o like,
+[06:23] porque o único propósito desse canal é
+[06:25] entregar tudo de graça da melhor forma
+[06:26] possível e não tem patrocínio nenhum,
+[06:28] como eu expliquei, cara. Eu recuso
+[06:30] patrocínio de um monte de ferramenta. O
+[06:31] pessoal que me conhece tá ligado, velho.
+[06:33] Beleza, aí tendo todos esses assets, o
+[06:35] que a IA irá fazer é, primeiro, montar
+[06:38] toda a cena, então ela pega, por
+[06:39] exemplo, o personagem que faz mais
+[06:41] sentido com o vídeo que você quer, ela
+[06:43] coloca as animações corretas, monta
+[06:45] tudo, monta o cenário, a maquete, a
+[06:48] câmera e é isso. Aí depois disso tem a
+[06:51] narração de voz. Para narração de voz,
+[06:53] existe duas opções. Existe IA paga, você
+[06:56] pode utilizar, por exemplo, o Eleven
+[06:57] Labs e pegar a API, e existe a segunda
+[07:00] opção, que é uma IA 100% gratuita, que
+[07:03] gera voz no seu computador e roda em PC
+[07:05] mais fraco. A gente tá falando do
+[07:07] Kokoro. Inclusive, se você quiser, ele
+[07:09] já instala automaticamente no seu
+[07:11] computador. Primeiro, ele verifica se o
+[07:13] seu PC roda e, caso rodar, ele já
+[07:15] instala automaticamente e já dá para
+[07:17] utilizar 100% de graça, sem você
+[07:19] precisar pagar uma IA para geração de
+[07:20] voz, tá? E ela é tão leve que roda até
+[07:23] mesmo em processador. Então, eu acredito
+[07:25] que roda em praticamente qualquer PC,
+[07:27] velho. Eu acredito que sim, beleza? Após
+[07:29] ela montar tudo isso, para editar, ela
+[07:31] utiliza o HeyGen, que é uma skill de
+[07:33] edição de vídeo gratuito. E aí, com
+[07:35] isso, ela consegue editar todo o vídeo,
+[07:37] colocar a transcrição junto, fazer a
+[07:41] legenda e todas aquelas edições de
+[07:44] ícones, enfim, deixar o vídeo 100%
+[07:45] finalizado, renderizado e depois disso
+[07:47] ela só te entrega o vídeo para você
+[07:48] postar em qualquer plataforma que você
+[07:50] quiser. Bom, agora irei te ensinar na
+[07:52] prática. O processo é muito simples.
+[07:54] Primeiro, você precisa de uma ferramenta
+[07:56] LLM, tá? Você pode usar qualquer uma,
+[07:59] tanto o Claude quanto o ChatGPT. Eu já
+[08:02] te mostrei a comparação que eu fiz com o
+[08:03] ChatGPT para você ver a diferença
+[08:05] absurda, beleza? Você vai descer no
+[08:07] comentário fixado desse vídeo, primeiro
+[08:09] link vai ser o pack dos assets e prompts
+[08:11] completos, que é aquela pasta gigantesca
+[08:13] que eu montei tudo de graça para você.
+[08:14] Então entra aqui, você irá baixar esta
+[08:17] pasta aqui no drive, então só clicar
+[08:19] aqui em download aqui nessa setinha.
+[08:21] Após eh o download, ele vai eh te dar
+[08:24] esse arquivo aqui ó, zipado, como
+[08:26] WinRAR. Você clica com o botão direito,
+[08:28] vem aqui em WinRAR e coloca aqui ó,
+[08:29] extrair aqui, ele vai extrair essa pasta
+[08:32] aqui ó, kit vídeo 3D William IA, beleza?
+[08:35] Dentro dessa pasta tá tudo aquilo que eu
+[08:37] te falei que eu criei. Você vai eh
+[08:39] copiar o caminho dessa pasta, você pode
+[08:41] tanto entrar na pasta e copiar isso aqui
+[08:43] de aqui em cima, ou você volta aqui ó,
+[08:45] eh na pasta, clica com o botão direito
+[08:47] na pasta e coloca aqui ó, copiar como
+[08:49] caminho. Só que antes, volta no
+[08:51] comentário fixado e agora você vai
+[08:53] precisar apenas do prompt inicial para
+[08:55] você iniciar todo o projeto. Você copia
+[08:57] esse prompt aqui, volta aqui no no seu
+[08:59] agente e cola o prompt aqui.
+[09:01] Aqui ó, primeira coisa que você vai
+[09:03] fazer é determinar a pasta do projeto.
+[09:06] Então clica aqui, coloca abrir pasta e
+[09:08] aí você cria uma pasta para o projeto,
+[09:11] que é onde ele vai salvar todos os
+[09:12] vídeos, tá? No meu caso eu deixei aqui
+[09:14] em teste Cloud vídeo 3D, beleza? Após
+[09:17] isso, você cola o prompt aqui e aí aqui
+[09:19] já começa bem simples ó, você será meu
+[09:21] criador de vídeo 3D, tá aqui ó, pasta do
+[09:23] pack, aqui é onde vai tá toda a
+[09:24] estrutura, todos os assets, enfim, você
+[09:27] vai colar o caminho da pasta aqui. Deixa
+[09:28] eu copiar de novo que eu copiei o
+[09:29] prompt, né? Então vou vir aqui copiar eh
+[09:32] como caminho, né? O caminho da pasta
+[09:34] e eu vou colar ele aqui ó, pasta do pack
+[09:36] e aqui tá o caminho da pasta, beleza?
+[09:39] E aí aqui já fala, primeiro leia o
+[09:40] agente, né? Que é o é toda a estrutura
+[09:42] que eu mandei para ele para ele criar os
+[09:44] vídeos da melhor forma possível. Ele vai
+[09:46] ler tudo e vai fazer tudo automático. Aí
+[09:48] aqui você vai simplesmente falar para
+[09:51] ele como você quer o vídeo e qual a
+[09:53] duração. Então aqui fala assim ó, quero
+[09:54] um vídeo de duração, aqui em duração
+[09:56] você coloca a duração que você quer eh
+[09:58] no vídeo com base em segundos, caso você
+[10:00] queira com base em minutos, você apaga
+[10:01] os segundos e coloca quantos minutos. Eu
+[10:03] vou colocar aqui, quero um vídeo de 1
+[10:04] minuto.
+[10:05] 1 minuto, você pode criar a duração que
+[10:06] você quiser, beleza? Coloca aqui 1
+[10:08] minuto.
+[10:09] Aqui em sobre, sua ideia, que você vai
+[10:11] descrever como você quer o vídeo, qual é
+[10:13] a ideia do vídeo. Nesse caso aqui ó,
+[10:15] processo de construção de um prédio.
+[10:18] Isso aqui vai ser a ideia do meu vídeo.
+[10:20] E agora aqui em voz, você vai escolher
+[10:23] se você quer utilizar uma IA paga para
+[10:25] geração de voz ou uma IA local. Caso
+[10:27] você tenha uma IA paga como ElevenLabs,
+[10:30] o que você vai fazer é apagar isso aqui
+[10:32] e colocar aqui ó, é, o nome da
+[10:34] ferramenta, pode ser qualquer um, por
+[10:35] exemplo, ElevenLabs e aí você dá uns
+[10:38] dois pontos e aqui você cola a chave API
+[10:41] do seu ElevenLabs para ele utilizar para
+[10:43] criar todo o vídeo.
+[10:44] Porém, caso você não tenha nenhuma IA
+[10:46] paga e quer utilizar IA 100% gratuita
+[10:49] que vai rodar no seu computador, você
+[10:51] coloca aqui ó, local e grátis, apenas
+[10:53] isso. Se você já tem uma IA local para
+[10:56] geração de voz, você fala assim para ele
+[10:59] ó, verifica
+[11:01] se eu já tenho, entendeu?
+[11:03] É, caso você não tenha, você deixa assim
+[11:06] que ele vai baixar automaticamente no
+[11:08] seu computador, pode ficar tranquilo,
+[11:09] ele já faz tudo, beleza? E aqui no modo,
+[11:12] porque eu já dei instrução para ele, até
+[11:13] para isso eu dei instrução, velho, no
+[11:14] arquivo {ponto} md da pasta, enfim. Aí
+[11:17] aqui no modo é o modo que você quer que
+[11:19] ele trabalha, se você quer que ele te
+[11:21] entregue o vídeo já pronto ou se ele é,
+[11:24] pergunta antes, né? Tipo assim, te manda
+[11:26] o roteiro antes para você aprovar e
+[11:28] depois você falar se você quer gerar ou
+[11:30] não, enfim. No meu caso, eu vou deixar
+[11:32] aqui em automático para ele mesmo
+[11:34] decidir por conta própria que eu, vamos
+[11:36] supor que seja a pessoa mais preguiçosa
+[11:37] do mundo, tá ligado? Então colocar aqui
+[11:39] ó, modo automático, ele vai decidir por
+[11:40] conta própria e eu vou falar assim para
+[11:42] ele, sem interrupção, tá ligado? Para
+[11:44] ele gerar aí ó, vai trabalhando aí que
+[11:46] eu vou fazer outra coisa. Só que ele faz
+[11:47] rápido, pode ficar tranquilo, beleza?
+[11:49] Beleza, aí aqui ó, em permissão, você
+[11:51] pode colocar ignorar permissão ou você
+[11:52] pode colocar em manual. Isso daqui é
+[11:53] basicamente a permissão para o agente
+[11:55] utilizar o seu computador para gerar
+[11:57] tudo isso, editar arquivo, etc. Aqui é
+[12:00] do gosto de cada um. E aqui no modelo,
+[12:02] aqui é o seguinte, vamos lá. Se você
+[12:04] quiser fazer de uma forma mais
+[12:05] econômica, é, diminuindo a qualidade,
+[12:09] você pode utilizar o Sonet 5.5, ele é
+[12:12] mais econômico. E aqui no esforço, eu
+[12:15] sempre deixo no extra. Você pode tentar
+[12:17] fazer no alto, mas eu sempre faço no
+[12:19] extra.
+[12:20] Porém, se você quiser extrair a melhor
+[12:22] qualidade logo de cara e não se
+[12:25] importar, é, com os, o limite, etc,
+[12:28] cara, sem burocracia, mete o op 5.5
+[12:31] aqui, filho. Esse aqui é o melhor. E
+[12:33] aqui no esforço, você deixa no extra.
+[12:35] É, só para deixar claro, quanto que
+[12:37] gasta, William? Primeiro, eu tenho um
+[12:39] plano básico aqui no no Cloud, tá? É um
+[12:42] plano pro, é um dos mais baratos que
+[12:43] tem. Se eu vier aqui em uso, cara, ele
+[12:46] gastou aqui, ó, 14% apenas para criar um
+[12:50] vídeo de 2 minutos de um, com a
+[12:52] qualidade absurda que eu já vou mostrar
+[12:53] aqui para você.
+[12:54] Tá? Ele gastou apenas 14 créditos no
+[12:57] limite diário, cara. Ou seja, dá para
+[12:59] fazer,
+[13:00] deixa eu fazer as contas aqui ver.
+[13:02] Aqui, cara, ó, eu sou ruim na
+[13:04] matemática, então eu já faço com a minha
+[13:05] também a conta.
+[13:07] Cara, por dia,
+[13:08] dá para você fazer sete vídeos completos
+[13:11] com uma qualidade absurda, tá? É,
+[13:14] utilizando o plano pro no Cloud,
+[13:16] utilizando o op 5.5. Cara, isso é muita
+[13:18] coisa, velho, sete vídeo por dia,
+[13:20] beleza? Porque o meu gastou 14% e eu já
+[13:22] te mostro o resultado. Então, após isso,
+[13:24] é só você mandar para ele que ele vai
+[13:25] começar a criar por conta própria.
+[13:27] Enquanto ele vai criando, eu vou te
+[13:29] mostrar o vídeo que eu fiz, que foi esse
+[13:31] daqui, ó. Eu basicamente pedi para ele
+[13:33] fazer um vídeo mostrando um processo de
+[13:35] criação de asfalto.
+[13:37] Eu vou te mostrar o vídeo primeiramente
+[13:39] no no Cloud de op 5.5 para você ver a
+[13:42] qualidade absurda e depois a gente
+[13:43] compara com o chat GPT.
+[13:44] >> Para fazer asfalto, você vai precisar de
+[13:46] uma pedreira, uma refinaria e um forno
+[13:49] gigante. Vamos montar tudo do zero.
+[13:52] Primeiro, a pedreira. A rocha é
+[13:54] detonada, quebrada em britadores e
+[13:56] separada por tamanho em peneiras. Mas
+[13:59] por que tantos tamanhos? Só pedra grande
+[14:02] deixaria buracos. Então, os grãos
+[14:04] pequenos preenchem os vãos entre os
+[14:06] grandes. Só que pedra solta não vira
+[14:09] pista. Falta a cola e ela vem do
+[14:11] petróleo. Na refinaria, o petróleo é
+[14:14] separado em partes. As mais leves viram
+[14:17] gasolina e diesel. A parte mais pesada
+[14:20] que sobra no fundo vira o ligante
+[14:22] asfáltico. Só que frio, esse ligante é
+[14:24] quase sólido. Como colar pedras com
+[14:27] isso? Com calor. Na usina, as pedras
+[14:30] giram num tambor com uma chama enorme,
+[14:32] secando e esquentando. O ligante também
+[14:34] é aquecido até ficar fluido. Aí tudo é
+[14:37] misturado e cada grão ganha uma capa
+[14:39] preta. A massa pode passar de 150º
+[14:43] e começa a corrida contra o relógio. Se
+[14:46] esfriar demais, a massa não compacta
+[14:48] direito. Por isso o caminhão viaja com a
+[14:51] carga coberta por lona. Na rua, a base
+[14:53] já está compactada. O espargidor borrifa
+[14:56] uma pintura de ligação para a camada
+[14:58] nova grudar. Então o caminhão despeja a
+[15:01] massa na vibroacabadora. Ela espalha uma
+[15:04] camada lisa e uniforme. Logo atrás, os
+[15:06] rolos compactadores apertam os grãos e
+[15:09] diminuem os vazios. Assim a pista fica
+[15:11] mais forte e entra menos água. E agora a
+[15:14] surpresa. Numa mistura típica, uns 95%
+[15:18] do peso é pedra e areia. A cola preta é
+[15:21] só uns 5% e quando a rua envelhece? O
+[15:25] asfalto velho é raspado, triturado e
+[15:27] pode voltar para a usina. Nos Estados
+[15:29] Unidos, mais de 99%
+[15:32] dele é reaproveitado. Pedreira,
+[15:34] refinaria e forno gigante, é assim que
+[15:37] pedra vira rua. E você achava que o
+[15:39] asfalto era mais pedra ou mais cola?
+[15:41] Conta aqui nos comentários.
+[15:43] >> Você vê que ele consegue fazer toda a
+[15:45] animação de uma forma fluida e
+[15:47] explicando certinho. Ele coloca aí com
+[15:49] os Enfim, fui eu que treinei ele para
+[15:51] criar da melhor forma possível. Então o
+[15:52] Opus 5.5, ele é muito bom para isso. Ele
+[15:54] faz também a edição e etc e tal, como
+[15:57] você viu. A voz, ela não ficou perfeita
+[15:59] porque a gente utilizou uma IA local,
+[16:01] tá? Eh, não dá para exigir muito de uma
+[16:03] IA que roda na sua máquina. Deve ter IA
+[16:05] melhor do que isso se você tiver um PC
+[16:06] ainda mais forte, mas é isso. É isso
+[16:08] aqui que a gente tirou no Opus 5.5. Você
+[16:10] vê que realmente a qualidade é muito
+[16:12] boa. Agora, comparando com o ChatGPT,
+[16:14] nesse caso em específico, eu utilizei o
+[16:17] ChatGPT 6.1 terra no alto, tá? E o
+[16:21] resultado ficou assim, pode ser, possa
+[16:22] ser que no sol fica melhor, a gente pode
+[16:24] fazer uma comparação também.
+[16:25] Mas no GPT 6.1 terra, por quê? Eu queria
+[16:27] testar uma IA a mais econômica possível.
+[16:30] E a mais econômica é o GPT 6.1 terra no
+[16:33] alto. E o resultado ficou assim, ó.
+[16:35] >> Você sabia que a maior parte do asfalto
+[16:37] não é aquele material preto? Então, o
+[16:40] que segura uma estrada inteira? Tudo
+[16:42] começa com pedras britadas e areia,
+[16:44] chamadas de agregados. Elas são
+[16:46] escolhidas e dosadas para encaixar bem
+[16:49] umas nas outras. Mas pedra solta não
+[16:52] forma uma pista. Por isso entra o
+[16:54] ligante asfáltico, um material escuro e
+[16:56] viscoso, normalmente obtido do refino do
+[16:59] petróleo. Na usina, os agregados passam
+[17:02] por secagem e aquecimento. Depois
+[17:04] recebem o ligante nas proporções
+[17:06] definidas para a mistura. O calor deixa
+[17:09] o ligante mais fluido, ajudando a cobrir
+[17:11] as pedras. O resultado é uma massa que
+[17:14] pode ser transportada e espalhada. E tem
+[17:16] um detalhe surpreendente. Numa mistura
+[17:19] típica, cerca de 95%
+[17:22] é pedra e areia. Apenas aproximadamente
+[17:24] 5% é ligante. As proporções variam
+[17:28] conforme o projeto. Enquanto isso, a
+[17:30] estrada precisa de uma base preparada. O
+[17:33] solo é nivelado e compactado. Camadas de
+[17:36] materiais granulares ajudam a distribuir
+[17:38] o peso dos veículos. A drenagem também
+[17:41] importa. Água acumulada pode enfraquecer
+[17:44] o pavimento e suas camadas de apoio. Com
+[17:46] a superfície pronta, um caminhão leva a
+[17:48] mistura até a obra. A vibroacabadora
+[17:51] recebe a massa e a espalha numa camada
+[17:53] uniforme. Em seguida, os rolos comprimem
+[17:56] a mistura ainda quente. A compactação
+[17:59] aproxima as partículas e reduz os
+[18:01] vazios, aumentando a resistência e
+[18:03] ajudando a limitar a entrada de água.
+[18:06] Depois do resfriamento e das
+[18:07] verificações necessárias, a pista pode
+[18:10] receber sinalização e ser liberada
+[18:13] conforme as condições da obra. E o
+[18:15] asfalto velho? Em muitos projetos, ele
+[18:18] pode ser reaproveitado em novas
+[18:20] misturas, seguindo critérios técnicos.
+[18:22] Então, o segredo não é só a cola preta,
+[18:25] é a combinação de pedras, ligante, base
+[18:27] bem preparada e compactação. Você
+[18:30] imaginava que havia tanta pedra no
+[18:32] asfalto? Conte nos comentários.
+[18:34] >> Eu não vou mostrar a voz aqui porque a
+[18:36] voz depende da IA local, então isso
+[18:38] daqui não tem a ver com a gente, beleza?
+[18:39] Eu vou mostrar a parte do vídeo da
+[18:41] animação, que é o que faz diferença na
+[18:43] prática comparando as duas, obviamente.
+[18:45] O que que eu senti falta no chat GPT?
+[18:48] É o processo da animação. No chat GPT, a
+[18:51] animação ela fica mais preguiçosa, ele
+[18:53] não faz todo o processo, por exemplo,
+[18:55] dos materiais descendo da caçamba do
+[18:57] caminhão, é as máquinas passando por
+[19:00] cima do asfalto, ele não faz o processo,
+[19:02] o processo ele é muito importante para
+[19:04] mostrar de fato como é na prática a
+[19:07] construção de um asfalto, por exemplo. E
+[19:09] isso ele pecou muito, ele só colocou um
+[19:11] caminhãozinho ali girando, um
+[19:13] caminhãozinho andando, nem em cima do
+[19:15] asfalto ele tá andando, tá ligado? Ou
+[19:16] seja, é muito simples, cara, não fica
+[19:18] bom. Nessa parte aqui específica, ó,
+[19:19] teve um bug, a faixa ficou em cima aqui,
+[19:22] tá ligado? A faixa que era para ser
+[19:23] pintada depois. Essa máquina aqui em
+[19:25] específico, ela passa em cima do asfalto
+[19:27] para meio que amassar o asfalto, né?
+[19:29] Para deixar ele mais firme.
+[19:31] Cara, ele nem mostrou na prática ela
+[19:33] funcionando, tipo, passando literalmente
+[19:35] em cima do asfalto, tá ligado? Ou seja,
+[19:37] ele foi muito burro e muito preguiçoso,
+[19:40] muito simples, assim, para mim um vídeo
+[19:42] desse não dá certo. Então, por isso que
+[19:44] eu considero o Opus 5.5 muito superior,
+[19:47] beleza? Outra coisa, só para garantir, é
+[19:49] que eu falei que gastou 14% aqui no
+[19:51] Cloud, né? O Opus 5.5 para gerar o vídeo
+[19:54] do processo de asfalto, isso de fato,
+[19:56] ele gastou 14%, porém, obviamente, não é
+[19:58] garantido que todo vídeo vai gastar
+[20:00] apenas 14%, obviamente, vai depender de
+[20:02] vídeo para vídeo, tá? Isso é óbvio.
+[20:04] Outra coisa, enquanto ele vai criando
+[20:06] aqui o vídeo de construção de um prédio,
+[20:09] vamos comparar com o GPT, agora vamos
+[20:11] comparar com o GPT mais forte para a
+[20:13] gente ter uma comparação justa, tá? Isso
+[20:15] vai ser interessante também. Então, eu
+[20:17] irei vir aqui no mesmo chat, vou colocar
+[20:19] aqui, ó, GPT 6.1 sol, é o mais forte,
+[20:22] não é isso? Tem um, é o sol é o astra,
+[20:24] mas o astra não lançou o 6.1 astra ainda
+[20:27] não. Então vou colocar o 6.1 sol, vou
+[20:29] colocar aqui no extra alto para ser
+[20:31] comparado ao cloud, né? Eu coloco aquele
+[20:32] no extra, então a mesma coisa. E vou
+[20:34] pegar esse mesmo prompt aqui do prédio
+[20:36] para a gente comparar depois que ele
+[20:38] terminar aqui, né? Então vou colocar
+[20:39] aqui
+[20:40] e deixar o GPT 6.1 sol no extra alto
+[20:43] criar para ver é se ele se compara ao op
+[20:46] 5.5 e se gasta menos créditos. Deixa eu
+[20:49] só anotar quantos quantos créditos aqui
+[20:50] a gente tem ou então aqui ó, 83% deixa
+[20:52] eu anotar aqui, pera aí. Ah, vou anotar
+[20:54] aqui mesmo, depois eu tiro. Tá aqui ó,
+[20:55] 83%
+[20:58] no
+[20:59] GPT e no cloud a gente tinha 14%
+[21:02] utilizado, não era?
+[21:03] No GPT no caso é 83% restante no, é
+[21:06] porque é o contrário, enfim.
+[21:08] Então aqui ó, 14% no cloud, aí eu, com
+[21:10] isso eu já faço a soma quanto cada um
+[21:12] gastou para gerar esse vídeo em
+[21:13] específico do prédio, qual tem a melhor
+[21:15] qualidade e qual gastou menos. Vai ser
+[21:17] uma comparação muito boa, tudo para
+[21:18] ajudar você ao máximo a ter a melhor
+[21:20] ferramenta possível, a mais econômica e
+[21:22] com a melhor qualidade possível, beleza?
+[21:23] Bom, o cloudão terminou, vamos ver como
+[21:25] ficou. Outra coisa importante que eu
+[21:26] esqueci de explicar, que eu esqueci de
+[21:28] falar, é que ele também já faz a
+[21:29] thumbnail, beleza? Então, enfim, nem a
+[21:32] thumbnail você precisa criar. Vamos ver
+[21:34] como ficou aqui no cloudão, mano, tô
+[21:36] curioso.
+[21:37] >> Para um prédio subir, primeiro ele
+[21:39] precisa descer. Antes de tudo, você fura
+[21:42] o terreno para ver o que tem embaixo.
+[21:44] Essa sondagem decide a fundação. Solo
+[21:47] fraco, então as estacas podem passar de
+[21:50] 20 m de profundidade. Em cima delas,
+[21:53] blocos recebem o peso do prédio inteiro.
+[21:56] Agora ele sobe, forma aço e concreto,
+[21:58] pilares, vigas e laje, um andar de cada
+[22:01] vez. Mas o concreto não fica forte na
+[22:04] hora. Ele é testado aos 28 dias para
+[22:07] provar que aguenta. Por isso escoras
+[22:09] seguram cada laje enquanto ela ganha
+[22:11] força. Agora a parte que quase ninguém
+[22:14] sabe. Nesse tipo de prédio, a parede de
+[22:17] tijolo não segura o peso. Quem segura é
+[22:19] o esqueleto de concreto. A parede só
+[22:22] fecha os vãos. Depois vem canos, fios,
+[22:25] janelas e pintura. E tudo fica de pé
+[22:27] graças ao que você enterrou no começo.
+[22:30] Você achava que as paredes seguravam o
+[22:32] prédio. Comenta sim ou não.
+[22:35] >> Beleza, esse daí foi no Claudão, então
+[22:37] vamos ver quanto ele consumiu aqui. Tava
+[22:40] 14%, agora subiu para 20%, velho. Ô
+[22:42] louco, ele consumiu muito pouco nesse
+[22:44] aqui, viu? Ou seja, o Claude Opus 5.5
+[22:47] gastou 6% do limite diário, um plano
+[22:50] pro, para gerar esse vídeo aqui.
+[22:52] Tá? Então vou colocar aqui ó, Claude,
+[22:54] gastou 6%, gastou
+[22:57] 6%, beleza? O que é muito pouco. E agora
+[22:59] vamos ver o quanto o ChatGPT vai gastar.
+[23:02] Uma coisa importante,
+[23:03] o plano dos dois que eu utilizo aqui
+[23:06] é bem parecido, na verdade é como se
+[23:08] fosse o mesmo plano, porque é o, os dois
+[23:10] estão com um plano que tem praticamente
+[23:12] o mesmo preço. Então a categoria de
+[23:14] plano aqui é praticamente a mesma, o que
+[23:16] dá uma comparação mais justa ainda, tá?
+[23:18] Tô com o ChatGPT Plus aqui, beleza? Bom,
+[23:21] agora o resultado aqui no ChatGPT, vamos
+[23:23] ver como ficou o vídeo. Deixa eu vir
+[23:25] aqui, vamos embora.
+[23:26] >> Como um prédio cresce sem afundar no
+[23:28] chão? Você vai acompanhar uma estrutura
+[23:31] de concreto armado. Primeiro, os
+[23:33] técnicos investigam o solo e definem o
+[23:35] projeto. A fundação leva o peso para o
+[23:38] terreno, mas ainda falta subir. Formas,
+[23:41] aço e concreto dão forma aos pilares,
+[23:43] vigas e lajes. O caminhão entrega
+[23:45] concreto e a grua movimenta materiais
+[23:48] pelo canteiro. Com o concreto protegido
+[23:50] e ganhando resistência, a estrutura
+[23:52] avança andar por andar. E aqui está a
+[23:54] surpresa. Neste sistema, muitas paredes
+[23:57] apenas fecham os ambientes. Quem recebe
+[24:00] o peso dos andares é a estrutura, que o
+[24:02] transmite às fundações. Enquanto a obra
+[24:04] avança, entram paredes, tubulações e
+[24:07] instalações elétricas. Depois vem
+[24:09] janelas, impermeabilização,
+[24:11] revestimentos e pintura. Por fim, testes
+[24:14] e vistorias conferem os sistemas antes
+[24:16] da entrega. Agora você sabe, tudo começa
+[24:19] no solo muito antes da fachada. Qual
+[24:21] etapa mais surpreendeu você? Fundação ou
+[24:24] estrutura? Comente.
+[24:26] >> Cara, nesse caso em específico, eu achei
+[24:28] que o chat GPT se saiu melhor. Eu achei
+[24:30] mais intuitivo, mais animado, ficou mais
+[24:33] bonitinho, na minha opinião. Eu só não
+[24:34] gostei da cor do prédio, esse azul,
+[24:36] achei esquisito. Mas de resto, eu achei
+[24:38] bem legalzinho. Então, o ponto aqui vai
+[24:40] para o chat GPT. O chat GPT é, foi 11,
+[24:44] ele gastou 11%, tá? Aqui ó, gastou
+[24:47] 11%.
+[24:49] Hã, aqui ó. Porque
+[24:52] eu estava com 83% no chat GPT. O chat
+[24:54] GPT, ele faz a contagem ao contrário. No
+[24:56] Claude, você começa com 0% e vai até
+[24:59] 100%. No chat GPT, é ao contrário, você
+[25:02] começa com 100% e vai até 0%. Então,
+[25:05] aqui no chat GPT, eu estava com 83% de
+[25:07] uso e agora estou com 72% de uso. Claro
+[25:10] que eu ainda não levei em consideração o
+[25:12] uso semanal, tá? Só estou utilizando o
+[25:14] diário, por enquanto. Mas aí, no
+[25:16] semanal, vocês podem tirar a conclusão
+[25:17] por conta própria, que eu mostrei tudo
+[25:19] aqui.
+[25:19] E é isso, o chat GPT, ele consumiu mais
+[25:22] no limite diário. Bom, aí é questão de
+[25:24] gosto, né? Nesse caso, na minha opinião,
+[25:26] eu ficaria com o Claude, porque ele
+[25:27] gastou menos e a qualidade não ficou tão
+[25:30] abaixo comparado ao chat GPT. Bom,
+[25:32] rapaziada, no mais é isso. Cara, esse
+[25:34] tipo de vídeo, esse tipo de workflow,
+[25:36] ele abre infinitas possibilidades, né?
+[25:39] Porque dá para você criar mais tipos de
+[25:42] vídeos diferentes, nichos diferentes e
+[25:44] dá para você criar um próprio estilo
+[25:46] também. Então, imagina que hoje em dia,
+[25:49] a gente não precisa mais, muitas das
+[25:51] vezes, utilizar IA de geração de vídeo,
+[25:52] porque a inteligência artificial de
+[25:54] programação, né, o LMM, ele chegou em um
+[25:57] nível tão forte, cara, que hoje ele
+[25:59] consegue criar animação 3D. Então, cara,
+[26:03] abre possibilidade de você criar
+[26:04] animações em outro estilo. Você pode
+[26:06] criar, por exemplo, a modelagem 3D em
+[26:08] uma outra IA. Dá para você usar uma IA
+[26:09] local para isso, o Trellis 2, já ensinei
+[26:11] aqui no canal. Aí, por exemplo, ah, você
+[26:13] cria os personagens aqui com uma
+[26:14] qualidade melhor, caso você queira um
+[26:16] gráfico diferente, um estilo diferente,
+[26:18] né? Você cria os personagens por aqui,
+[26:20] depois você riga eles, faz a animação no
+[26:22] Claude e o Claude faz animações nesse
+[26:24] estilo aqui, por exemplo. E as
+[26:26] possibilidades são infinitas. Se você
+[26:27] quiser um vídeo focado nisso, comenta
+[26:29] aí, que eu irei te ensinar utilizando
+[26:31] ferramentas gratuitas para criação de
+[26:33] modelagem 3D, criação de assets para
+[26:35] cenários etc de uma forma mais
+[26:37] detalhada, né? Bom gente, no mais é
+[26:39] isso, comenta o que você achou. É, eu
+[26:41] acho que esse vídeo aqui merece o seu
+[26:43] like e sua inscrição, tá? Porque pô
+[26:45] velho, deu trabalho fazer isso daqui,
+[26:46] viu? Inclusive eu mesmo irei utilizar
+[26:48] esse esse pack aqui, porque esses assets
+[26:50] ficaram bem legais mesmo. No mais é
+[26:52] isso, Deus abençoe sua jornada e vejo
+[26:54] você no próximo vídeo.

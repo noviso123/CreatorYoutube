@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eee7d7">
+<title>Prévia do Short — Mecanismo de Anticítera</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eee7d7;
+  --paper-shadow: #ddd3bf;
+  --ink: #1c2b2d;
+  --muted: #596568;
+  --deep: #0b2028;
+  --sea: #123742;
+  --bronze: #b77b4b;
+  --patina: #679589;
+  --gold: #e7bd63;
+  --bone: #f5f0e3;
+  --rule: #b6ad99;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+.page { max-width: 1120px; margin: 0 auto; padding: 34px 28px 42px; }
+.masthead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--rule);
+}
+.masthead-copy { max-width: 690px; }
+.eyebrow { margin: 0 0 10px; color: #526967; font-size: 12px; letter-spacing: .055em; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 8px; font: 500 clamp(31px, 5vw, 54px)/1.02 Georgia, 'Times New Roman', serif; letter-spacing: -.035em; }
+.dek { max-width: 62ch; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.issue { flex: 0 0 auto; padding-bottom: 4px; color: #57615c; font: 12px/1.4 Arial, sans-serif; text-align: right; }
+.workbench { display: grid; grid-template-columns: minmax(250px, 360px) minmax(280px, 1fr); align-items: start; gap: clamp(28px, 6vw, 76px); padding-top: 28px; }
+.preview-column { width: 100%; max-width: 360px; margin: 0 auto; }
+.screen {
+  --glow: rgba(183,123,75,.22);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 1px solid #8d7759;
+  background:
+    radial-gradient(ellipse at 52% 40%, var(--glow), transparent 44%),
+    radial-gradient(ellipse at 18% 12%, rgba(74,130,126,.24), transparent 35%),
+    linear-gradient(165deg, #143640 0%, #0b222b 51%, #07151d 100%);
+  color: var(--bone);
+  box-shadow: 0 12px 28px rgba(30,43,38,.18);
+  transition: background-color .5s ease;
+}
+.screen::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  opacity: .38;
+  background-image: radial-gradient(rgba(229,219,191,.35) .65px, transparent .8px);
+  background-size: 17px 17px;
+  mask-image: linear-gradient(to bottom, transparent, black 24%, black 72%, transparent);
+}
+.screen::after {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 42%;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(transparent, rgba(4,14,19,.9));
+}
+.screen[data-scene="wreck"] { --glow: rgba(82,143,135,.28); background-color: #0d2932; }
+.screen[data-scene="fragments"] { --glow: rgba(180,117,66,.32); }
+.screen[data-scene="xray"] { --glow: rgba(119,178,167,.3); background-image: linear-gradient(rgba(93,160,150,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(93,160,150,.08) 1px, transparent 1px), radial-gradient(ellipse at 50% 42%, rgba(107,173,162,.25), transparent 48%), linear-gradient(160deg, #102d35, #091b24); background-size: 24px 24px, 24px 24px, auto, auto; }
+.screen[data-scene="dial"] { --glow: rgba(224,183,99,.23); }
+.screen[data-scene="eclipse"] { --glow: rgba(216,170,91,.35); background-image: radial-gradient(circle at 50% 42%, rgba(7,18,24,.1) 0 19%, rgba(231,189,99,.78) 19.4% 20%, transparent 20.5%), radial-gradient(ellipse at 50% 42%, rgba(231,189,99,.16), transparent 43%), linear-gradient(170deg, #142f36, #07181f); }
+.screen[data-scene="timeline"] { --glow: rgba(103,149,137,.2); }
+.screen[data-scene="evidence"] { --glow: rgba(183,123,75,.19); }
+.screen[data-scene="cta"] { --glow: rgba(231,189,99,.2); }
+.scene-stamp { position: absolute; z-index: 4; top: 17px; left: 17px; display: flex; align-items: center; gap: 7px; color: rgba(245,240,227,.82); font-size: 10px; letter-spacing: .04em; }
+.stamp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 11px rgba(231,189,99,.6); }
+.artifact { position: absolute; z-index: 1; top: 28%; left: 50%; width: 76%; max-width: 270px; transform: translateX(-50%); filter: drop-shadow(0 12px 17px rgba(0,0,0,.48)); transition: opacity .5s ease, transform .65s ease; }
+.screen[data-scene="hook"] .artifact { transform: translateX(-50%) scale(1.06) rotate(-5deg); }
+.screen[data-scene="wreck"] .artifact { transform: translate(-50%, 10px) scale(.78) rotate(10deg); opacity: .75; }
+.screen[data-scene="xray"] .artifact { filter: drop-shadow(0 0 10px rgba(127,204,190,.48)); }
+.screen[data-scene="eclipse"] .artifact { transform: translateX(-50%) scale(.88); opacity: .72; }
+.gear-spin { transform-box: fill-box; transform-origin: center; animation: turn 22s linear infinite; }
+.gear-spin.reverse { animation-direction: reverse; animation-duration: 31s; }
+.orbit { fill: none; stroke: rgba(220,204,161,.46); stroke-width: 1; stroke-dasharray: 2 6; }
+.engraving { fill: none; stroke: rgba(245,230,187,.42); stroke-width: 1.2; }
+.screen-copy { position: absolute; z-index: 3; right: 22px; bottom: 28px; left: 22px; }
+.screen-kicker { margin-bottom: 8px; color: var(--gold); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.screen-headline { max-width: 11ch; margin: 0 0 11px; font: 700 clamp(24px, 7.4vw, 35px)/.98 Arial, sans-serif; letter-spacing: -.04em; white-space: pre-line; text-wrap: balance; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+.subtitle { max-width: 34ch; margin: 0; color: rgba(245,240,227,.9); font-size: 12px; line-height: 1.45; }
+.screen[data-scene="hook"] .screen-headline { color: var(--bone); }
+.screen[data-scene="hook"] .screen-headline::first-line { color: var(--gold); }
+.scene-notes { padding: 6px 0 0; }
+.scene-notes .note-label { margin: 0 0 9px; color: #55736c; font-size: 11px; letter-spacing: .05em; }
+.scene-notes h2 { max-width: 18ch; margin: 0 0 17px; font: 500 clamp(25px, 3vw, 38px)/1.08 Georgia, 'Times New Roman', serif; letter-spacing: -.025em; }
+.timecode { margin: 0 0 17px; color: #56605d; font-size: 12px; font-variant-numeric: tabular-nums; }
+.quote { max-width: 52ch; margin: 0 0 22px; padding-left: 16px; border-left: 2px solid var(--bronze); color: #324447; font: 18px/1.55 Georgia, 'Times New Roman', serif; }
+.direction { max-width: 58ch; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.controls { display: grid; grid-template-columns: auto auto auto 1fr auto; align-items: center; gap: 8px; padding-top: 12px; }
+button { min-height: 36px; border: 1px solid #9a927f; border-radius: 0; background: transparent; color: var(--ink); font: 13px Arial, sans-serif; cursor: pointer; }
+button:hover { background: #e1d8c5; }
+button:focus-visible, input:focus-visible { outline: 3px solid #356b67; outline-offset: 3px; }
+.control-main { min-width: 94px; border-color: var(--ink); background: var(--ink); color: var(--bone); }
+.control-main:hover { background: #324d4d; color: white; }
+.control-step { min-width: 35px; padding: 0 8px; }
+#seek { width: 100%; accent-color: #85613d; cursor: pointer; }
+#clock { min-width: 43px; color: #56605d; font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+.disclaimer { margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--rule); color: #4e5d59; font-size: 12px; line-height: 1.6; }
+.disclaimer strong { color: var(--ink); font-weight: 600; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (max-width: 740px) {
+  .page { padding: 24px 18px 30px; }
+  .masthead { align-items: start; }
+  .issue { display: none; }
+  .workbench { grid-template-columns: 1fr; gap: 26px; }
+  .preview-column { max-width: 330px; }
+  .scene-notes { max-width: 520px; margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .gear-spin { animation: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <div class="masthead-copy">
+      <p class="eyebrow">Creator Youtube · pacote para revisão</p>
+      <h1>O computador que veio do fundo do mar</h1>
+      <p class="dek">Animatic editorial do Short sobre o Mecanismo de Anticítera. Use os controles para percorrer os 90 segundos de direção visual e ritmo.</p>
+    </div>
+    <div class="issue">Canal jhonatansatiro1<br>30 de novembro de 2026</div>
+  </header>
+  <section class="workbench" aria-label="Prévia e notas de produção">
+    <div class="preview-column">
+      <div class="screen" id="screen" data-scene="hook" role="img" aria-label="Animatic ilustrativo do Short">
+        <div class="scene-stamp"><span class="stamp-dot"></span><span id="screen-kicker">reconstrução ilustrativa</span></div>
+        <svg class="artifact" viewBox="0 0 280 250" aria-hidden="true">
+          <defs>
+            <linearGradient id="bronze" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#d2a16a"/>
+              <stop offset=".48" stop-color="#8b603c"/>
+              <stop offset="1" stop-color="#4d6153"/>
+            </linearGradient>
+            <radialGradient id="center" cx=".35" cy=".3">
+              <stop offset="0" stop-color="#e6c17b"/>
+              <stop offset="1" stop-color="#765338"/>
+            </radialGradient>
+          </defs>
+          <ellipse class="orbit" cx="140" cy="125" rx="121" ry="96" transform="rotate(-19 140 125)"/>
+          <path class="engraving" d="M33 160 C76 207 189 214 242 151M44 74 C93 36 187 41 228 84"/>
+          <g class="gear-spin" fill="url(#bronze)" stroke="#e0b875" stroke-width="1.2">
+            <circle cx="128" cy="120" r="65" fill="none" stroke="#b98754" stroke-width="11" stroke-dasharray="5 5"/>
+            <circle cx="128" cy="120" r="49" fill="rgba(14,34,39,.52)" stroke="#cf9f64" stroke-width="2"/>
+            <circle cx="128" cy="120" r="35" fill="none" stroke="#d2a16a" stroke-width="1.5"/>
+            <path d="M128 74V166M82 120H174M96 88L160 152M160 88L96 152" fill="none" stroke="#d4a46b" stroke-width="3"/>
+            <circle cx="128" cy="120" r="13" fill="url(#center)"/>
+            <circle cx="128" cy="120" r="4" fill="#f0d397" stroke="none"/>
+            <path d="M128 66V52M128 188V174M74 120H60M196 120H182M90 82L80 72M176 168L166 158M166 82L176 72M80 168L90 158" fill="none" stroke="#dfb876" stroke-width="5" stroke-linecap="square"/>
+          </g>
+          <g class="gear-spin reverse" fill="url(#bronze)" stroke="#d5a768" stroke-width="1.5">
+            <circle cx="204" cy="164" r="31" fill="none" stroke="#b98754" stroke-width="7" stroke-dasharray="4 4"/>
+            <circle cx="204" cy="164" r="19" fill="rgba(9,27,31,.7)"/>
+            <path d="M204 147V181M187 164H221M192 152L216 176M216 152L192 176" fill="none" stroke="#d5a768" stroke-width="2"/>
+            <circle cx="204" cy="164" r="5" fill="#dfb876"/>
+          </g>
+          <path d="M28 200l17-12 21 8 8 19-16 9-23-5z" fill="#7c684a" opacity=".83"/>
+          <path d="M214 60l18-10 13 7-5 18-18 6z" fill="#53756c" opacity=".78"/>
+        </svg>
+        <div class="screen-copy">
+          <h2 class="screen-headline" id="screen-headline">UM COMPUTADOR<br>DE 2 MIL ANOS</h2>
+          <p class="subtitle" id="subtitle">E ele podia prever eclipses.</p>
+        </div>
+      </div>
+      <div class="controls" aria-label="Controles da prévia">
+        <button class="control-main" id="play" type="button" aria-label="Reproduzir animatic">Reproduzir</button>
+        <button class="control-step" id="back" type="button" aria-label="Cena anterior">←</button>
+        <button class="control-step" id="forward" type="button" aria-label="Próxima cena">→</button>
+        <input id="seek" type="range" min="0" max="90" value="0" aria-label="Posição da prévia, em segundos">
+        <span id="clock">00:00</span>
+      </div>
+    </div>
+    <aside class="scene-notes" aria-live="polite">
+      <p class="note-label">Em cena</p>
+      <h2 id="scene-title">A descoberta</h2>
+      <p class="timecode" id="timecode">00:00–00:04</p>
+      <blockquote class="quote" id="scene-voice">“Um computador de dois mil anos surgiu do fundo do mar e podia prever eclipses.”</blockquote>
+      <p class="direction" id="scene-direction">Fragmento em primeiro plano, feixe de lanterna e punch-in breve. Impacto grave no frame zero; sem saudação ou vinheta.</p>
+    </aside>
+  </section>
+  <footer class="disclaimer"><strong>O que esta prévia é:</strong> um animatic sem voz nem trilha, com ilustração vetorial original para aprovar ritmo e direção. Não é foto do artefato, não é o MP4 final e não foi enviado ao YouTube. O vídeo final ainda precisa ser renderizado e aprovado por você antes de qualquer publicação.</footer>
+</main>
+<script>
+const scenes = [
+  {start:0,end:4,id:'hook',time:'00:00–00:04',title:'A descoberta',kicker:'reconstrução ilustrativa',headline:'UM COMPUTADOR\nDE 2 MIL ANOS',subtitle:'E ele podia prever eclipses.',voice:'“Um computador de dois mil anos surgiu do fundo do mar e podia prever eclipses.”',direction:'Fragmento em primeiro plano, feixe de lanterna e punch-in breve. Impacto grave no frame zero; sem saudação ou vinheta.'},
+  {start:4,end:14,id:'wreck',time:'00:04–00:14',title:'O naufrágio',kicker:'mar Egeu · 1901',headline:'NO FUNDO\nDO MAR',subtitle:'Um naufrágio perto da ilha de Anticítera.',voice:'“Em 1901, mergulhadores exploravam um naufrágio perto da ilha grega de Anticítera…”',direction:'Mapa simples da região e água escura. Tratar como reconstrução estilizada; não simular filmagem de arquivo.'},
+  {start:14,end:23,id:'fragments',time:'00:14–00:23',title:'Pedaços de bronze',kicker:'fragmentos corroídos',headline:'PARECIA\nSUCATA',subtitle:'Até que alguém olhou por dentro.',voice:'“…quando encontraram pedaços de bronze corroídos. Pareciam sucata.”',direction:'Close tátil de bronze oxidado; mudança de escala no corte. Um estalo metálico leve, sem efeito de terror.'},
+  {start:23,end:35,id:'xray',time:'00:23–00:35',title:'O raio X revela',kicker:'visualização conceitual',headline:'ENGRENAGENS\nESCONDIDAS',subtitle:'Raios X revelaram rodas dentadas e inscrições.',voice:'“Mas exames de raios X revelaram engrenagens minúsculas e inscrições escondidas entre os fragmentos.”',direction:'Linhas de inspeção revelam o interior pouco a pouco. Identificar a imagem como visualização conceitual.'},
+  {start:35,end:48,id:'dial',time:'00:35–00:48',title:'Como funcionava',kicker:'reconstrução mecânica',headline:'NÃO MARCAVA\nHORAS',subtitle:'Uma manivela movia indicadores do céu.',voice:'“Uma manivela movia indicadores ligados aos ciclos do Sol e da Lua e a um calendário astronômico.”',direction:'Engrenagens giram em ritmos diferentes; mostrar o Sol e a Lua com ícones sóbrios, sem cobrir a legenda.'},
+  {start:48,end:62,id:'eclipse',time:'00:48–01:02',title:'A função',kicker:'ciclos celestes',headline:'PREVIA\nECLIPSES',subtitle:'Uma calculadora astronômica analógica.',voice:'“Pesquisadores mostraram que suas engrenagens podiam prever eclipses solares e lunares.”',direction:'Alinhar discos em uma representação de eclipse. Pequena queda na trilha para destacar a revelação.'},
+  {start:62,end:74,id:'timeline',time:'01:02–01:14',title:'A lacuna histórica',kicker:'Grécia antiga',headline:'MAIS DE\n1.000 ANOS',subtitle:'Sem outro dispositivo conhecido de complexidade comparável.',voice:'“O mecanismo era tecnicamente mais complexo do que qualquer dispositivo conhecido por pelo menos mil anos depois dele.”',direction:'Linha do tempo com marcações discretas. A formulação se refere ao registro conhecido, não a uma certeza sobre tudo que existiu.'},
+  {start:74,end:83,id:'evidence',time:'01:14–01:23',title:'Fato, não lenda',kicker:'o que as evidências mostram',headline:'BRONZE.\nMATEMÁTICA.',subtitle:'Sem prova de alienígenas: as evidências são humanas.',voice:'“Isso não é prova de alienígenas. São bronze, matemática e inscrições.”',direction:'Voltar às peças e às inscrições. Nada de imagens de discos voadores ou conspirações apresentadas como fato.'},
+  {start:83,end:90,id:'cta',time:'01:23–01:30',title:'A pergunta final',kicker:'arquivo aberto',headline:'CAPÍTULO\nPERDIDO?',subtitle:'Mistério resolvido ou ainda há peças no fundo do mar?',voice:'“Quantas invenções antigas ainda podem estar escondidas no fundo do mar? Comenta: mistério resolvido ou capítulo perdido?”',direction:'Avatar em plano breve; o último close de bronze conversa com o primeiro quadro para fechar em loop.'}
+];
+const screen=document.getElementById('screen');
+const kicker=document.getElementById('screen-kicker');
+const headline=document.getElementById('screen-headline');
+const subtitle=document.getElementById('subtitle');
+const sceneTitle=document.getElementById('scene-title');
+const sceneVoice=document.getElementById('scene-voice');
+const sceneDirection=document.getElementById('scene-direction');
+const timecode=document.getElementById('timecode');
+const seek=document.getElementById('seek');
+const clock=document.getElementById('clock');
+const play=document.getElementById('play');
+let seconds=0;
+let timer=null;
+function currentScene(value){ return scenes.find(s=>value>=s.start && value<s.end) || scenes[scenes.length-1]; }
+function paint(){
+  const s=currentScene(seconds);
+  screen.dataset.scene=s.id;
+  screen.setAttribute('aria-label',`Animatic ilustrativo: ${s.title}. ${s.subtitle}`);
+  kicker.textContent=s.kicker;
+  headline.textContent=s.headline;
+  subtitle.textContent=s.subtitle;
+  sceneTitle.textContent=s.title;
+  sceneVoice.textContent=s.voice;
+  sceneDirection.textContent=s.direction;
+  timecode.textContent=s.time;
+  seek.value=String(seconds);
+  clock.textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
+}
+function stop(){ if(timer){clearInterval(timer);timer=null;} play.textContent='Reproduzir'; play.setAttribute('aria-label','Reproduzir animatic'); }
+play.addEventListener('click',()=>{
+  if(timer){stop();return;}
+  if(seconds>=90) seconds=0;
+  play.textContent='Pausar'; play.setAttribute('aria-label','Pausar animatic'); paint();
+  timer=setInterval(()=>{seconds+=1;if(seconds>=90){seconds=90;paint();stop();return;}paint();},1000);
+});
+document.getElementById('back').addEventListener('click',()=>{const i=scenes.indexOf(currentScene(seconds));seconds=scenes[Math.max(0,i-1)].start;paint();});
+document.getElementById('forward').addEventListener('click',()=>{const i=scenes.indexOf(currentScene(seconds));seconds=scenes[Math.min(scenes.length-1,i+1)].start;paint();});
+seek.addEventListener('input',()=>{seconds=Number(seek.value);paint();});
+paint();
+</script>
+</body>
+</html>

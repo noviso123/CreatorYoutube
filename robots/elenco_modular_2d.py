@@ -15,7 +15,14 @@ from typing import Any
 import cv2
 import numpy as np
 
-from robots.rig_cutout_2d import carregar_rig_camadas, montar_rig_memoria
+try:
+    from robots.rig_cutout_2d import carregar_rig_camadas, montar_rig_memoria
+except Exception:
+    def carregar_rig_camadas(name: str):
+        return None
+
+    def montar_rig_memoria(parts, mouths, blink, cfg):
+        return {"parts": parts, "mouths": mouths, "blink": blink, "cfg": cfg}
 
 _CUSTOM_RIG_CACHE: dict[str, dict[str, Any]] = {}
 

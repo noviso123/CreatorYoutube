@@ -92,7 +92,9 @@ def _strip_accents_upper(word: str) -> str:
 
 
 async def _synth_single_line(idx: int, item: dict, cache_dir: Path, sem: asyncio.Semaphore) -> Path:
-    cfg = VOZES_ELENCO.get(item["char"], VOZES_ELENCO["narrador"])
+    cfg = VOZES_ELENCO.get(item["char"]) or VOZES_ELENCO.get("narrador") or next(iter(VOZES_ELENCO.values()))
+    if isinstance(cfg, str):
+        cfg = {"voice": cfg, "pitch": "+0Hz"}
     key_str = f"{item['char']}|{cfg['voice']}|{cfg['pitch']}|{item.get('rate','+0%')}|{item['text']}"
     digest = hashlib.md5(key_str.encode("utf-8")).hexdigest()[:12]
     wav_path = cache_dir / f"speech_{digest}.wav"
@@ -412,7 +414,9 @@ def _criar_overlay_hud(act: str, local: str, speaker_key: str):
     d.text((64, 98), local, font=FONT_BADGE, fill=(245, 245, 250, 255))
 
     # Placa do falante acima da legenda (largura fixa 390px)
-    cfg = VOZES_ELENCO.get(speaker_key, VOZES_ELENCO["narrador"])
+    cfg = VOZES_ELENCO.get(speaker_key) or VOZES_ELENCO.get("narrador") or next(iter(VOZES_ELENCO.values()))
+    if isinstance(cfg, str):
+        cfg = {"voice": cfg, "pitch": "+0Hz", "label": speaker_key.upper(), "color": (56, 189, 248)}
     lbl = cfg["label"]
     col = cfg["color"]
     pill_w = 390
@@ -555,7 +559,9 @@ def _aplicar_atmosfera(frame: np.ndarray, weather: str, global_frame: int, asset
 
 def _desenhar_onda_vocal(frame: np.ndarray, char_key: str, rms_val: float) -> None:
     """Desenha equalizador vocal vivo dentro da borda direita da placa do falante."""
-    cfg = VOZES_ELENCO.get(char_key, VOZES_ELENCO["narrador"])
+    cfg = VOZES_ELENCO.get(char_key) or VOZES_ELENCO.get("narrador") or next(iter(VOZES_ELENCO.values()))
+    if isinstance(cfg, str):
+        cfg = {"voice": cfg, "pitch": "+0Hz", "label": char_key.upper(), "color": (56, 189, 248)}
     col_bgr = (cfg["color"][2], cfg["color"][1], cfg["color"][0])
     # Placa fica em x=345..735, y=1410..1464 -> equalizador em x=662..710
     base_x = 662
@@ -615,11 +621,17 @@ def produzir_episodio_completo(out_mp4: Path | None = None) -> Path:
 
     print(f"[4/4] Renderizando {total_frames} frames para {out_mp4} via FFmpeg pipe...", flush=True)
     ffmpeg_log = open(out_dir / "ffmpeg_render.log", "wb")
+    from robots.hw_accel import qsv_disponivel
+    if qsv_disponivel("ffmpeg"):
+        v_enc = ["-c:v", "h264_qsv", "-preset", "veryfast", "-b:v", "8M", "-pix_fmt", "nv12"]
+    else:
+        v_enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p"]
+
     ffmpeg_cmd = [
         "ffmpeg", "-y", "-loglevel", "warning",
         "-f", "rawvideo", "-vcodec", "rawvideo", "-s", f"{W}x{H}", "-pix_fmt", "bgr24", "-r", str(FPS), "-i", "-",
         "-i", str(final_wav),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+        *v_enc,
         "-c:a", "aac", "-b:a", "192k", "-shortest",
         str(out_mp4),
     ]

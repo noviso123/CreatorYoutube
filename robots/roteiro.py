@@ -95,14 +95,14 @@ def _obter_nicho_canal() -> str:
     cid_cur = str(ch.get("id") or os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip().lower()
     if cid_cur == "jhonatansatiro1":
         partes.append(
-            "REGRA OFICIAL JHONATAN SATIRO (PADRÃO STUDIO V4 — ZERO INTRODUÇÃO LONGA & ZERO LOOP): "
-            "Se for TESTE VISUAL / ENIGMA (~20 a 26s, 5 blocos curtos, 65-85 palavras no total): "
-            "BLOCO 1 (0-2s, <= 2s falados — GANCHO ZERO SEM PONTUAÇÃO NO MEIO): comando direto na imagem já aberta no frame 0 (ex.: 'Ache o erro nesta imagem da CIA em 5 segundos' — PROIBIDO introdução longa com 'você sabia' ou pausas '!', '?', ',', ';', ':', '...'). "
-            "BLOCO 2 (2-8s): desafio com contagem regressiva rápida ('Olhe de perto agora, cinco, quatro, três, dois, um!'). "
-            "BLOCO 3 (8-15s — REVELAÇÃO ANTECIPADA): revele EXATAMENTE o erro visual do contexto por volta de 12-15s para reter quem sai aos 16s! "
-            "BLOCO 4 (15-21s): fato real breve da CIA/Stargate/patente + valor financeiro real se houver + CTA BINÁRIO ESPECÍFICO de 2 palavras (ex.: 'Sombra ou reflexo? Comenta agora!' — PROIBIDO pedir apenas 'SIM ou NÃO'). "
-            "BLOCO 5 (21-26s): fechamento limpo com convite único de inscrição. "
-            "Se for MISTÉRIO / PATENTE / HISTÓRIA (NÃO teste visual — ~26 a 32s, 6 blocos, 75-98 palavras): PROIBIDO falar 'teste visual' ou contar 'cinco quatro três dois um'! Use Bloco 1 gancho <=2s sem pausas, Bloco 2 fato/cifra financeira chocante, Bloco 3 pergunta específica de comentário, Blocos 4-5 revelação real, Bloco 6 fechamento limpo. PROIBIDO repetir frase inicial no final!"
+            "REGRA OFICIAL JHONATAN SATIRO (75–120s; SÉRIE 85–120s; SEM INTRODUÇÃO LONGA E SEM LOOP): "
+            "Todo Short deve ter entre 200 e 318 palavras faladas, distribuídas em 8–10 blocos com progressão e sem repetição. "
+            "Em TESTE VISUAL / ENIGMA, a imagem aparece no frame 0; o Bloco 1 é um comando de 6–8 palavras e até 2,5s; "
+            "o Bloco 2 explica o desafio sem contagem regressiva longa; as pistas e fatos seguintes acrescentam contexto verificável; "
+            "revele exatamente a resposta fornecida pelo usuário no último terço, antes do CTA. Nunca invente pistas, valores ou resposta; "
+            "não diga sombra/reflexo se a imagem não tiver espelho. "
+            "Em MISTÉRIO / PATENTE / HISTÓRIA, não fale de teste visual nem use contagem regressiva; construa gancho, contexto, evidências, "
+            "contraponto quando existir, consequência e conclusão; diferencie fato de inferência e não repita o gancho."
         )
     elif cid_cur == "jhonatan-diaadia":
         partes.append(
@@ -111,12 +111,11 @@ def _obter_nicho_canal() -> str:
         )
     elif cid_cur == "spot-the-glitch":
         partes.append(
-            "REGRA SPOTTHEGLITCH (EN-US STUDIO V4 — 20-26s PUZZLE FORMULA, NO LOOP): Native American English, 5 tight blocks (65-85 words total): "
-            "Block 1 (0-2s, Frame 0 puzzle visible): <= 2s direct visual command with NO punctuation pauses ('Spot the glitch in this photo in five seconds'). "
-            "Block 2 (Challenge + Countdown): 'Look closely right now, five, four, three, two, one!' "
-            "Block 3 (Early Reveal at 12-15s): Exact visual glitch reveal matching context before viewers swipe! "
-            "Block 4 (Specific Comment CTA): Concrete two-option choice (e.g. 'Mirror or shadow? Comment what you saw first!'). "
-            "Block 5 (Clean Subscribe Ending — DO NOT repeat Block 1)."
+            "REGRA SPOTTHEGLITCH (EN-US; 75–120s, series 85–120s; NO LOOP): Native American English, 200–318 spoken words in 8–10 progressive blocks. "
+            "Block 1 is a direct 6–8 word visual command under 2.5s with the puzzle visible from frame 0. "
+            "Explain the challenge without a long countdown; add distinct, verifiable context and clues without padding or repetition. "
+            "Reveal the exact user-provided glitch in the final third, before a concrete two-option comment CTA and clean subscribe ending. "
+            "Never invent the answer or claim a mirror/shadow when none is present."
         )
     elif cid_cur == "constelacao-sistemica-terapia" or "constelacao" in cid_cur:
         partes.append(
@@ -365,10 +364,11 @@ def gerar_roteiro_short(
         if raw_user:
             _rate_cfg = str((_obter_canal_ativo_cfg().get("rate") or os.environ.get("VIDEO_MAKER_RATE") or "+5%"))
             _dur_est = estimar_duracao_palavras(raw_user, lang=lang_cod, rate=_rate_cfg)
-            if _dur_est < 75.0 or _dur_est > 120.0:
+            _min_short_manual = 85.0 if parte > 0 and total_partes > 1 else 75.0
+            if _dur_est < _min_short_manual or _dur_est > 120.0:
                 print(
                     f"> [roteiro] ⚠️ AVISO DE DURAÇÃO (Short {lang_cod} {_rate_cfg}): "
-                    f"{len(raw_user.split())} palavras estimam ~{_dur_est:.1f}s (fora da janela alvo 75s–120s).",
+                    f"{len(raw_user.split())} palavras estimam ~{_dur_est:.1f}s (janela alvo {_min_short_manual:.0f}s–120s).",
                     flush=True,
                 )
             falas = _dividir_texto_manual(raw_user, max_palavras=24)
@@ -424,25 +424,34 @@ def gerar_roteiro_short(
     except Exception:
         _eh_teste_enigma_r = False
 
+    _min_short_s = 85.0 if parte > 0 and total_partes > 1 else 75.0
+    _min_palavras_short = int(_min_short_s * 2.65 + 0.999)
+    _max_palavras_short = int(120.0 * 2.65)
     if _eh_teste_enigma_r:
-        _blocos_alvo_s = "5 blocos curtos, ~12 a 18 palavras por bloco (Bloco 1 com EXATAMENTE 6 a 8 palavras), totalizando entre 66 e 82 palavras (~19 a 24s no total — fórmula campeã v06-V7!)"
+        _blocos_alvo_s = (
+            f"8 a 10 blocos progressivos, totalizando entre {_min_palavras_short} e {_max_palavras_short} palavras "
+            f"(~{_min_short_s:.0f}–120s; Bloco 1 com EXATAMENTE 6 a 8 palavras)"
+        )
         _regra_meio_s = (
-            "3. FORMATO CAMPEÃO V7 (v06-desafio-viral — IMAGENS ABREM NO FRAME 0): "
-            "O espectador JÁ vê o desafio na tela desde 0.0s! Use tom carismático, educativo e acessível de crianças a adultos. "
-            "Bloco 1 (<= 2.5s): EXATAMENTE 6 a 8 palavras em gancho direto sem pontuação interna (ex.: 'Quase ninguém passa na CIA ache o alvo rebelde'). "
-            "Bloco 2: desafio com contagem regressiva rápida ('Olhe fixo para o centro agora cinco quatro três dois um'). "
-            "Bloco 3 (REVELAÇÃO ANTECIPADA ~10-12s): revele EXATAMENTE o detalhe visual informado no Contexto adicional do usuário ANTES dos 13s para segurar retenção! "
-            "Bloco 4: fato real breve (CIA/arquivo/patente + valor financeiro real em algarismos ex: 20 milhões de dólares) + CTA com humor/quebra-gelo leve 100% coerente pedindo comentário específico (ex.: 'Comenta ACERTEI se você viu antes do um sem roubar'; NUNCA fale sombra/reflexo se o teste não tiver espelho!). "
-            "Bloco 5: indução rápida com gancho de curiosidade para amanhã (ex.: 'Inscreva-se agora porque amanhã tem um desafio ainda mais pesado.')."
+            "3. FORMATO DE ENIGMA VISUAL EM NARRATIVA COMPLETA (IMAGEM DESDE O FRAME 0): "
+            "Use tom carismático, educativo e apropriado a famílias. O Bloco 1 mantém o gancho de 6–8 palavras e até 2,5s. "
+            "O Bloco 2 explica o desafio com clareza, sem contagem regressiva longa. "
+            "Desenvolva 5–7 blocos adicionais com pistas, contexto verificável e progressão real; cada bloco deve acrescentar informação, nunca repetir ou enrolar. "
+            "Revele o detalhe visual exato informado pelo usuário no último terço da narrativa, antes do CTA, sem alterar a resposta. "
+            "Inclua um fato verificável relevante e termine com convite curto para comentário específico, inscrição e like. "
+            "Nunca invente pista, valor ou resposta; nunca mencione sombra/reflexo se não houver espelho."
         )
     else:
-        _blocos_alvo_s = "6 blocos curtos, ~13 a 16 palavras por bloco, totalizando entre 75 e 98 palavras (~26 a 32s no máximo!)"
+        _blocos_alvo_s = (
+            f"8 a 10 blocos narrativos progressivos, totalizando entre {_min_palavras_short} e {_max_palavras_short} palavras "
+            f"(~{_min_short_s:.0f}–120s; cada bloco desenvolve um fato distinto, sem enrolação)"
+        )
         _regra_meio_s = (
-            "3. FORMATO INVESTIGATIVO / MISTÉRIO PURO V5 (ESTE VÍDEO NÃO É UM TESTE VISUAL!): "
-            "É ESTRITAMENTE PROIBIDO mencionar 'teste visual', 'teste da CIA', 'olhe bem para a imagem' ou contar 'cinco, quatro, três, dois, um'! "
-            "Use linguagem carismática, educativa e envolvente de crianças a adultos. "
-            "Foque 100% na história, arquivo secreto, patente, valor financeiro real ou fato do Tema: Bloco 2 traz o fato/cifra mais chocante, "
-            "Bloco 3 lança pergunta concreta de duas opções com humor quebra-gelo para comentários, Blocos 4-5 revelam o segredo real e o motivo de terem escondido, Bloco 6 encerra limpo com gancho do próximo episódio."
+            "3. FORMATO INVESTIGATIVO / MISTÉRIO (ESTE VÍDEO NÃO É UM TESTE VISUAL): "
+            "É proibido mencionar teste visual ou contagem regressiva. Use linguagem clara, envolvente e apropriada ao público do canal. "
+            "Organize 8–10 blocos com progressão: gancho, contexto, evidências, contraponto quando existir, consequência e conclusão. "
+            "Cada bloco acrescenta um dado ou uma inferência identificável; não invente segredo, intenção, número ou causalidade. "
+            "Apresente a principal revelação no último terço, mas antes do CTA final. Feche com uma pergunta específica, convite natural para inscrição e like."
         )
 
     prompt = f"""Crie um roteiro completo para YouTube Short otimizado pelos dados reais do YouTube Studio sobre:
@@ -452,7 +461,7 @@ Idioma ÚNICO E OBRIGATÓRIO de TODO o conteúdo (fala, título, descrição, ta
 País / Mercado-alvo e otimização cultural: {perfil_pais}{_seo_prompt_bloco}{parte_info}{extra_info}
 
 Regras diretas:
-1. Duração enxuta e de alta retenção: gere EXATAMENTE {_blocos_alvo_s} (NUNCA passe de 98 palavras!).
+1. Duração obrigatória: gere EXATAMENTE {_blocos_alvo_s}; mantenha entre {_min_palavras_short} e {_max_palavras_short} palavras faladas, sem preencher com repetição ou frases vazias.
 2. Bloco 1 (0–2.5s — GANCHO ZERO ULTRA CURTO): deve ter EXATAMENTE 1 frase corrida, forte e direta de 6 a 9 palavras sobre o Tema que dispara DIRETO no segundo zero e termina antes de 2.5 segundos. PROIBIDO usar '!', '?', ',', ';', ':', '...' ou travessão no meio do Bloco 1 (para a voz neural falar tudo corrido sem silêncio no início!). PROIBIDO começar com "Você sabia que", "Olá", "Se você tem" ou explicações lentas!
 {_regra_meio_s}
 4. Último Bloco (ENCERRAMENTO LIMPO E CTA COMPLETO): faça o convite único contendo chamada natural de LIKE ("bate no like"), INSCRIÇÃO ("se inscreve no canal para o próximo desafio") e pergunta ESPECÍFICA de comentário ("onde" / "qual" / "antes do um") encerrando com ponto final. É ESTRITAMENTE PROIBIDO repetir a frase do Bloco 1 ou usar pontes artificiais!
@@ -752,11 +761,15 @@ def gerar_roteiro_longo(
             out.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
             return content
 
-    _modo_curto = bool(max_minutos and 0.0 < float(max_minutos) <= 12.0)
-    if _modo_curto:
-        cenas_n = max(12, min(26, int(round(float(max_minutos) * 2.4))))
-    else:
-        cenas_n = max(36, min(80, int(cenas_alvo or 48)))
+    max_longo_min = float(max_minutos or 32.0)
+    if max_longo_min < 31.0:
+        raise ValueError("Vídeo longo abaixo de 31 minutos não é permitido pela regra do projeto.")
+    max_longo_min = min(46.0, max_longo_min)
+    alvo_longo_min = min(32.0, max_longo_min)
+    piso_palavras_longo = int(1860.0 * 2.65)
+    alvo_palavras_longo = max(piso_palavras_longo, int(alvo_longo_min * 60.0 * 2.65))
+    teto_palavras_longo = int(max_longo_min * 60.0 * 2.65)
+    cenas_n = max(80, min(110, int(cenas_alvo or 90)))
     extra_info = f"\nContexto adicional do usuário: {descricao_extra.strip()}" if descricao_extra.strip() else ""
     _seo_cfg_l = (_obter_canal_ativo_cfg().get("seo_padrao_videos") or {})
     _seo_prompt_l = ""
@@ -773,14 +786,12 @@ def gerar_roteiro_longo(
         "Responda EXCLUSIVAMENTE com JSON válido, sem markdown e SEM aspas duplas dentro dos textos (use aspas simples)."
     )
     _dur_prompt = (
-        f"com duração objetiva de no MÁXIMO {float(max_minutos):.0f} minutos (ideal entre {max(5.0, float(max_minutos)-2.0):.0f} e {float(max_minutos):.0f} minutos — cerca de {int(float(max_minutos)*145)} palavras)"
-        if _modo_curto
-        else "com duração DINÂMICA (mínimo 15 minutos, máximo 40 minutos, ideal por volta de 20 minutos — ~3.000 a 3.400 palavras)"
+        f"com duração obrigatória de 31 a {max_longo_min:.0f} minutos, com meta de {alvo_longo_min:.0f} minutos "
+        f"(piso aproximado de {piso_palavras_longo} palavras faladas; meta aproximada de {alvo_palavras_longo} palavras)"
     )
     _meta_cenas_prompt = (
-        f"atingindo no máximo {float(max_minutos):.0f} minutos sem passar desse limite"
-        if _modo_curto
-        else "atingindo o ideal de ~10 a 12 minutos (faixa dinâmica 8 a 14 min — ideal para retenção acima de 80% e monetização)"
+        f"atingindo no mínimo 31 minutos e sem ultrapassar {max_longo_min:.0f} minutos; "
+        f"alvo de aproximadamente {alvo_longo_min:.0f} minutos, com fatos verificáveis e sem repetição"
     )
     prompt = f"""Crie um roteiro completo para Vídeo Longo de YouTube {_dur_prompt} sobre:
 Tema: "{termo}"{enfoque_prompt}
@@ -789,7 +800,7 @@ Idioma ÚNICO E OBRIGATÓRIO de TODO o conteúdo: {idioma_nome}
 País / Mercado-alvo e otimização cultural: {perfil_pais}{_seo_prompt_l}{extra_info}
 
 Regras diretas:
-1. Gere cerca de {cenas_n} cenas (blocos de narração) bem desenvolvidas EXCLUSIVAMENTE em {idioma_nome}, cada cena com 45 a 60 palavras (~18-24 segundos falados cada), {_meta_cenas_prompt}, adaptadas ao vocabulário e referências do público do país-alvo, sem enrolação e sem repetir ideias, formando uma narrativa envolvente com:
+1. Gere cerca de {cenas_n} cenas (blocos de narração) bem desenvolvidas EXCLUSIVAMENTE em {idioma_nome}, cada cena com 62 a 75 palavras (~23–28 segundos falados), total final entre {piso_palavras_longo} e {teto_palavras_longo} palavras faladas e alvo de {alvo_palavras_longo}; {_meta_cenas_prompt}. O conteúdo deve ser adaptado ao público do país, factual e sem repetição, formando uma narrativa envolvente com:
    - Ato 1 (nos primeiros 5 a 7 segundos — GANCHO DE DISSONÂNCIA COGNITIVA 80%+ RETENÇÃO: abra com erro de predição cerebral, dilema urgente ou contraste visual imediato que faz o cérebro liberar dopamina antecipatória e parar tudo para descobrir o que aconteceu; zero cumprimento/enrolação + 'visual_query' 100% fiel ao título + abra 1 loop Zeigarnik forte puxando para a próxima fase)
    - Ato 2 (origem, bastidores e desenvolvimento — aplique reforço subliminar de dopamina em razão variável: a cada 20-30s plante uma semente de curiosidade do próximo mistério ANTES de fechar a resposta atual, seguida imediatamente por um fato concreto/número/prova visualizável sem repetir ideias; inclua 1 micro-pergunta rápida de retenção + convite de inscrição INDIRETO APENAS 1 ÚNICA VEZ em todo o vídeo logo após a primeira grande revelação — NUNCA repita pedidos de inscrição nos atos seguintes nem no desfecho —, fechando com open loop de tensão para o Ato 3)
    - Ato 3 (viradas, dados concretos, impactos reais — use aversão à perda, contraste antes/depois e lance uma pergunta polarizadora de debate para induzir o público a comentar sua escolha nos comentários enquanto assiste, fechando com gancho irreversível para a revelação final no Ato 4)
@@ -894,41 +905,55 @@ Retorne EXATAMENTE este JSON:
     if not sentences:
         raise RuntimeError("Nenhuma cena válida retornada pelo Free Claude.")
 
-    # Se o roteiro longo ficar abaixo do piso mínimo (~8 min ou meta curta), faz 1 chamada de aprofundamento ao Free Claude
+    # Expande em blocos até atingir a meta verbal sem inventar preenchimento.
     total_pal_l = sum(len(s["text"].split()) for s in sentences)
-    _piso_pal_l = min(1250, int(float(max_minutos) * 115)) if _modo_curto else 1250
-    if total_pal_l < _piso_pal_l and len(sentences) >= 6 and (not _modo_curto or len(sentences) < cenas_n + 2):
-        _alvo_pal_ext = int(float(max_minutos) * 140) if _modo_curto else 1650
-        _teto_faltam = max(2, min(14, (cenas_n + 2) - len(sentences))) if _modo_curto else 14
-        faltam_cenas = max(2, min(_teto_faltam, int(max(110, _alvo_pal_ext - total_pal_l) / 55)))
-        resumo_ja = "; ".join(s["text"][:70] for s in sentences[:10])
+    extensoes_longo = 0
+    while total_pal_l < alvo_palavras_longo and len(sentences) >= 6 and extensoes_longo < 6:
+        faltam_cenas = max(2, min(12, (alvo_palavras_longo - total_pal_l + 64) // 65))
+        resumo_ja = "; ".join(s["text"][:75] for s in sentences[-12:])
         prompt_ext = f"""Continue aprofundando este vídeo sobre "{termo}" EXCLUSIVAMENTE em {idioma_nome} para o público de {perfil_pais}.
-O roteiro atual tem {total_pal_l} palavras e precisa de mais {faltam_cenas} cenas inéditas (45 a 60 palavras cada) com casos reais, bastidores, números simples e impactos práticos {_meta_cenas_prompt} SEM repetir o que já foi dito ({resumo_ja[:500]}).
+O roteiro tem {total_pal_l} palavras. Acrescente exatamente {faltam_cenas} cenas novas, cada uma com 62–75 palavras, para alcançar pelo menos {alvo_palavras_longo} palavras e respeitar o máximo {teto_palavras_longo}. Traga evidências, contexto, consequências e contrapontos verificáveis. Não repita fatos nem preencha com frases vazias. Preserve a sequência e não escreva a conclusão final antes da hora.
+Resumo das cenas recentes: {resumo_ja[:900]}
 Retorne APENAS um JSON com a chave "sentences":
 {{"sentences": [{{"text": "...", "visual_query": "english query", "chapter": ""}}]}}"""
         try:
             ext = FC.chamar_claude_json(prompt=prompt_ext, system=system, perfil="roteiro_longo")
-            extras = []
-            if isinstance(ext, dict) and isinstance(ext.get("sentences"), list):
-                for s_e in ext["sentences"]:
-                    if isinstance(s_e, dict):
-                        txt_e = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s_e.get("text") or s_e.get("texto") or ""))
-                        vq_e = str(s_e.get("visual_query") or termo).strip()
-                        if txt_e:
-                            extras.append({"text": txt_e, "keywords": [vq_e, termo], "visual_query": vq_e, "chapter": str(s_e.get("chapter") or "").strip(), "images": []})
-            if extras:
-                # Insere o aprofundamento ANTES do Ato 4 / Conclusão para manter ordem narrativa impecável
-                pos_ato4 = next(
-                    (
-                        i_s for i_s, sc in enumerate(sentences)
-                        if i_s >= len(sentences) // 2
-                        and re.search(r"(ato\s*4|act\s*4|akt\s*4|conclus|fazit|final)", str(sc.get("chapter") or ""), re.I)
-                    ),
-                    max(2, len(sentences) - 3),
-                )
-                sentences = sentences[:pos_ato4] + extras + sentences[pos_ato4:]
-        except Exception:
-            pass
+        except Exception as exc:
+            if total_pal_l < piso_palavras_longo:
+                raise RuntimeError(
+                    f"Não foi possível aprofundar o roteiro até o mínimo de {piso_palavras_longo} palavras."
+                ) from exc
+            break
+        extras = []
+        conhecidos = {" ".join(str(s.get("text") or "").lower().split()) for s in sentences}
+        if isinstance(ext, dict) and isinstance(ext.get("sentences"), list):
+            for s_e in ext["sentences"]:
+                if isinstance(s_e, dict):
+                    txt_e = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s_e.get("text") or s_e.get("texto") or ""))
+                    vq_e = str(s_e.get("visual_query") or termo).strip()
+                    chave_e = " ".join(txt_e.lower().split())
+                    if txt_e and chave_e not in conhecidos:
+                        extras.append({"text": txt_e, "keywords": [vq_e, termo], "visual_query": vq_e, "chapter": str(s_e.get("chapter") or "").strip(), "images": []})
+                        conhecidos.add(chave_e)
+        if not extras:
+            break
+        # Insere o aprofundamento ANTES do Ato 4 / Conclusão para preservar a ordem narrativa.
+        pos_ato4 = next(
+            (
+                i_s for i_s, sc in enumerate(sentences)
+                if i_s >= len(sentences) // 2
+                and re.search(r"(ato\s*4|act\s*4|akt\s*4|conclus|fazit|final)", str(sc.get("chapter") or ""), re.I)
+            ),
+            max(2, len(sentences) - 3),
+        )
+        sentences = sentences[:pos_ato4] + extras + sentences[pos_ato4:]
+        total_pal_l = sum(len(s["text"].split()) for s in sentences)
+        extensoes_longo += 1
+    if total_pal_l < piso_palavras_longo:
+        raise RuntimeError(
+            f"Roteiro longo insuficiente: {total_pal_l} palavras; mínimo aproximado {piso_palavras_longo}. "
+            "Não será renderizado um vídeo fora da duração mínima."
+        )
 
     # Remove títulos de capítulo repetidos em cenas consecutivas (capítulos limpos no YouTube)
     _ult_cap = ""

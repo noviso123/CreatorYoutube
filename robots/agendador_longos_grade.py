@@ -182,7 +182,7 @@ def _salvar_grade(gp: Path, grade: dict) -> None:
     gp.write_text(json.dumps(grade, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def _gerar_longo_slot(canal_id: str, slot: dict, max_minutos: int = 10, cenas: int = 24) -> bool:
+def _gerar_longo_slot(canal_id: str, slot: dict, max_minutos: int = 46, cenas: int = 80) -> bool:
     out_dir = VIDEOS_DIR / canal_id / "grade_longos_1012" / slot["slot"] / "video_longo"
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -350,8 +350,8 @@ def main():
     ap = argparse.ArgumentParser(description="Programação em Massa de Vídeos Longos até 10/12")
     ap.add_argument("--canal", default="jhonatansatiro1", help="Canal alvo (padrão: jhonatansatiro1)")
     ap.add_argument("--limite", type=int, default=0, help="Máximo de vídeos nesta execução (0 = todos)")
-    ap.add_argument("--max-minutos", type=int, default=10, help="Duração alvo em minutos")
-    ap.add_argument("--cenas", type=int, default=24, help="Quantidade alvo de cenas")
+    ap.add_argument("--max-minutos", type=int, default=46, help="Teto de duração em minutos (o motor exige pelo menos 31 min)")
+    ap.add_argument("--cenas", type=int, default=80, help="Quantidade-alvo de cenas para alcançar a faixa de 31–46 min")
     ap.add_argument("--dry-run", action="store_true", help="Apenas inicializa/exibe a grade JSON")
     ap.add_argument("--somente-gerar", action="store_true", help="Gera os MP4s localmente sem subir na API")
     ap.add_argument("--publicar-fila", action="store_true", help="Publica e agenda vídeos já gerados")

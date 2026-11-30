@@ -40,5 +40,194 @@
     "tema": "Câmeras de Segurança da Área 51: Qual Monitor Tem a Anomalia em 5 Segundos",
     "hash_img": "",
     "criado_em": "2026-11-30T09:00:00"
+  },
+  {
+    "enigma_tipo": "ilusao_linhas",
+    "enigma_pos": "MULLER_M220_G340_S0_LINHAA",
+    "tema": "Teste Óptico da Força Aérea: Qual Feixe de Laser Não É Paralelo em 5s",
+    "hash_img": "350d3d08a073f120fea2b39f6ff3cc2d",
+    "criado_em": "2026-11-28T07:34:00"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_1",
+    "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
+    "hash_img": "b091190bd7823ade4573ba098a491443",
+    "criado_em": "2026-11-28T07:45:39"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_4",
+    "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
+    "hash_img": "a88be864f65b2ee6d85ebee60c282ebb",
+    "criado_em": "2026-11-28T07:51:07"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_2",
+    "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
+    "hash_img": "9afade057a1c3f2bceb3e502d45f05e6",
+    "criado_em": "2026-11-28T07:53:35"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_3",
+    "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
+    "hash_img": "ec15552f4d32d2269252fe926e2cbf8b",
+    "criado_em": "2026-11-28T07:56:24"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_4",
+    "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
+    "hash_img": "a88be864f65b2ee6d85ebee60c282ebb",
+    "criado_em": "2026-11-28T07:57:29"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_4",
+    "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
+    "hash_img": "a88be864f65b2ee6d85ebee60c282ebb",
+    "criado_em": "2026-11-28T08:00:49"
+  },
+  {
+    "enigma_tipo": "ilusao_linhas",
+    "enigma_pos": "MULLER_M200_G370_S0_FEIXE1",
+    "tema": "Teste Óptico da Força Aérea: Qual Feixe de Laser Não É Paralelo em 5s",
+    "hash_img": "8de2cfbac7867e72621de53f7fb33c2e",
+    "criado_em": "2026-11-29T07:59:18"
+  },
+  {
+    "enigma_tipo": "dossie_erro_logico",
+    "enigma_pos": "L4",
+    "tema": "Dossiê Desclassificado da CIA: Ache a Data Impossível no Documento em 5s",
+    "hash_img": "73a813cbd5f159531a59518e008e938c",
+    "criado_em": "2026-11-29T08:05:05"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_1",
+    "tema": "Desafio Cognitivo de Fuga: Qual Porta do Bunker É a Saída Segura em 5s",
+    "hash_img": "b091190bd7823ade4573ba098a491443",
+    "criado_em": "2026-11-29T08:11:57"
+  },
+  {
+    "enigma_tipo": "relogio_reflexo",
+    "enigma_pos": "REFLEXO_H60_M90_S-1",
+    "tema": "O Mistério do Espelho Forense: Encontre o Ponteiro Incompatível no Reflexo",
+    "hash_img": "d0ca472a8da6f1975e649c357be48384",
+    "criado_em": "2026-11-29T08:18:44"
+  },
+  {
+    "enigma_tipo": "ilusao_linhas",
+    "enigma_pos": "MULLER_M175_G340_S0_TRAÇOALFA",
+    "tema": "A Ilusão de Ótica que Engana Pilotos: Qual Linha É Curva em 5 Segundos",
+    "hash_img": "23e2ff3ae2f5159fab17d55f49c1aa21",
+    "criado_em": "2026-11-29T08:26:37"
+  },
+  {
+    "enigma_tipo": "matriz_confusao",
+    "enigma_pos": "L7C9",
+    "tema": "Teste de Foco Extremo: Encontre o Caractere Intruso na Matriz em 5s",
+    "hash_img": "ee3196ec8810e135aae472fff9ddcd77",
+    "criado_em": "2026-11-29T08:32:33"
+  },
+  {
+    "enigma_tipo": "grade_relogios",
+    "enigma_pos": "L5C3",
+    "tema": "Desafio dos Relógios Sincronizados da Marinha: Qual Está Fora de Fase em 5s",
+    "hash_img": "4f33ab7d6c822a9e2d7fc5ddd754353c",
+    "criado_em": "2026-11-29T08:39:22"
+  },
+  {
+    "enigma_tipo": "codigo_cripto",
+    "enigma_pos": "L2",
+    "tema": "O Código Indecifrável de Langley: Descubra o Hexadecimal Falso em 5s",
+    "hash_img": "bdc948ca25dc7752693a030d41f6f4ac",
+    "criado_em": "2026-11-29T08:45:58"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_1",
+    "tema": "Quarentena Subterrânea: Qual Válvula de Pressão Está Desregulada em 5s",
+    "hash_img": "b091190bd7823ade4573ba098a491443",
+    "criado_em": "2026-11-29T08:52:16"
+  },
+  {
+    "enigma_tipo": "cadeados_biometria",
+    "enigma_pos": "L2C2",
+    "tema": "Teste Biométrico da CIA: Ache o Sensor Invadido na Grade em 5 Segundos",
+    "hash_img": "c17bdbc19220946fdd7d535b849b3b18",
+    "criado_em": "2026-11-29T08:59:21"
+  },
+  {
+    "enigma_tipo": "cameras_cctv",
+    "enigma_pos": "CAM_2",
+    "tema": "Monitoramento CCTV de Alta Resolução: Encontre a Sombra Invertida em 5s",
+    "hash_img": "b85bb1581673b3d812ad54d71c30dbc8",
+    "criado_em": "2026-11-29T09:05:31"
+  },
+  {
+    "enigma_tipo": "codigo_cripto",
+    "enigma_pos": "L6",
+    "tema": "Enigma Visual: O Detalhe Oculto na Foto em 5s",
+    "hash_img": "cbf343b0cd5eb3b172bdda27b39e5a81",
+    "criado_em": "2026-11-29T09:54:08"
+  },
+  {
+    "enigma_tipo": "grade_relogios",
+    "enigma_pos": "L4C4",
+    "tema": "Enigma Visual: O Detalhe Oculto na Foto em 5s",
+    "hash_img": "abada9a1e3627af5b47c5856b4509185",
+    "criado_em": "2026-11-29T09:55:41"
+  },
+  {
+    "enigma_tipo": "dossie_erro_logico",
+    "enigma_pos": "L5",
+    "tema": "Enigma Visual: O Detalhe Oculto na Foto em 5s",
+    "hash_img": "aeb2b9ba53a9555ace947e6c2bd32828",
+    "criado_em": "2026-11-29T09:59:30"
+  },
+  {
+    "enigma_tipo": "portas_bunker",
+    "enigma_pos": "PORTA_2",
+    "tema": "Enigma Visual: O Detalhe Oculto na Foto em 5s",
+    "hash_img": "9afade057a1c3f2bceb3e502d45f05e6",
+    "criado_em": "2026-11-29T10:02:55"
+  },
+  {
+    "enigma_tipo": "cadeados_biometria",
+    "enigma_pos": "L4C7",
+    "tema": "Enigma Visual: O Detalhe Oculto na Foto em 5s",
+    "hash_img": "c38e3a93fd82f25940b71a768461f01d",
+    "criado_em": "2026-11-29T10:13:47"
+  },
+  {
+    "enigma_tipo": "ilusao_linhas",
+    "enigma_pos": "MULLER_M150_G370_S0_VETORX",
+    "tema": "Teste de Percepção Espacial: Qual Feixe Laser Não É Paralelo em 5s",
+    "hash_img": "6423cf7b2519dea5612c664bca935cb3",
+    "criado_em": "2026-11-29T12:06:05"
+  },
+  {
+    "enigma_tipo": "ilusao_linhas",
+    "enigma_pos": "MULLER_M175_G340_S1_TRAÇOALFA",
+    "tema": "Teste de Percepção Espacial: Qual Feixe Laser Não É Paralelo em 5s",
+    "hash_img": "a871502771dcf03741cd9650cd5023b5",
+    "criado_em": "2026-11-29T12:12:27"
+  },
+  {
+    "enigma_tipo": "ilusao_linhas",
+    "enigma_pos": "MULLER_M150_G310_S1_FEIXE1",
+    "tema": "Teste de Percepção Espacial: Qual Feixe Laser Não É Paralelo em 5s",
+    "hash_img": "a0fc15b0702a80bd265d4dbbd0a72d4d",
+    "criado_em": "2026-11-29T12:16:31"
+  },
+  {
+    "enigma_tipo": "ilusao_linhas",
+    "enigma_pos": "MULLER_M150_G310_S0_TRAÇOALFA",
+    "tema": "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (O Erro no Relógio)",
+    "hash_img": "a5643cbcbd32a49fe034fb918167fa00",
+    "criado_em": "2026-11-30T08:43:52"
   }
 ]

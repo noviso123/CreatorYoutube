@@ -1,0 +1,1452 @@
+[
+  {
+    "text": "Cara, o Claude agora consegue criar",
+    "start": 0.0,
+    "duration": 3.52
+  },
+  {
+    "text": "animações 3D, como essa daqui que você",
+    "start": 1.64,
+    "duration": 4.44
+  },
+  {
+    "text": "tá vendo, utilizando apenas código. E o",
+    "start": 3.52,
+    "duration": 3.92
+  },
+  {
+    "text": "mais impressionante é que você não",
+    "start": 6.08,
+    "duration": 3.08
+  },
+  {
+    "text": "precisa utilizar Blender nem qualquer",
+    "start": 7.44,
+    "duration": 3.56
+  },
+  {
+    "text": "outro software tradicional de animação",
+    "start": 9.16,
+    "duration": 3.76
+  },
+  {
+    "text": "pra produzir esse tipo de resultado. E",
+    "start": 11.0,
+    "duration": 4.08
+  },
+  {
+    "text": "esse estilo tá simplesmente explodindo",
+    "start": 12.92,
+    "duration": 4.32
+  },
+  {
+    "text": "no YouTube e em outros meios. Um canal",
+    "start": 15.08,
+    "duration": 4.36
+  },
+  {
+    "text": "que surgiu recentemente ultrapassou 26",
+    "start": 17.24,
+    "duration": 3.96
+  },
+  {
+    "text": "milhões de visualizações com apenas 11",
+    "start": 19.44,
+    "duration": 3.76
+  },
+  {
+    "text": "shorts. Só que tem um problema. Se você",
+    "start": 21.2,
+    "duration": 3.76
+  },
+  {
+    "text": "simplesmente abrir o Claude e pedir uma",
+    "start": 23.2,
+    "duration": 4.0
+  },
+  {
+    "text": "animação 3D, o resultado provavelmente",
+    "start": 24.96,
+    "duration": 3.92
+  },
+  {
+    "text": "vai ser horrível. Porque o segredo não é",
+    "start": 27.2,
+    "duration": 3.72
+  },
+  {
+    "text": "apenas utilizar inteligência artificial.",
+    "start": 28.88,
+    "duration": 3.399
+  },
+  {
+    "text": "É saber exatamente como fazer ela",
+    "start": 30.92,
+    "duration": 2.72
+  },
+  {
+    "text": "construir cada personagem, cada",
+    "start": 32.279,
+    "duration": 3.161
+  },
+  {
+    "text": "movimento e cada cena. Então, nesse",
+    "start": 33.64,
+    "duration": 3.44
+  },
+  {
+    "text": "vídeo, vou mostrar como criar uma",
+    "start": 35.44,
+    "duration": 2.32
+  },
+  {
+    "text": "animação [limpando a garganta] 3D",
+    "start": 37.08,
+    "duration": 2.52
+  },
+  {
+    "text": "completa, começando com um projeto",
+    "start": 37.76,
+    "duration": 3.72
+  },
+  {
+    "text": "totalmente vazio. A gente vai configurar",
+    "start": 39.6,
+    "duration": 3.4
+  },
+  {
+    "text": "as ferramentas, criar os personagens,",
+    "start": 41.48,
+    "duration": 3.48
+  },
+  {
+    "text": "desenvolver a história e animar tudo",
+    "start": 43.0,
+    "duration": 3.92
+  },
+  {
+    "text": "utilizando o Claude Code. E no final,",
+    "start": 44.96,
+    "duration": 3.76
+  },
+  {
+    "text": "você vai assistir a animação inteira que",
+    "start": 46.92,
+    "duration": 3.88
+  },
+  {
+    "text": "construímos. Antes de construir qualquer",
+    "start": 48.72,
+    "duration": 3.84
+  },
+  {
+    "text": "coisa, eu precisava entender esse",
+    "start": 50.8,
+    "duration": 3.68
+  },
+  {
+    "text": "estilo. E não é só achar bonito, eu",
+    "start": 52.56,
+    "duration": 3.32
+  },
+  {
+    "text": "precisava medir.",
+    "start": 54.48,
+    "duration": 3.08
+  },
+  {
+    "text": "Então, eu peguei os vídeos desse canal e",
+    "start": 55.88,
+    "duration": 3.44
+  },
+  {
+    "text": "analisei quadro por quadro. E o que",
+    "start": 57.56,
+    "duration": 4.2
+  },
+  {
+    "text": "parece simples é, na verdade, um",
+    "start": 59.32,
+    "duration": 4.52
+  },
+  {
+    "text": "conjunto de regras. É seis pra ser",
+    "start": 61.76,
+    "duration": 4.96
+  },
+  {
+    "text": "exato. A regra um é a forma. A cabeça é",
+    "start": 63.84,
+    "duration": 5.24
+  },
+  {
+    "text": "grande e redonda, o corpo é arredondado,",
+    "start": 66.72,
+    "duration": 5.28
+  },
+  {
+    "text": "os braços e pernas são finos e a cabeça",
+    "start": 69.08,
+    "duration": 6.24
+  },
+  {
+    "text": "ocupa x% da altura do personagem. A",
+    "start": 72.0,
+    "duration": 5.4
+  },
+  {
+    "text": "regra dois é o cenário. A iluminação",
+    "start": 75.32,
+    "duration": 4.68
+  },
+  {
+    "text": "suave, as cores estilizadas e a",
+    "start": 77.4,
+    "duration": 4.6
+  },
+  {
+    "text": "profundidade de campo. Nenhuma cena",
+    "start": 80.0,
+    "duration": 4.24
+  },
+  {
+    "text": "começa num chão cinza vazio. Sempre tem",
+    "start": 82.0,
+    "duration": 5.48
+  },
+  {
+    "text": "objetos, luz, o fundo desfocado. E a",
+    "start": 84.24,
+    "duration": 5.36
+  },
+  {
+    "text": "regra três é a informação que vira",
+    "start": 87.48,
+    "duration": 4.12
+  },
+  {
+    "text": "objeto. Nesse sentido, é quando o",
+    "start": 89.6,
+    "duration": 3.88
+  },
+  {
+    "text": "narrador fala um número, ele aparece",
+    "start": 91.6,
+    "duration": 4.16
+  },
+  {
+    "text": "dentro da cena ou num placar, ou num",
+    "start": 93.48,
+    "duration": 4.28
+  },
+  {
+    "text": "contador, ou num papel e entra",
+    "start": 95.76,
+    "duration": 4.4
+  },
+  {
+    "text": "exatamente na palavra. A regra quatro",
+    "start": 97.76,
+    "duration": 4.8
+  },
+  {
+    "text": "são os rostos. As expressões, elas mudam",
+    "start": 100.16,
+    "duration": 4.2
+  },
+  {
+    "text": "rápido, às vezes dentro de uma única",
+    "start": 102.56,
+    "duration": 4.52
+  },
+  {
+    "text": "piscada. Em um único short de 25",
+    "start": 104.36,
+    "duration": 5.04
+  },
+  {
+    "text": "segundos, eu contei 52 expressões",
+    "start": 107.08,
+    "duration": 4.08
+  },
+  {
+    "text": "diferentes. A regra cinco é os",
+    "start": 109.4,
+    "duration": 4.48
+  },
+  {
+    "text": "movimentos. E essa é a mais difícil. Um",
+    "start": 111.16,
+    "duration": 4.72
+  },
+  {
+    "text": "gesto inteiro, ele acontece em apenas",
+    "start": 113.88,
+    "duration": 4.32
+  },
+  {
+    "text": "cinco ou seis quadros e termina um pouco",
+    "start": 115.88,
+    "duration": 3.692
+  },
+  {
+    "text": "antes da palavra correspondente na",
+    "start": 118.2,
+    "duration": 3.772
+  },
+  {
+    "text": "narração, nunca é depois. A regra seis é",
+    "start": 119.572,
+    "duration": 4.52
+  },
+  {
+    "text": "a câmera, ela praticamente nunca para.",
+    "start": 121.972,
+    "duration": 4.36
+  },
+  {
+    "text": "Uma nova composição aparece mais ou",
+    "start": 124.092,
+    "duration": 4.08
+  },
+  {
+    "text": "menos a cada segundo. Num short de um",
+    "start": 126.332,
+    "duration": 4.12
+  },
+  {
+    "text": "minuto são cerca de 60 enquadramentos",
+    "start": 128.172,
+    "duration": 4.56
+  },
+  {
+    "text": "diferentes. Então tudo nesse estilo é",
+    "start": 130.452,
+    "duration": 4.52
+  },
+  {
+    "text": "número e é justamente por ser número que",
+    "start": 132.732,
+    "duration": 4.04
+  },
+  {
+    "text": "dá para ensinar isso para uma IA. Se",
+    "start": 134.972,
+    "duration": 3.52
+  },
+  {
+    "text": "cada regra vira um valor, quantos",
+    "start": 136.772,
+    "duration": 3.52
+  },
+  {
+    "text": "quadros, quanto tempo, em qual palavra,",
+    "start": 138.492,
+    "duration": 3.28
+  },
+  {
+    "text": "o Claude consegue seguir. Para",
+    "start": 140.292,
+    "duration": 3.28
+  },
+  {
+    "text": "transformar essas seis regras em",
+    "start": 141.772,
+    "duration": 3.92
+  },
+  {
+    "text": "animação, eu usei três ferramentas: o",
+    "start": 143.572,
+    "duration": 4.28
+  },
+  {
+    "text": "Claude Code, que é o cérebro do projeto,",
+    "start": 145.692,
+    "duration": 4.0
+  },
+  {
+    "text": "é ele que escreve o código e coordena",
+    "start": 147.852,
+    "duration": 4.48
+  },
+  {
+    "text": "tudo, o Three.js, que é uma biblioteca",
+    "start": 149.692,
+    "duration": 5.72
+  },
+  {
+    "text": "gratuita de JavaScript para gráficos 3D",
+    "start": 152.332,
+    "duration": 5.2
+  },
+  {
+    "text": "e é com ela que nascem os personagens,",
+    "start": 155.412,
+    "duration": 4.88
+  },
+  {
+    "text": "os cenários, os objetos e o Remotion,",
+    "start": 157.532,
+    "duration": 4.88
+  },
+  {
+    "text": "que organiza a animação, sincroniza com",
+    "start": 160.292,
+    "duration": 4.28
+  },
+  {
+    "text": "o áudio e renderiza o vídeo final. Mas",
+    "start": 162.412,
+    "duration": 4.36
+  },
+  {
+    "text": "aqui está um detalhe que muda tudo. Foi",
+    "start": 164.572,
+    "duration": 4.32
+  },
+  {
+    "text": "um único prompt fazendo tudo. Lembra das",
+    "start": 166.772,
+    "duration": 4.48
+  },
+  {
+    "text": "seis regras? Cada uma virou um agente.",
+    "start": 168.892,
+    "duration": 3.72
+  },
+  {
+    "text": "Um agente cuida da forma dos",
+    "start": 171.252,
+    "duration": 3.88
+  },
+  {
+    "text": "personagens, outro do cenário, da luz,",
+    "start": 172.612,
+    "duration": 4.72
+  },
+  {
+    "text": "outro dos números que viram objeto,",
+    "start": 175.132,
+    "duration": 4.96
+  },
+  {
+    "text": "outro dos rostos, outro dos movimentos e",
+    "start": 177.332,
+    "duration": 5.04
+  },
+  {
+    "text": "outro da câmera, dono de seus próprios",
+    "start": 180.092,
+    "duration": 4.24
+  },
+  {
+    "text": "arquivos. E existe uma regra que vale",
+    "start": 182.372,
+    "duration": 4.32
+  },
+  {
+    "text": "para todos. Nenhum agente pode dizer que",
+    "start": 184.332,
+    "duration": 4.16
+  },
+  {
+    "text": "terminou sem antes renderizar o próprio",
+    "start": 186.692,
+    "duration": 3.76
+  },
+  {
+    "text": "trabalho e assistir como se fosse um",
+    "start": 188.492,
+    "duration": 4.2
+  },
+  {
+    "text": "espectador, pois eu dei as referências.",
+    "start": 190.452,
+    "duration": 5.16
+  },
+  {
+    "text": "Para os rostos, um kit com 43 expressões",
+    "start": 192.692,
+    "duration": 4.8
+  },
+  {
+    "text": "e oito detalhes extras, como gota de",
+    "start": 195.612,
+    "duration": 4.24
+  },
+  {
+    "text": "suor, lágrima e veia de raiva, todos",
+    "start": 197.492,
+    "duration": 4.16
+  },
+  {
+    "text": "desenhados a partir da mesma base, para",
+    "start": 199.852,
+    "duration": 3.92
+  },
+  {
+    "text": "parecerem da mesma família. E eu pedi um",
+    "start": 201.652,
+    "duration": 3.72
+  },
+  {
+    "text": "primeiro teste de quatro segundos e",
+    "start": 203.772,
+    "duration": 4.2
+  },
+  {
+    "text": "claro, não ficou perfeito, ficou bosta.",
+    "start": 205.372,
+    "duration": 4.36
+  },
+  {
+    "text": "A cabeça estava pequena, a luz estava",
+    "start": 207.972,
+    "duration": 4.32
+  },
+  {
+    "text": "dura e o gesto chegava atrasado na fala.",
+    "start": 209.732,
+    "duration": 4.48
+  },
+  {
+    "text": "Então cada agente voltou para a sua",
+    "start": 212.292,
+    "duration": 4.48
+  },
+  {
+    "text": "regra, proporção, iluminação, tempo de",
+    "start": 214.212,
+    "duration": 5.2
+  },
+  {
+    "text": "movimento, até chegar nisso.",
+    "start": 216.772,
+    "duration": 4.36
+  },
+  {
+    "text": "Um short sobre um banco na Itália que",
+    "start": 219.412,
+    "duration": 4.12
+  },
+  {
+    "text": "aceita queijo como garantia, 60",
+    "start": 221.132,
+    "duration": 5.2
+  },
+  {
+    "text": "segundos, 1.800 quadros e cada um deles",
+    "start": 223.532,
+    "duration": 4.64
+  },
+  {
+    "text": "saiu de código. Com o sistema pronto,",
+    "start": 226.332,
+    "duration": 3.6
+  },
+  {
+    "text": "faltava a história. E eu escolhi uma bem",
+    "start": 228.172,
+    "duration": 3.92
+  },
+  {
+    "text": "curiosa. Na Itália, um banco aceita",
+    "start": 229.932,
+    "duration": 3.84
+  },
+  {
+    "text": "rodas gigantes de queijo parmesão como",
+    "start": 232.092,
+    "duration": 3.68
+  },
+  {
+    "text": "garantia de empréstimo. E ela não foi",
+    "start": 233.772,
+    "duration": 3.28
+  },
+  {
+    "text": "escolhida por acaso, ela tem",
+    "start": 235.772,
+    "duration": 3.16
+  },
+  {
+    "text": "personagens, ela tem objetos e tem",
+    "start": 237.052,
+    "duration": 4.08
+  },
+  {
+    "text": "lugares. Uma roda de queijo, um martelo,",
+    "start": 238.932,
+    "duration": 4.362
+  },
+  {
+    "text": "um cofre, tudo o que dá para construir",
+    "start": 241.132,
+    "duration": 3.802
+  },
+  {
+    "text": "em 3D. Então eu pedi para o Cláudio",
+    "start": 243.294,
+    "duration": 3.24
+  },
+  {
+    "text": "pesquisar o assunto e escrever um",
+    "start": 244.934,
+    "duration": 3.48
+  },
+  {
+    "text": "roteiro de 1 minuto, mas com três",
+    "start": 246.534,
+    "duration": 4.4
+  },
+  {
+    "text": "regras. A regra um era: a primeira frase",
+    "start": 248.414,
+    "duration": 4.32
+  },
+  {
+    "text": "já tinha que ser o gancho, não tinha que",
+    "start": 250.934,
+    "duration": 3.76
+  },
+  {
+    "text": "ter introdução. A regra dois era: a",
+    "start": 252.734,
+    "duration": 4.04
+  },
+  {
+    "text": "história é contada em segunda pessoa,",
+    "start": 254.694,
+    "duration": 4.0
+  },
+  {
+    "text": "quem vive a história é você. Imagina que",
+    "start": 256.774,
+    "duration": 4.8
+  },
+  {
+    "text": "você produz parmesão. A regra três era:",
+    "start": 258.694,
+    "duration": 5.0
+  },
+  {
+    "text": "cada frase precisa ser uma imagem. Se",
+    "start": 261.574,
+    "duration": 3.8
+  },
+  {
+    "text": "não dá para desenhar a frase, ela sai do",
+    "start": 263.694,
+    "duration": 4.56
+  },
+  {
+    "text": "roteiro. O resultado: 19 frases, 19",
+    "start": 265.374,
+    "duration": 5.28
+  },
+  {
+    "text": "ideias visuais. Daí depois vem a voz. Eu",
+    "start": 268.254,
+    "duration": 4.48
+  },
+  {
+    "text": "gerei a narração no Eleven Labs e cortei",
+    "start": 270.654,
+    "duration": 3.96
+  },
+  {
+    "text": "as pausas longas, porque nesse estilo",
+    "start": 272.734,
+    "duration": 3.6
+  },
+  {
+    "text": "não existe silêncio sobrando.",
+    "start": 274.614,
+    "duration": 3.8
+  },
+  {
+    "text": "Mas tem uma etapa que quase ninguém faz.",
+    "start": 276.334,
+    "duration": 4.08
+  },
+  {
+    "text": "Lembra da regra cinco? O gesto termina",
+    "start": 278.414,
+    "duration": 4.04
+  },
+  {
+    "text": "antes da palavra. Só que para isso o",
+    "start": 280.414,
+    "duration": 3.859
+  },
+  {
+    "text": "Cláudio precisa saber exatamente",
+    "start": 282.454,
+    "duration": 2.44
+  },
+  {
+    "text": "[limpando a garganta] quando cada",
+    "start": 284.273,
+    "duration": 2.261
+  },
+  {
+    "text": "palavra é dita. E esse tempo não é",
+    "start": 284.894,
+    "duration": 3.24
+  },
+  {
+    "text": "chutado. Eu não fico arrastando a",
+    "start": 286.534,
+    "duration": 3.6
+  },
+  {
+    "text": "marcação na mão. Eu anexo o áudio da",
+    "start": 288.134,
+    "duration": 3.84
+  },
+  {
+    "text": "narração junto com o prompt e o Cláudio",
+    "start": 290.134,
+    "duration": 3.8
+  },
+  {
+    "text": "transcreve e marca o início e o fim de",
+    "start": 291.974,
+    "duration": 4.64
+  },
+  {
+    "text": "cada palavra dita direto no áudio. E são",
+    "start": 293.934,
+    "duration": 4.76
+  },
+  {
+    "text": "essas marcações que comandam tudo: o",
+    "start": 296.614,
+    "duration": 4.44
+  },
+  {
+    "text": "gesto, a expressão, o corte da câmera e",
+    "start": 298.694,
+    "duration": 4.04
+  },
+  {
+    "text": "até a legenda que acende palavra por",
+    "start": 301.054,
+    "duration": 3.32
+  },
+  {
+    "text": "palavra. Com o áudio marcado, eu",
+    "start": 302.734,
+    "duration": 2.84
+  },
+  {
+    "text": "entreguei tudo para o Cláudio, o",
+    "start": 304.374,
+    "duration": 2.96
+  },
+  {
+    "text": "roteiro, a narração e os tempos de cada",
+    "start": 305.574,
+    "duration": 4.04
+  },
+  {
+    "text": "palavra e pedi um storyboard. Cada uma",
+    "start": 307.334,
+    "duration": 4.76
+  },
+  {
+    "text": "das 19 frases virou um plano. Quem",
+    "start": 309.614,
+    "duration": 4.72
+  },
+  {
+    "text": "aparece, onde está e o que faz e para",
+    "start": 312.094,
+    "duration": 4.36
+  },
+  {
+    "text": "onde a câmera vai. E aí apareceu uma",
+    "start": 314.334,
+    "duration": 3.72
+  },
+  {
+    "text": "vantagem: a história inteira cabe em",
+    "start": 316.454,
+    "duration": 4.16
+  },
+  {
+    "text": "dois personagens e quatro lugares. Então",
+    "start": 318.054,
+    "duration": 4.52
+  },
+  {
+    "text": "tudo é construído uma vez só e",
+    "start": 320.614,
+    "duration": 3.84
+  },
+  {
+    "text": "reaproveitado no vídeo inteiro. Primeiro",
+    "start": 322.574,
+    "duration": 3.8
+  },
+  {
+    "text": "você, o produtor de parmesão, depois o",
+    "start": 324.454,
+    "duration": 3.8
+  },
+  {
+    "text": "funcionário do banco com o martelinho e",
+    "start": 326.374,
+    "duration": 3.84
+  },
+  {
+    "text": "os lugares: a rua do banco, a fábrica de",
+    "start": 328.254,
+    "duration": 4.24
+  },
+  {
+    "text": "queijo, o balcão e o cofre. E aqui",
+    "start": 330.214,
+    "duration": 4.36
+  },
+  {
+    "text": "entram os agentes de novo. Nenhum deles",
+    "start": 332.494,
+    "duration": 3.92
+  },
+  {
+    "text": "entregou o primeiro resultado. Cada um",
+    "start": 334.574,
+    "duration": 3.56
+  },
+  {
+    "text": "renderizou o próprio trabalho e conferiu",
+    "start": 336.414,
+    "duration": 4.16
+  },
+  {
+    "text": "a proporção, o material, a luz. Só",
+    "start": 338.134,
+    "duration": 4.08
+  },
+  {
+    "text": "quando tudo ficou com cara de uma",
+    "start": 340.574,
+    "duration": 3.76
+  },
+  {
+    "text": "família só, a animação começou. Para",
+    "start": 342.214,
+    "duration": 4.48
+  },
+  {
+    "text": "animar, cada cena seguiu o storyboard e",
+    "start": 344.334,
+    "duration": 4.24
+  },
+  {
+    "text": "os tempos da narração. E as regras de",
+    "start": 346.694,
+    "duration": 3.84
+  },
+  {
+    "text": "antes viraram instruções. O gesto",
+    "start": 348.574,
+    "duration": 3.72
+  },
+  {
+    "text": "aparece um pouco antes da palavra, a",
+    "start": 350.534,
+    "duration": 3.76
+  },
+  {
+    "text": "expressão troca durante uma piscada e a",
+    "start": 352.294,
+    "duration": 4.4
+  },
+  {
+    "text": "câmera nunca para, mas também não treme.",
+    "start": 354.294,
+    "duration": 4.64
+  },
+  {
+    "text": "Na prática isso quer dizer: quando você",
+    "start": 356.694,
+    "duration": 4.28
+  },
+  {
+    "text": "empurra a roda de queijo, ela gira de",
+    "start": 358.934,
+    "duration": 3.84
+  },
+  {
+    "text": "verdade pelo chão. Quando o funcionário",
+    "start": 360.974,
+    "duration": 3.68
+  },
+  {
+    "text": "bate o martelo, a mão encosta no queijo",
+    "start": 362.774,
+    "duration": 3.841
+  },
+  {
+    "text": "exatamente no toque. E quando o cofre",
+    "start": 364.654,
+    "duration": 4.201
+  },
+  {
+    "text": "abre, a câmera acompanha a porta. E tem",
+    "start": 366.615,
+    "duration": 4.16
+  },
+  {
+    "text": "um último detalhe, cada quadro é",
+    "start": 368.855,
+    "duration": 4.0
+  },
+  {
+    "text": "calculado a partir do tempo. Então,",
+    "start": 370.775,
+    "duration": 4.0
+  },
+  {
+    "text": "qualquer quadro pode ser renderizado",
+    "start": 372.855,
+    "duration": 3.96
+  },
+  {
+    "text": "sozinho, quantas vezes eu quiser e sai",
+    "start": 374.775,
+    "duration": 3.68
+  },
+  {
+    "text": "sempre igual. Com as cenas prontas,",
+    "start": 376.815,
+    "duration": 3.52
+  },
+  {
+    "text": "faltava só ver se tudo funcionava junto.",
+    "start": 378.455,
+    "duration": 3.4
+  },
+  {
+    "text": "E essa talvez seja a etapa mais",
+    "start": 380.335,
+    "duration": 3.32
+  },
+  {
+    "text": "importante de todas, porque uma animação",
+    "start": 381.855,
+    "duration": 4.12
+  },
+  {
+    "text": "pode parecer perfeita numa imagem parada",
+    "start": 383.655,
+    "duration": 4.04
+  },
+  {
+    "text": "e ficar completamente estranho quando",
+    "start": 385.975,
+    "duration": 3.76
+  },
+  {
+    "text": "começa a se mexer. Então, eu renderizei",
+    "start": 387.695,
+    "duration": 4.12
+  },
+  {
+    "text": "uma primeira versão inteira e assisti",
+    "start": 389.735,
+    "duration": 4.08
+  },
+  {
+    "text": "procurando quatro problemas. Algum",
+    "start": 391.815,
+    "duration": 4.04
+  },
+  {
+    "text": "personagem atravessando objeto? Algum pé",
+    "start": 393.815,
+    "duration": 4.04
+  },
+  {
+    "text": "deslizando no chão? Alguma expressão",
+    "start": 395.855,
+    "duration": 3.68
+  },
+  {
+    "text": "chegando atrasada? E a câmera, tá",
+    "start": 397.855,
+    "duration": 3.52
+  },
+  {
+    "text": "mostrando o que importa? E apareceu, na",
+    "start": 399.535,
+    "duration": 3.76
+  },
+  {
+    "text": "cena do cofre, a porta abria e a câmera",
+    "start": 401.375,
+    "duration": 3.4
+  },
+  {
+    "text": "não mostrava direito o que tinha lá",
+    "start": 403.295,
+    "duration": 3.72
+  },
+  {
+    "text": "dentro, e justamente as prateleiras do",
+    "start": 404.775,
+    "duration": 3.92
+  },
+  {
+    "text": "queijo. Então, eu pedi pro Cláudio",
+    "start": 407.015,
+    "duration": 3.84
+  },
+  {
+    "text": "corrigir só essa cena. E aqui, a regra",
+    "start": 408.695,
+    "duration": 4.12
+  },
+  {
+    "text": "dos arquivos faz diferença, só o agente",
+    "start": 410.855,
+    "duration": 4.2
+  },
+  {
+    "text": "da câmera mexeu, o resto do vídeo ficou",
+    "start": 412.815,
+    "duration": 4.84
+  },
+  {
+    "text": "exatamente igual. É esse tipo de revisão",
+    "start": 415.055,
+    "duration": 4.48
+  },
+  {
+    "text": "que separa uma animação genérica de uma",
+    "start": 417.655,
+    "duration": 3.92
+  },
+  {
+    "text": "que parece produzida. E por último, o",
+    "start": 419.535,
+    "duration": 4.48
+  },
+  {
+    "text": "som. Um efeito em cada acontecimento, o",
+    "start": 421.575,
+    "duration": 4.04
+  },
+  {
+    "text": "queijo batendo no chão, o martelo no",
+    "start": 424.015,
+    "duration": 4.12
+  },
+  {
+    "text": "toque, a porta enorme do cofre e uma",
+    "start": 425.615,
+    "duration": 3.8
+  },
+  {
+    "text": "música de fundo sempre abaixo da",
+    "start": 428.135,
+    "duration": 3.04
+  },
+  {
+    "text": "narração, mas no caso desse vídeo aqui,",
+    "start": 429.415,
+    "duration": 3.92
+  },
+  {
+    "text": "não vi necessidade. Aí, o Remotion",
+    "start": 431.175,
+    "duration": 5.56
+  },
+  {
+    "text": "renderiza tudo, vertical, 1080 por 1920,",
+    "start": 433.335,
+    "duration": 5.32
+  },
+  {
+    "text": "pronto pro Shorts. Agora, assiste",
+    "start": 436.735,
+    "duration": 4.4
+  },
+  {
+    "text": "comigo, esse é o resultado.",
+    "start": 438.655,
+    "duration": 4.72
+  },
+  {
+    "text": ">> Na Itália, um banco pode te emprestar",
+    "start": 441.135,
+    "duration": 4.68
+  },
+  {
+    "text": "dinheiro se você levar uma roda gigante",
+    "start": 443.375,
+    "duration": 3.64
+  },
+  {
+    "text": "de queijo.",
+    "start": 445.815,
+    "duration": 3.52
+  },
+  {
+    "text": "Imagine que você produz parmesão.",
+    "start": 447.015,
+    "duration": 4.4
+  },
+  {
+    "text": "Cada roda precisa amadurecer por pelo",
+    "start": 449.335,
+    "duration": 4.8
+  },
+  {
+    "text": "menos um ano antes de ser vendida. Mas",
+    "start": 451.415,
+    "duration": 5.4
+  },
+  {
+    "text": "suas contas precisam ser pagas agora.",
+    "start": 454.135,
+    "duration": 4.72
+  },
+  {
+    "text": "Então, você pega sua melhor roda de",
+    "start": 456.815,
+    "duration": 4.4
+  },
+  {
+    "text": "queijo e a leva até o banco. Um",
+    "start": 458.855,
+    "duration": 4.56
+  },
+  {
+    "text": "funcionário de terno bate nela com um",
+    "start": 461.215,
+    "duration": 4.48
+  },
+  {
+    "text": "pequeno martelo, procurando defeitos",
+    "start": 463.415,
+    "duration": 5.08
+  },
+  {
+    "text": "pelo som. Ele aprova o queijo e uma",
+    "start": 465.695,
+    "duration": 6.0
+  },
+  {
+    "text": "enorme porta de cofre começa a se abrir.",
+    "start": 468.495,
+    "duration": 5.72
+  },
+  {
+    "text": "Lá dentro, existem prateleiras de queijo",
+    "start": 471.695,
+    "duration": 5.84
+  },
+  {
+    "text": "que vão até o teto, centenas de milhares",
+    "start": 474.215,
+    "duration": 5.28
+  },
+  {
+    "text": "de rodas armazenadas.",
+    "start": 477.535,
+    "duration": 4.16
+  },
+  {
+    "text": "Todos os dias, funcionários percorrem os",
+    "start": 479.495,
+    "duration": 4.48
+  },
+  {
+    "text": "corredores procurando rachaduras e",
+    "start": 481.695,
+    "duration": 4.52
+  },
+  {
+    "text": "verificando a conservação.",
+    "start": 483.975,
+    "duration": 4.005
+  },
+  {
+    "text": "Parece uma piada, um banco",
+    "start": 486.215,
+    "duration": 3.642
+  },
+  {
+    "text": "[limpando a garganta] cheio de queijo?",
+    "start": 487.98,
+    "duration": 4.677
+  },
+  {
+    "text": "Mas aqui está a parte mais interessante.",
+    "start": 489.857,
+    "duration": 5.16
+  },
+  {
+    "text": "Esse queijo pode ficar mais valioso",
+    "start": 492.657,
+    "duration": 4.92
+  },
+  {
+    "text": "conforme amadurece. O banco mantém as",
+    "start": 495.017,
+    "duration": 4.68
+  },
+  {
+    "text": "rodas armazenadas como garantia do",
+    "start": 497.577,
+    "duration": 4.32
+  },
+  {
+    "text": "empréstimo. E se você não conseguir",
+    "start": 499.697,
+    "duration": 4.4
+  },
+  {
+    "text": "pagar, ele pode vender o queijo para",
+    "start": 501.897,
+    "duration": 3.8
+  },
+  {
+    "text": "recuperar o dinheiro.",
+    "start": 504.097,
+    "duration": 4.36
+  },
+  {
+    "text": "Finalmente, um empréstimo garantido por",
+    "start": 505.697,
+    "duration": 4.76
+  },
+  {
+    "text": "alguma coisa que pode melhorar com o",
+    "start": 508.457,
+    "duration": 3.88
+  },
+  {
+    "text": "tempo.",
+    "start": 510.457,
+    "duration": 3.96
+  },
+  {
+    "text": ">> E esse foi o resultado. Uma animação 3D",
+    "start": 512.337,
+    "duration": 5.36
+  },
+  {
+    "text": "completa feita com Cloud Code, 3.js e",
+    "start": 514.417,
+    "duration": 5.32
+  },
+  {
+    "text": "Remotion, sem Blender. Começou com um",
+    "start": 517.697,
+    "duration": 4.0
+  },
+  {
+    "text": "projeto vazio, depois vieram as regras",
+    "start": 519.737,
+    "duration": 4.04
+  },
+  {
+    "text": "de estilo, o roteiro, a voz marcada",
+    "start": 521.697,
+    "duration": 3.84
+  },
+  {
+    "text": "palavra por palavra, os personagens, as",
+    "start": 523.777,
+    "duration": 4.64
+  },
+  {
+    "text": "cenas e a revisão. E o segredo nunca foi",
+    "start": 525.537,
+    "duration": 4.72
+  },
+  {
+    "text": "um prompt só, foram as regras, as",
+    "start": 528.417,
+    "duration": 4.32
+  },
+  {
+    "text": "referências, os testes e as correções. E",
+    "start": 530.257,
+    "duration": 4.08
+  },
+  {
+    "text": "é importante dizer, tudo o que eu usei",
+    "start": 532.737,
+    "duration": 3.52
+  },
+  {
+    "text": "nesse vídeo, você não vai precisar pagar",
+    "start": 534.337,
+    "duration": 3.6
+  },
+  {
+    "text": "nada para fazer igual. Dá para pausar,",
+    "start": 536.257,
+    "duration": 3.92
+  },
+  {
+    "text": "anotar e montar o seu do zero, do mesmo",
+    "start": 537.937,
+    "duration": 4.04
+  },
+  {
+    "text": "jeito que eu montei. Mas montar do zero",
+    "start": 540.177,
+    "duration": 4.16
+  },
+  {
+    "text": "leva tempo. Escrever as regras, testar,",
+    "start": 541.977,
+    "duration": 4.32
+  },
+  {
+    "text": "errar, corrigir. Então, para quem quer",
+    "start": 544.337,
+    "duration": 3.84
+  },
+  {
+    "text": "começar hoje e não tem esse tempo, eu",
+    "start": 546.297,
+    "duration": 4.12
+  },
+  {
+    "text": "empacotei tudo num preset. Os prompts",
+    "start": 548.177,
+    "duration": 4.28
+  },
+  {
+    "text": "prontos de cada etapa que você viu aqui,",
+    "start": 550.417,
+    "duration": 4.0
+  },
+  {
+    "text": "desde as regras de estilo até o roteiro,",
+    "start": 552.457,
+    "duration": 3.6
+  },
+  {
+    "text": "a marcação do tempo e a correção de",
+    "start": 554.417,
+    "duration": 3.64
+  },
+  {
+    "text": "cena. E os kits de animação prontos para",
+    "start": 556.057,
+    "duration": 3.84
+  },
+  {
+    "text": "usar. Com ele, esse short que você",
+    "start": 558.057,
+    "duration": 3.48
+  },
+  {
+    "text": "acabou de assistir, do roteiro ao vídeo",
+    "start": 559.897,
+    "duration": 3.92
+  },
+  {
+    "text": "renderizado, levou menos de 20 minutos.",
+    "start": 561.537,
+    "duration": 4.2
+  },
+  {
+    "text": "Ele não é obrigatório, é um atalho para",
+    "start": 563.817,
+    "duration": 3.48
+  },
+  {
+    "text": "quem quer pular essa parte e montar o",
+    "start": 565.737,
+    "duration": 3.64
+  },
+  {
+    "text": "sistema e ir direto nos vídeos. E o",
+    "start": 567.297,
+    "duration": 4.04
+  },
+  {
+    "text": "melhor vem depois. Com tudo no jeito,",
+    "start": 569.377,
+    "duration": 4.0
+  },
+  {
+    "text": "seja pelo link na descrição ou montando",
+    "start": 571.337,
+    "duration": 4.2
+  },
+  {
+    "text": "do zero como eu mostrei, você não começa",
+    "start": 573.377,
+    "duration": 3.92
+  },
+  {
+    "text": "mais do nada. Para cada história nova, é",
+    "start": 575.537,
+    "duration": 4.16
+  },
+  {
+    "text": "só colar o roteiro novo e a narração, o",
+    "start": 577.297,
+    "duration": 3.88
+  },
+  {
+    "text": "sistema já sabe o estilo, os",
+    "start": 579.697,
+    "duration": 3.36
+  },
+  {
+    "text": "personagens, as regras e constrói uma",
+    "start": 581.177,
+    "duration": 4.0
+  },
+  {
+    "text": "nova história em cima disso. Esse estilo",
+    "start": 583.057,
+    "duration": 4.08
+  },
+  {
+    "text": "já tá crescendo rápido demais e tem",
+    "start": 585.177,
+    "duration": 3.84
+  },
+  {
+    "text": "canal faturando muito com ele. E com",
+    "start": 587.137,
+    "duration": 3.76
+  },
+  {
+    "text": "esse preset ou sem ele, agora você tem o",
+    "start": 589.017,
+    "duration": 3.24
+  },
+  {
+    "text": "processo nas mãos. O link tá na",
+    "start": 590.897,
+    "duration": 3.04
+  },
+  {
+    "text": "descrição. E se esse vídeo te ajudou,",
+    "start": 592.257,
+    "duration": 3.56
+  },
+  {
+    "text": "deixa o like, se inscreve e a gente se",
+    "start": 593.937,
+    "duration": 4.44
+  },
+  {
+    "text": "vê no próximo.",
+    "start": 595.817,
+    "duration": 2.56
+  }
+]

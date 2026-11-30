@@ -101,13 +101,21 @@ scene.render.image_settings.quality = 92
         if res.returncode != 0:
             return False
         if eh_video:
+            from robots.hw_accel import args_encoder_rapido, qsv_disponivel
             import imageio_ffmpeg
             ff = imageio_ffmpeg.get_ffmpeg_exe()
+            
+            # Utiliza aceleração máxima de hardware Intel Iris Xe QSV se disponível
+            if qsv_disponivel(ff):
+                codec_args = ["-c:v", "h264_qsv", "-preset", "veryfast", "-b:v", "8M"]
+            else:
+                codec_args = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18"]
+
             r_mux = subprocess.run(
                 [
                     ff, "-y", "-framerate", str(int(fps)),
                     "-i", str(tmp_frames_dir / "frame_%04d.jpg"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                    *codec_args, "-pix_fmt", "nv12" if "qsv" in codec_args[1] else "yuv420p",
                     str(out_p),
                 ],
                 capture_output=True,

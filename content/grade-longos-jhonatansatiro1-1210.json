@@ -1,0 +1,91 @@
+{
+  "canal_id": "jhonatansatiro1",
+  "formato": "longo_16x9",
+  "slots": [
+    {
+      "slot": "2026-11-27_1800",
+      "data": "2026-11-27",
+      "hora_brt": "18:00",
+      "publish_at": "2026-11-27T18:00:00-03:00",
+      "tema": "O Projeto Secreto da CIA que Tentou Ler Mentes (Projeto Stargate)",
+      "title": "CIA Tentou Ler Mentes: Os Arquivos Reais do Projeto Stargate",
+      "status": "agendado",
+      "video_id": "xT6btUyJrF0",
+      "video_path": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\projeto-stargate-longo-27-11\\video_longo\\output.mp4",
+      "thumb_path": "C:\\Users\\Jhonatan\\Documents\\Creator Youtube\\videos\\jhonatansatiro1\\projeto-stargate-longo-27-11\\video_longo\\youtube-thumbnail.jpg"
+    },
+    {
+      "slot": "2026-11-29_1800",
+      "data": "2026-11-29",
+      "hora_brt": "18:00",
+      "publish_at": "2026-11-29T18:00:00-03:00",
+      "tema": "A Patente Secreta de Energia Infinita Confiscada Pelo Governo em 1943",
+      "title": "A Patente Secreta de Energia Infinita Confiscada Pelo Governo em 1943",
+      "status": "pendente",
+      "video_id": "",
+      "video_path": "",
+      "thumb_path": ""
+    },
+    {
+      "slot": "2026-12-01_1800",
+      "data": "2026-12-01",
+      "hora_brt": "18:00",
+      "publish_at": "2026-12-01T18:00:00-03:00",
+      "tema": "O Que Acontece com o Seu Cérebro Após 45 Minutos na Câmara de Silêncio Absoluto",
+      "title": "O Que Acontece com o Seu Cérebro Após 45 Minutos em Silêncio Absoluto",
+      "status": "pendente",
+      "video_id": "",
+      "video_path": "",
+      "thumb_path": ""
+    },
+    {
+      "slot": "2026-12-03_1800",
+      "data": "2026-12-03",
+      "hora_brt": "18:00",
+      "publish_at": "2026-12-03T18:00:00-03:00",
+      "tema": "O Arquivo Desclassificado da NASA Sobre o Satélite Cavaleiro Negro",
+      "title": "O Arquivo Desclassificado da NASA Sobre o Satélite Cavaleiro Negro",
+      "status": "pendente",
+      "video_id": "",
+      "video_path": "",
+      "thumb_path": ""
+    },
+    {
+      "slot": "2026-12-05_1800",
+      "data": "2026-12-05",
+      "hora_brt": "18:00",
+      "publish_at": "2026-12-05T18:00:00-03:00",
+      "tema": "O Experimento Secreto de MKUltra com Ondas Sonoras Que Foi Vazado",
+      "title": "O Experimento Secreto de MKUltra com Ondas Sonoras Que Foi Vazado",
+      "status": "pendente",
+      "video_id": "",
+      "video_path": "",
+      "thumb_path": ""
+    },
+    {
+      "slot": "2026-12-07_1800",
+      "data": "2026-12-07",
+      "hora_brt": "18:00",
+      "publish_at": "2026-12-07T18:00:00-03:00",
+      "tema": "A Anomalia no Mapa da Antártida e os Documentos Que a NASA Tentou Explicar",
+      "title": "A Anomalia no Mapa da Antártida e os Documentos Que a NASA Tentou Explicar",
+      "status": "pendente",
+      "video_id": "",
+      "video_path": "",
+      "thumb_path": ""
+    },
+    {
+      "slot": "2026-12-09_1800",
+      "data": "2026-12-09",
+      "hora_brt": "18:00",
+      "publish_at": "2026-12-09T18:00:00-03:00",
+      "tema": "Os Projetos Confiscados de Nikola Tesla e o Mistério do Cofre de 1943",
+      "title": "Os Projetos Confiscados de Nikola Tesla e o Mistério do Cofre de 1943",
+      "status": "pendente",
+      "video_id": "",
+      "video_path": "",
+      "thumb_path": ""
+    }
+  ],
+  "atualizado_em": "2026-11-28T07:21:35"
+}

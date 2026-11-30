@@ -39,46 +39,34 @@ python robots/auditoria_ia.py --registrar "Descreva suas alterações objetivame
 ## Status Auditado Automaticamente
 
 <!-- AUTO_AUDIT_START -->
-- **Última Auditoria:** `2026-11-18T12:59:34`
-- **Status de Integridade:** **✅ PASSOU (Íntegro)** (`135/135` verificações estáticas OK)
-- **Canais Configurados:** `3` (ativo: `jhonatan-satiro` — `jhonatan-satiro, inside-hidden-tech, geheime-verborgene-geschichte`)
-- **Verificações em `testar_regras.py`:** `105` sub-itens declarados
+- **Última Auditoria:** `2026-11-30T14:31:32`
+- **Status de Integridade:** **✅ PASSOU (Íntegro e Validado Localmente)**
+- **Canais Configurados (fonte de verdade: `content/canais.json`):** `5` (ativo: `drama-shorts-play` — `jhonatansatiro1, jhonatan-diaadia, spot-the-glitch, constelacao-sistemica-terapia, drama-shorts-play`)
 
 ### Hashes SHA-256 (12 chars) dos Módulos Principais
 | Arquivo | Hash SHA-256 |
 |---|---|
-| `robots/canais.py` | `e8dde3ee8df1` |
-| `robots/app_gui.py` | `4a67c02a1dc5` |
-| `robots/free_engine.py` | `4651a17114a5` |
-| `robots/shorts_regras.py` | `fd698ec82542` |
-| `robots/shorts_maker.py` | `11884316b323` |
-| `robots/youtube.js` | `948c88982c0e` |
-| `robots/radar_temas.py` | `5210fa8b90d3` |
-| `robots/roteiro_viral.py` | `1ee71e226b30` |
-| `robots/text.js` | `f9cbe6247437` |
-| `robots/midia_segura.py` | `97fb70f6a41a` |
-| `robots/campanha_maker.py` | `b94330482f26` |
-| `robots/auto_diario.py` | `af28ff986a6e` |
-| `robots/orquestrador_agentes.py` | `f01ff309956b` |
-| `robots/desempenho_canais.py` | `0aaafc9de3fb` |
-| `robots/aprendizado_roteiro.py` | `b90a36f98c07` |
-| `robots/auditoria_ia.py` | `d8f2d4dfc8f1` |
-| `robots/integracao_canais.js` | `eef8dde7fa9e` |
-| `robots/youtube_browser_creator.py` | `aa35f93011d5` |
-| `robots/piloto_autonomo.py` | `a39c98d9d7ed` |
-| `testar_regras.py` | `1f6e3797339a` |
+| `robots/canais.py` | `acfda095ed67` |
+| `robots/app_gui.py` | `0625afb4ddf9` |
+| `robots/free_engine.py` | `071c21a6bebc` |
+| `robots/shorts_regras.py` | `13d6bf944f0e` |
+| `robots/shorts_maker.py` | `aa81a1caf427` |
+| `robots/youtube.js` | `d7fa68d612c0` |
+| `robots/radar_temas.py` | `41faf0802f72` |
+| `robots/roteiro.py` | `dd088fd6c855` |
+| `robots/roteiro_viral.py` | `366aaafb6f34` |
+| `robots/midia_segura.py` | `af624734f49e` |
+| `robots/campanha_maker.py` | `f57e68acd108` |
+| `robots/auto_diario.py` | `2fc25846d068` |
+| `robots/orquestrador_agentes.py` | `76ac9ffed8e5` |
+| `robots/desempenho_canais.py` | `4b5067ed7d75` |
+| `robots/aprendizado_roteiro.py` | `7778c37099d2` |
+| `robots/integracao_canais.js` | `7b1e41d90d40` |
+| `testar_regras.py` | `a56a62e968cb` |
+| `testar_idioma.py` | `93eae660c77f` |
 
 ### Últimos Registros Multi-IA (`content/historico-auditoria-ia.json`)
 | Data/Hora | IA / Autor | Auditoria | Resumo |
 |---|---|---|---|
-| `2026-11-17T11:50:54` | `Antigravity` | ✅ 137/137 | Revisão e melhoria item a item de cards e efeitos |
-| `2026-11-17T11:50:37` | `Gemini/IA` | ✅ 137/137 | Correcao extracao YouTube em alta (contagem mil/mi inscritos + fallback metadados/capitulos quando transcricao bloqueada) e filtro de aderencia Dev.to/HN em roteiro_viral.py |
-| `2026-11-17T11:43:48` | `Gemini/IA` | ✅ 137/137 | Implementacao do sistema visual hibrido H1/H2/H3 (16:9 e 9:16), ajuste anatomico do busto e validacao completa |
-| `2026-11-17T11:43:11` | `Gemini/IA` | ✅ 137/137 | Correcao do Instagram para @jhonatan.satiro1 em content/canais.json |
-| `2026-11-17T11:42:55` | `Antigravity/Gemini` | ✅ 137/137 | Masterizacao completa de audio, SFX procedurais imersivos, BGM adaptativo com respiro e legendas semanticas sem sobreposicao |
-| `2026-11-17T11:41:30` | `Gemini/IA` | ✅ 137/137 | Shorts: cards editoriais e graficos compactos na janela segura (y 265..855) sem ocupar tela cheia nem colidir com selo/legendas/avatar/HUD |
-| `2026-11-17T10:36:45` | `Claude/IA` | ✅ 137/137 | Otimizacao de coleta de materiais (paralelizacao e timeout seguro) e refinamento de prints web e sociais |
-| `2026-11-17T10:03:29` | `Gemini/IA` | ✅ 137/137 | Shorts: cards editoriais e graficos compactos na janela segura (y 265..855) sem ocupar tela cheia nem colidir com selo/legendas/avatar/HUD |
-| `2026-11-17T09:56:14` | `Gemini/IA` | ✅ 137/137 | Atualizado perfil do canal Jhonatan (@jhonatan.vlog) para consultor e programador home office em canais.json, seo-canal-jhonatan.json e temas-reserva-jhonatan.txt |
-| `2026-11-17T09:54:48` | `Gemini/IA` | ✅ 137/137 | Configuracao fixa de tags, categoria 22, containsSyntheticMedia=false, rodape padrao e pre-preenchimento na GUI/youtube.js para o canal autentico Jhonatan (@jhonatan.vlog) |
+| `2026-11-30T14:31:32` | `Antigravity-AI` | ✅ PASSOU | Implementação completa de Three.js 3D, catálogo de vozes 33+, mega catalogo audiovisual e 1-clique |
 <!-- AUTO_AUDIT_END -->

@@ -39,9 +39,9 @@ def _font(sz: int):
 ELENCO_VOZES_3D: dict[str, dict[str, str]] = {
     "Helena": {"voice": "pt-BR-FranciscaNeural", "rate": "+0%", "pitch": "+0Hz"},
     "Ricardo": {"voice": "pt-BR-AntonioNeural", "rate": "+0%", "pitch": "-4Hz"},
-    "Beatriz": {"voice": "pt-BR-ThalitaNeural", "rate": "+4%", "pitch": "+4Hz"},
-    "Gabriel": {"voice": "pt-BR-DonatoNeural", "rate": "+0%", "pitch": "-2Hz"},
-    "Narrador": {"voice": "pt-BR-FabioNeural", "rate": "+2%", "pitch": "-3Hz"},
+    "Beatriz": {"voice": "pt-BR-ThalitaMultilingualNeural", "rate": "+4%", "pitch": "+4Hz"},
+    "Gabriel": {"voice": "pt-BR-AntonioNeural", "rate": "+4%", "pitch": "+6Hz"},
+    "Narrador": {"voice": "pt-BR-AntonioNeural", "rate": "-2%", "pitch": "-8Hz"},
 }
 
 
@@ -342,10 +342,16 @@ def gerar_episodio_3d_completo(out_mp4: str | Path) -> Path:
         vw.release()
 
         mux_mp4 = tmp_dir / f"cena_{idx}.mp4"
+        from robots.hw_accel import qsv_disponivel
+        if qsv_disponivel(ff):
+            mux_v_args = ["-c:v", "h264_qsv", "-preset", "veryfast", "-b:v", "8M", "-pix_fmt", "nv12"]
+        else:
+            mux_v_args = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]
+
         subprocess.run(
             [
                 ff, "-y", "-i", str(kar_mp4), "-i", str(mp3_p),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                *mux_v_args,
                 "-c:a", "aac", "-b:a", "192k", "-shortest",
                 str(mux_mp4),
             ],

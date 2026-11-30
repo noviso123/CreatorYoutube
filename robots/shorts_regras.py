@@ -7,7 +7,7 @@ Corrige os pontos levantados na análise dos Shorts publicados:
   1. Tema repetido ........ histórico único (lê os 2 formatos antigos) + bloqueio de 60 dias
   2. Títulos .............. específicos, tirados do fato principal, sem repetir o mesmo molde
   3. Ritmo ................ troca de foto/enquadramento a cada 2,2–3,0 s
-  4. Duração .............. 25–45 s (roteiro de ~70–105 palavras, ajusta sozinho)
+  4. Duração .............. 75–120 s (85–120 s em série; texto manual nunca é reescrito)
   5. Legendas ............. 2–3 palavras inteiras, sincronizadas com a voz, palavra-chave colorida
   6. Foto em tela cheia ... recorte vertical 9:16 centrado no rosto/assunto + Ken Burns suave
   7. Avatar ............... maior, fora da área coberta pelos botões do YouTube, boca mais aberta
@@ -406,7 +406,7 @@ def destaque_de(texto: str, termo: str) -> list[str]:
 
 
 # ==============================================================================
-# 3. ROTEIRO CURTO (25–45 s)
+# 3. ROTEIRO CURTO (75–120 s; 85–120 s em série)
 # ==============================================================================
 CTAS = [
     "Você já sabia disso? Comenta aqui e segue o canal pra mais.",
@@ -438,8 +438,8 @@ def _escolher(lista: list, semente: str):
 
 
 def roteiro_short(termo: str, fatos: dict, pergunta: str = "", manchete: str = "",
-                  max_palavras: int = 165, nivel_corte: int = 0) -> list[dict]:
-    """Blocos {tipo, badge, texto, destaques}. Formata roteiro vertical garantindo duração de 75 a 120 segundos (até ~330 palavras)."""
+                  max_palavras: int = 318, nivel_corte: int = 0, min_palavras: int = 200) -> list[dict]:
+    """Formata um roteiro vertical com material suficiente para 75–120 s; falha se faltarem fatos-fonte."""
     texto = fatos.get("texto", "")
     frases = [limpar_frase(f) for f in fatos.get("frases", [])]
     frases = [f for f in frases if len(f.split()) >= 6]
@@ -515,6 +515,13 @@ def roteiro_short(termo: str, fatos: dict, pergunta: str = "", manchete: str = "
         if not any(re.search(r"descri[cç][aã]o|description|descripci|beschreibung|descrizione", b["texto"], re.I) for b in blocos):
             t_u = blocos[-1]["texto"].strip()
             blocos[-1]["texto"] = (t_u if t_u.endswith((".", "!", "?")) else t_u + ".") + f" {_aviso_sh}"
+    palavras_final = sum(len(str(b.get("texto") or "").split()) for b in blocos)
+    if palavras_final < min_palavras or palavras_final > max_palavras:
+        raise ValueError(
+            f"Material-fonte insuficiente para um Short de 75–120 s: "
+            f"{palavras_final} palavras (faixa configurada {min_palavras}–{max_palavras}). "
+            "Busque fatos adicionais; não preencha com repetição."
+        )
     for b in blocos:
         b["destaques"] = destaque_de(b["texto"], termo)
     return blocos

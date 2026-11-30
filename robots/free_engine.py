@@ -2680,11 +2680,10 @@ def create_youtube_thumbnail_pillow(
     return str(out_file)
 
 
-def injetar_thumbnail_4_pontos_keyframes(video_path: str | Path, thumb_path: str | Path, fps: int = 30) -> bool:
+def injetar_thumbnail_primeiros_3_frames(video_path: str | Path, thumb_path: str | Path, fps: int = 30) -> bool:
     """
-    Injeta exatamente 1 único frame da thumbnail nos 4 pontos estratégicos (0%, 25%, 50% e 75%)
-    e força Keyframes (I-frames) exatos nessas marcas via `-force_key_frames` para o YouTube
-    travar no quadro exato sem precisar de margem de múltiplos frames (imperceptível ao assistir).
+    Injeta a thumbnail nos três primeiros quadros exatos (índices 0, 1 e 2),
+    sem reaplicar a capa em outros pontos do vídeo.
     """
     vpath = Path(video_path)
     tpath = Path(thumb_path)
@@ -2718,11 +2717,11 @@ def injetar_thumbnail_4_pontos_keyframes(video_path: str | Path, thumb_path: str
 
         preset_inj = "fast" if duracao <= 240.0 else "veryfast"
         if total_frames >= 20:
-            # Frame 0 apenas (1 quadro 100% da thumbnail no início; nenhum outro ponto do vídeo)
+            # A regra do projeto exige a capa nos três primeiros quadros (0, 1 e 2).
             fgraph = (
                 "[1:v]format=rgba[traw];"
                 "[traw][0:v]scale2ref[thumb_full][base];"
-                "[base][thumb_full]overlay=0:0:enable='eq(n,0)'[out]"
+                "[base][thumb_full]overlay=0:0:enable='lt(n,3)'[out]"
             )
             kf_expr = f"{t0}"
         else:
@@ -2772,12 +2771,13 @@ def injetar_thumbnail_4_pontos_keyframes(video_path: str | Path, thumb_path: str
                 pass
 
 
+# Alias de compatibilidade para integrações externas que importavam o nome antigo.
+injetar_thumbnail_4_pontos_keyframes = injetar_thumbnail_primeiros_3_frames
+
+
 def injetar_thumbnail_nos_3_primeiros_frames(video_path: str | Path, thumb_path: str | Path, fps: int = 30) -> bool:
-    """
-    Wrapper compatível: aplica a injeção de 1 único frame da thumbnail nos 4 pontos estratégicos
-    (0%, 25%, 50% e 75%) com Keyframes (I-frames) forçados via `injetar_thumbnail_4_pontos_keyframes`.
-    """
-    return injetar_thumbnail_4_pontos_keyframes(video_path, thumb_path, fps=fps)
+    """Insere a thumbnail nos quadros 0, 1 e 2 do vídeo longo."""
+    return injetar_thumbnail_primeiros_3_frames(video_path, thumb_path, fps=fps)
 
 
 # ==============================================================================
@@ -8900,15 +8900,22 @@ def _render_video_headless_core(content: dict) -> str:
     _subcut_ideal = 7.0
     _orq_inst = None
 
-    # Duração dinâmica do Vídeo Longo: mínimo 15 min (900s), ideal ~20 min (1200s), teto cravado de 40 min (2400s)
+    # Contrato obrigatório do projeto para vídeos longos: 31–46 min (1.860–2.760 s).
     custom_longo_seg = float(os.environ.get("VIDEO_MAKER_CUSTOM_LONGO_SEG") or 0.0)
-    min_dur_target = float(content.get("minDurationSec") or 0.0)
-    max_dur_target = float(content.get("maxDurationSec") or os.environ.get("VIDEO_MAKER_MAX_LONGO_SEG") or custom_longo_seg or 2400.0)
     if custom_longo_seg >= 180.0:
-        min_dur_target = max(120.0, custom_longo_seg - 30.0)
-        max_dur_target = custom_longo_seg + 30.0
-    elif max_dur_target > 0:
-        min_dur_target = min(min_dur_target, max(300.0, max_dur_target - 90.0))
+        alvo_longo = min(LONGO_MAX_SEG, max(LONGO_MIN_SEG, custom_longo_seg))
+        min_dur_target = max(LONGO_MIN_SEG, alvo_longo - 30.0)
+        max_dur_target = min(LONGO_MAX_SEG, alvo_longo + 30.0)
+        min_dur_target = min(min_dur_target, max_dur_target)
+    else:
+        max_solicitado = float(
+            content.get("maxDurationSec")
+            or os.environ.get("VIDEO_MAKER_MAX_LONGO_SEG")
+            or LONGO_MAX_SEG
+        )
+        max_dur_target = min(LONGO_MAX_SEG, max(LONGO_MIN_SEG, max_solicitado))
+        min_solicitado = float(content.get("minDurationSec") or LONGO_MIN_SEG)
+        min_dur_target = max(LONGO_MIN_SEG, min(min_solicitado, max_dur_target))
 
     if custom_longo_seg >= 180.0 and sentences and not content.get("roteiroProprio"):
         est_words_c = sum(len((s.get("text") or "").split()) for s in sentences)
@@ -8967,6 +8974,14 @@ def _render_video_headless_core(content: dict) -> str:
     if max_dur_target > 0 and len(sentences) > 4:
         teto_real = max(180.0, max_dur_target - 15.0)
         total_real = intro_dur + sum(scene_durations) + outro_dur
+        roteiro_manual = bool(content.get("roteiroProprio")) or any(
+            str(s.get("source") or "").strip().lower() == "autor" for s in sentences
+        )
+        if total_real > teto_real and roteiro_manual:
+            raise RuntimeError(
+                f"Roteiro manual excede o teto de duração ({total_real:.1f}s > {teto_real:.1f}s). "
+                "O conteúdo do autor não será cortado automaticamente; ajuste o roteiro ou a duração configurada."
+            )
         if total_real > teto_real:
             removidos_idx: set[int] = set()
             ordem_corte = list(range(len(sentences) - 2, 1, -1))
@@ -9009,6 +9024,15 @@ def _render_video_headless_core(content: dict) -> str:
         for i_sc in range(len(scene_durations)):
             scene_durations[i_sc] += pad_each
     total_ajustado = intro_dur + sum(scene_durations) + outro_dur
+    if total_ajustado < min_dur_target - 3.0:
+        raise RuntimeError(
+            f"Vídeo longo abaixo do mínimo: {total_ajustado:.1f}s; mínimo exigido {min_dur_target:.0f}s. "
+            "Amplie o roteiro/narração; o render não será artificialmente preenchido com silêncio."
+        )
+    if total_ajustado > max_dur_target + 3.0:
+        raise RuntimeError(
+            f"Vídeo longo acima do máximo: {total_ajustado:.1f}s; máximo exigido {max_dur_target:.0f}s."
+        )
     print(f"> [video-robot] ⏱️ Duração final estimada: {total_ajustado:.1f}s ({total_ajustado / 60.0:.2f} min) — prosseguindo para renderização 16:9.")
 
     # 3. Renderiza os frames visuais do vídeo em um MP4 temporário
@@ -10183,8 +10207,27 @@ def _render_video_headless_core(content: dict) -> str:
     dur_final = get_audio_duration(ffmpeg_exe, temp_muxed_mp4)
     if dur_final < total_video_dur - 3.0:
         raise RuntimeError(f"Vídeo final incompleto: {dur_final:.1f}s de {total_video_dur:.1f}s esperados.")
+    if dur_final < LONGO_MIN_SEG or dur_final > LONGO_MAX_SEG:
+        raise RuntimeError(
+            f"Duração final fora do contrato de vídeos longos: {dur_final:.1f}s; "
+            f"faixa exigida {LONGO_MIN_SEG:.0f}–{LONGO_MAX_SEG:.0f}s."
+        )
 
     os.replace(temp_muxed_mp4, output_mp4)
+
+    # Regra obrigatória: a capa curada deve ocupar os quadros 0, 1 e 2 do vídeo longo.
+    thumbnail_longo = tdir / "youtube-thumbnail.jpg"
+    if not thumbnail_longo.exists():
+        raise RuntimeError(f"Thumbnail obrigatória ausente antes da injeção: {thumbnail_longo}")
+    if not injetar_thumbnail_nos_3_primeiros_frames(output_mp4, thumbnail_longo, fps=fps):
+        raise RuntimeError("Falha ao injetar a thumbnail nos três primeiros frames; publicação bloqueada.")
+    dur_pos_injecao = get_audio_duration(ffmpeg_exe, output_mp4)
+    if dur_pos_injecao <= 0 or abs(dur_pos_injecao - dur_final) > 3.0:
+        raise RuntimeError(
+            f"Duração mudou após injeção da thumbnail ({dur_final:.1f}s → {dur_pos_injecao:.1f}s)."
+        )
+    dur_final = dur_pos_injecao
+
     for sobra in (temp_visual_mp4, original_bgm_wav, narracao_wav, output_mov):
         try:
             sobra.unlink(missing_ok=True)
