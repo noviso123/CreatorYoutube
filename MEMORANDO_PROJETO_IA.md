@@ -91,7 +91,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ## Auditoria Automática Recente
 
 <!-- AUTO_AUDIT_START -->
-- **Última Auditoria:** `2026-11-30T14:56:36`
+- **Última Auditoria:** `2026-11-30T15:03:19`
 - **Status de Integridade:** **✅ PASSOU (Íntegro e Validado Localmente)**
 - **Canais Configurados (fonte de verdade: `content/canais.json`):** `5` (ativo: `drama-shorts-play` — `jhonatansatiro1, jhonatan-diaadia, spot-the-glitch, constelacao-sistemica-terapia, drama-shorts-play`)
 
@@ -99,7 +99,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
 | Arquivo | Hash SHA-256 |
 |---|---|
 | `robots/canais.py` | `acfda095ed67` |
-| `robots/app_gui.py` | `0625afb4ddf9` |
+| `robots/app_gui.py` | `a834a94044a1` |
 | `robots/free_engine.py` | `071c21a6bebc` |
 | `robots/shorts_regras.py` | `13d6bf944f0e` |
 | `robots/shorts_maker.py` | `aa81a1caf427` |
@@ -120,5 +120,5 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ### Últimos Registros Multi-IA (`content/historico-auditoria-ia.json`)
 | Data/Hora | IA / Autor | Auditoria | Resumo |
 |---|---|---|---|
-| `2026-11-30T14:56:36` | `Antigravity/IA` | ✅ PASSOU | Implementacao de legendas em karaoke frame a frame sincronizadas com timestamps de audio, narracao e lipsync milimetrico |
+| `2026-11-30T15:03:19` | `Antigravity/IA` | ✅ PASSOU | Revisao completa de hardware fisico, teste bem-sucedido de renderizacao de episodio piloto da novela 2D com QSV, lipsync e karaoke frame a frame |
 <!-- AUTO_AUDIT_END -->
