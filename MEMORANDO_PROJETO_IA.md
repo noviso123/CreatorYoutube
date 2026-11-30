@@ -91,7 +91,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ## Auditoria Automática Recente
 
 <!-- AUTO_AUDIT_START -->
-- **Última Auditoria:** `2026-11-30T15:21:09`
+- **Última Auditoria:** `2026-11-30T15:26:28`
 - **Status de Integridade:** **✅ PASSOU (Íntegro e Validado Localmente)**
 - **Canais Configurados (fonte de verdade: `content/canais.json`):** `5` (ativo: `drama-shorts-play` — `jhonatansatiro1, jhonatan-diaadia, spot-the-glitch, constelacao-sistemica-terapia, drama-shorts-play`)
 
@@ -106,7 +106,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
 | `robots/youtube.js` | `d7fa68d612c0` |
 | `robots/radar_temas.py` | `41faf0802f72` |
 | `robots/roteiro.py` | `dd088fd6c855` |
-| `robots/roteiro_viral.py` | `366aaafb6f34` |
+| `robots/roteiro_viral.py` | `deddc56549c5` |
 | `robots/midia_segura.py` | `af624734f49e` |
 | `robots/campanha_maker.py` | `f57e68acd108` |
 | `robots/auto_diario.py` | `2fc25846d068` |
@@ -120,5 +120,5 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ### Últimos Registros Multi-IA (`content/historico-auditoria-ia.json`)
 | Data/Hora | IA / Autor | Auditoria | Resumo |
 |---|---|---|---|
-| `2026-11-30T15:21:09` | `Antigravity/IA` | ✅ PASSOU | Sincronizacao labial por Visemas anatomicos Rhubarb Lip Sync integrada aos personagens 2D e modulada por amplitude RMS |
+| `2026-11-30T15:26:28` | `Antigravity/IA` | ✅ PASSOU | Integracao nativa de cenarios 3D puros renderizados sob demanda como fundo visual definitivo para os personagens 2D |
 <!-- AUTO_AUDIT_END -->

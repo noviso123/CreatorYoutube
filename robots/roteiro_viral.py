@@ -20,20 +20,25 @@ from robots.novela_regras_3d import (
     EXPRESSOES_FACIAIS_CANONICAS,
     CENARIOS_MAQUETE_MODULARES,
     obter_maquete_cenario,
-    gerar_gancho_antitese_dramatica
+    gerar_gancho_antitese_dramatica,
+    formatar_titulo_viral_shorts_50chars,
+    gerar_cta_palavra_unica,
 )
 
 
 def gerar_roteiro_viral(tema: str, canal_id: str = "jhonatansatiro1", tipo: str = "short") -> dict:
     """Encapsulador de compatibilidade para geração de roteiros virais."""
+    cta_viral = gerar_cta_palavra_unica(tema)
+    titulo_50 = formatar_titulo_viral_shorts_50chars(f"E se o segredo de {tema} for revelado?")
     return {
         "tema": tema,
         "canal_id": canal_id,
         "tipo": tipo,
         "status": "pronto",
+        "titulo_50_chars": titulo_50,
         "gancho_inicial": f"Você não vai acreditar no que foi descoberto sobre {tema}!",
         "desenvolvimento": "Informações confidenciais reveladas recentemente mudam completamente essa narrativa.",
-        "cta": "Inscreva-se no canal para mais arquivos secretos revelados todos os dias."
+        "cta": cta_viral
     }
 
 
@@ -43,9 +48,12 @@ def gerar_roteiro_novela_3d(tema: str, canal_id: str = "drama-shorts-play", dura
     1. Primeira frase é gancho de antítese provocativa ('Para subir, primeiro precisa descer').
     2. Narrativa em 2ª pessoa ('Imagine que você...').
     3. Cada frase é um plano visual executável em maquete pré-construída (sem desperdício de tokens).
+    4. CTA final com comentário de uma palavra só ('Comenta X') sem interrupção de 'se inscreve' no meio.
     """
     maquete = obter_maquete_cenario(cenario_id)
     gancho = gerar_gancho_antitese_dramatica(tema, protagonista="você")
+    cta_final = gerar_cta_palavra_unica(tema)
+    titulo_50 = formatar_titulo_viral_shorts_50chars(f"E se {tema} for um golpe?")
 
     frases_exemplo = [
         gancho,
@@ -56,7 +64,7 @@ def gerar_roteiro_novela_3d(tema: str, canal_id: str = "drama-shorts-play", dura
         f"No centro da sala, ao lado de {maquete['objetos_base'][0].replace('_', ' ')}, uma figura misteriosa dá um passo à frente.",
         "O envelope é rasgado e a assinatura que aparece na última página é a do seu próprio pai.",
         "A verdade que ficou enterrada por trinta anos agora está nas suas mãos.",
-        "Comente se você assinaria esse acordo e siga para não perder a parte dois."
+        cta_final
     ]
 
     motor = MotorNovelaVisual3D(canal_nicho=canal_id)
@@ -67,6 +75,8 @@ def gerar_roteiro_novela_3d(tema: str, canal_id: str = "drama-shorts-play", dura
         "tema": tema,
         "canal_id": canal_id,
         "tipo": "novela_episodica_3d",
+        "titulo_50_chars": titulo_50,
+        "cta_palavra_unica": cta_final,
         "duracao_alvo": duracao_s,
         "validacao_regras": validacao,
         "storyboard": [asdict(c) for c in storyboard],
