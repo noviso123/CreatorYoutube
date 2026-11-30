@@ -3501,8 +3501,8 @@ class CreatorApp(tk.Tk):
             f"• Modo: {modo.upper()}\n"
             f"• Tema: {tema_atual or 'Auto via Radar Top 1'}\n"
             f"• Hardware: 8 Threads + Intel Iris Xe (QSV + Vulkan)\n"
-            f"• Catálogo Mestre: 39 Vozes, 54 SFX, 55 Ambiências e 56 Músicas (-14 LUFS)\n"
-            f"• Motor Gráfico: Animação Vetorial 2D + Maquetes 3D Three.js\n\n"
+            f"• Catálogo Mestre: 112+ Vozes, 105 SFX, 105 Ambiências, 105 VFX e 105 Músicas (-14 LUFS)\n"
+            f"• Motor Gráfico: Animação Vetorial 2D + Maquetes 3D Three.js + Karaokê Frame a Frame\n\n"
             f"O sistema irá executar todo o pipeline sem interrupções.",
         ):
             return
