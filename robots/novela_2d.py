@@ -1600,16 +1600,16 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
                                 )
                                 char_np = cv2.cvtColor(np.array(char_pil), cv2.COLOR_RGBA2BGRA)
                                 ch_h, ch_w = char_np.shape[:2]
-                                target_h = int(H * 0.74)
+                                target_h = int(H * 0.68)
                                 target_w = int(ch_w * (target_h / ch_h))
                                 char_resized = cv2.resize(char_np, (target_w, target_h), interpolation=cv2.INTER_AREA)
 
-                                # Posição na tela com sutil respiração / oscilação física sincronizada
+                                # Posição na tela com respiração harmônica e enquadramento acima da legenda
                                 spk_left = (item.get("idx", 0) % 2 == 0)
-                                bob_y = int(math.sin(global_frame * 0.18) * 6.0)
-                                bob_x = int(math.cos(global_frame * 0.12) * 4.0)
-                                x_offset = max(10, min(W - target_w - 10, (70 + bob_x) if spk_left else (W - target_w - 70 + bob_x)))
-                                y_offset = max(10, min(H - target_h - 10, H - target_h - 105 + bob_y))
+                                bob_y = int(math.sin(global_frame * 0.18) * 5.0)
+                                bob_x = int(math.cos(global_frame * 0.12) * 3.0)
+                                x_offset = max(10, min(W - target_w - 10, (80 + bob_x) if spk_left else (W - target_w - 80 + bob_x)))
+                                y_offset = max(10, min(H - target_h - 10, int(H * 0.22) + bob_y))
 
                                 alpha_s = char_resized[:, :, 3] / 255.0
                                 # Iluminação 3D Rim Light (realce dourado na silhueta do personagem contra o fundo)
