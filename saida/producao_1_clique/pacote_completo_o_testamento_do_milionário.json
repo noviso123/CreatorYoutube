@@ -525,6 +525,35 @@
       "nunca_apagar_antigos": true
     }
   },
+  "metodologia_5_passos_ranni": {
+    "passo_1_metadados_arquivo_5_estrelas": {
+      "descricao": "Injetar metadados no arquivo físico MP4 (título em todos os campos + classificação 5 estrelas). O algoritmo do YouTube extrai metadados binários do container na fase de ingestão.",
+      "ativo": true
+    },
+    "passo_2_duas_hashtags_estrategicas": {
+      "descricao": "Usar no máximo 2 hashtags cirúrgicas e específicas do nicho (#cartoon, #desenho ou #novela, #drama). Excesso de hashtags confunde o algoritmo e pode causar suspensão.",
+      "max_hashtags": 2,
+      "hashtags_recomendadas": [
+        "#Novela",
+        "#DramaShorts"
+      ]
+    },
+    "passo_3_titulo_dúvida_resolvida_no_fim": {
+      "descricao": "O título cria uma pergunta ou curiosidade irresistível ('Por que X fez Y?', 'A verdadeira face de X'). A resposta NUNCA é dada no início, apenas nos últimos segundos para reter 100% da audiência.",
+      "formato_pergunta_aberta": true
+    },
+    "passo_4_janela_pico_1h_antes_e_processamento_privado": {
+      "descricao": "Publicar/Agendar 1 hora antes do pico dos inscritos ativos (para que o vídeo já esteja no cache quando o público entrar). Deixar o vídeo em privado/processando por pelo menos 1 hora antes de abrir para o público.",
+      "antecedencia_pico_minutos": 60,
+      "tempo_minimo_processamento_privado_minutos": 60
+    },
+    "passo_5_tripla_origem_views_e_thumbnail_home": {
+      "descricao": "Shorts de 1 milhão de views recebem mais de 50% do tráfego pela PÁGINA INICIAL (Home) e não só pelo feed. A thumbnail personalizada ativada no frame de impacto garante longevidade por meses.",
+      "cena_impacto_frame0": true,
+      "trafego_esperado_home": true
+    }
+  },
+  "titulo_curiosidade_revelacao_final": "Por que HELENA escondeu o testamento?",
   "titulo_otimizado_50chars": "E se O TESTAMENTO do Milionário for um golpe?",
   "cta_palavra_unica": "Comenta SIM se você faria o mesmo.",
   "regras_3_primeiros_frames": "injetar_thumbnail_nos_3_primeiros_frames(0, 1, 2)"

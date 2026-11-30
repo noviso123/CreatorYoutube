@@ -97,8 +97,12 @@ def executar_gerar_tudo_1_clique(
     checagens = executar_5_checagens_revisao_automatica(roteiro["storyboard"], audio_otimizado["palavras"])
 
     # 7. Regras de Postagem e Retenção Viral (Gabriel Smillis - Lufd9aG1_VA)
-    from robots.novela_regras_3d import REGRAS_PUBLICACAO_SHORTS_VIRAL
-    log("Configurando metadados virais (Título <50 chars, CTA palavra única, capa de série)...", 90)
+    from robots.novela_regras_3d import (
+        REGRAS_PUBLICACAO_SHORTS_VIRAL,
+        REGRAS_METODOLOGIA_PUBLICACAO_5_PASSOS,
+        gerar_titulo_curiosidade_revelacao_final
+    )
+    log("Configurando metadados virais (Título <50 chars, CTA palavra única, 5 passos Ranni)...", 90)
 
     # 7. Salvar pacote consolidado pronto para renderização
     out_dir = ROOT_DIR / "saida" / "producao_1_clique"
@@ -120,6 +124,8 @@ def executar_gerar_tudo_1_clique(
         "respiracao_continua": respiracao,
         "checagens_revisao": checagens,
         "regras_publicacao_viral": REGRAS_PUBLICACAO_SHORTS_VIRAL,
+        "metodologia_5_passos_ranni": REGRAS_METODOLOGIA_PUBLICACAO_5_PASSOS,
+        "titulo_curiosidade_revelacao_final": gerar_titulo_curiosidade_revelacao_final(titulo_tema),
         "titulo_otimizado_50chars": roteiro.get("titulo_50_chars"),
         "cta_palavra_unica": roteiro.get("cta_palavra_unica"),
         "regras_3_primeiros_frames": "injetar_thumbnail_nos_3_primeiros_frames(0, 1, 2)"

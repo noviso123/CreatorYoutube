@@ -91,7 +91,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ## Auditoria Automática Recente
 
 <!-- AUTO_AUDIT_START -->
-- **Última Auditoria:** `2026-11-30T15:27:06`
+- **Última Auditoria:** `2026-11-30T15:30:57`
 - **Status de Integridade:** **✅ PASSOU (Íntegro e Validado Localmente)**
 - **Canais Configurados (fonte de verdade: `content/canais.json`):** `5` (ativo: `drama-shorts-play` — `jhonatansatiro1, jhonatan-diaadia, spot-the-glitch, constelacao-sistemica-terapia, drama-shorts-play`)
 
@@ -120,5 +120,5 @@ Antes de alterar qualquer linha de código, toda IA deve:
 ### Últimos Registros Multi-IA (`content/historico-auditoria-ia.json`)
 | Data/Hora | IA / Autor | Auditoria | Resumo |
 |---|---|---|---|
-| `2026-11-30T15:27:06` | `Antigravity-AI` | ✅ PASSOU | Integracao das regras de retencao viral Lufd9aG1_VA (titulo 50 chars, cta palavra unica, analise 48h) |
+| `2026-11-30T15:30:57` | `Antigravity-AI` | ✅ PASSOU | Integracao do processo de publicacao de 5 passos de Ranni (uyCGXMxQifc) |
 <!-- AUTO_AUDIT_END -->
