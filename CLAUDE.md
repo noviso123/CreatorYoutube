@@ -39,7 +39,7 @@ python robots/auditoria_ia.py --registrar "Descreva suas alterações objetivame
 ## Status Auditado Automaticamente
 
 <!-- AUTO_AUDIT_START -->
-- **Última Auditoria:** `2026-11-30T15:03:19`
+- **Última Auditoria:** `2026-11-30T15:12:24`
 - **Status de Integridade:** **✅ PASSOU (Íntegro e Validado Localmente)**
 - **Canais Configurados (fonte de verdade: `content/canais.json`):** `5` (ativo: `drama-shorts-play` — `jhonatansatiro1, jhonatan-diaadia, spot-the-glitch, constelacao-sistemica-terapia, drama-shorts-play`)
 
@@ -68,5 +68,5 @@ python robots/auditoria_ia.py --registrar "Descreva suas alterações objetivame
 ### Últimos Registros Multi-IA (`content/historico-auditoria-ia.json`)
 | Data/Hora | IA / Autor | Auditoria | Resumo |
 |---|---|---|---|
-| `2026-11-30T15:03:19` | `Antigravity/IA` | ✅ PASSOU | Revisao completa de hardware fisico, teste bem-sucedido de renderizacao de episodio piloto da novela 2D com QSV, lipsync e karaoke frame a frame |
+| `2026-11-30T15:12:24` | `Antigravity/IA` | ✅ PASSOU | Integracao do fundo 3D Three.js com profundidade de campo cinematografica, paralaxe e iluminacao volumetrica rim light |
 <!-- AUTO_AUDIT_END -->
