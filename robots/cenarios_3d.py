@@ -35,7 +35,7 @@ def desenhar_cenario_3d(cenario="escritorio"):
             return desenhar_cenario_jato_luxo(0).resize((BW, BH), Image.Resampling.LANCZOS)
         elif c_low in ("cobertura", "escritorio", "mansao"):
             return desenhar_cenario_cobertura(0).resize((BW, BH), Image.Resampling.LANCZOS)
-        elif c_low in ("hospital", "quarto_hospital", "cirurgia"):
+        elif c_low in ("hospital", "quarto_hospital"):
             return desenhar_cenario_hospital_procedural(0).resize((BW, BH), Image.Resampling.LANCZOS)
         elif c_low in ("diretoria", "sala_reuniao", "holding"):
             return desenhar_cenario_diretoria(0).resize((BW, BH), Image.Resampling.LANCZOS)

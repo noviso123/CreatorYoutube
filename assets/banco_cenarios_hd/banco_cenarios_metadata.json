@@ -7,8 +7,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\acidente_estrada.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 181.1,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "bar_noturno",
@@ -16,8 +16,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\bar_noturno.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 308.6,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "bunker_yakuza",
@@ -25,8 +25,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\bunker_yakuza.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 178.8,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "centro_cirurgico",
@@ -34,8 +34,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\centro_cirurgico.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 190.1,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "cobertura_luxo",
@@ -43,8 +43,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\cobertura_luxo.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 239.1,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "cofre_banco",
@@ -52,8 +52,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\cofre_banco.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 128.5,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "diretoria_holding",
@@ -61,8 +61,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\diretoria_holding.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 181.6,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "elevador_luxo",
@@ -70,8 +70,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\elevador_luxo.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 461.7,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "escritorio_executivo",
@@ -79,8 +79,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\escritorio_executivo.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 528.6,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "hospital_quarto",
@@ -88,8 +88,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\hospital_quarto.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 318.4,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "interior_carro",
@@ -97,8 +97,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\interior_carro.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 223.9,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "jato_luxo",
@@ -106,8 +106,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\jato_luxo.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 158.6,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "mansao_luxo",
@@ -115,8 +115,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\mansao_luxo.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 214.6,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "palacete_paris",
@@ -124,8 +124,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\palacete_paris.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 480.9,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "predio_urbano",
@@ -133,8 +133,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\predio_urbano.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 258.0,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "presidio_seguranca",
@@ -142,8 +142,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\presidio_seguranca.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 1007.1,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "provador_boutique",
@@ -151,8 +151,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\provador_boutique.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 304.0,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "quarto_luxo",
@@ -160,8 +160,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\quarto_luxo.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 367.3,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "sala_reuniao",
@@ -169,8 +169,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\sala_reuniao.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 423.4,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "shinkansen",
@@ -178,8 +178,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\shinkansen.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 101.6,
+      "tipo": "cenario_master_3d_hd_individual"
     },
     {
       "id": "toquio_neon",
@@ -187,8 +187,8 @@
       "caminho_relativo": "assets\\banco_cenarios_hd\\toquio_neon.png",
       "resolucao": "1080x1920",
       "proporcao": "9:16",
-      "tamanho_kb": 99.2,
-      "tipo": "3d_modular_procedural_hd"
+      "tamanho_kb": 218.4,
+      "tipo": "cenario_master_3d_hd_individual"
     }
   ]
 }
