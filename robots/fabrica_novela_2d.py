@@ -404,22 +404,22 @@ def _empacotar_roi(canvas: Image.Image, box: tuple[int, int, int, int]):
 def _criar_overlay_legenda(page_text: str, speaker_key: str, active_word_idx: int = -1):
     """Pre-renderiza legenda na zona segura inferior (ROI uint16 premultiplicado).
     
-    Se active_word_idx >= 0, destaca a palavra com cor ouro brilhante (karaokê palavra por palavra).
+    Posicionamento calibrado na faixa y=1560..1760 para NUNCA cobrir rostos nem botões da UI do Shorts.
     """
     canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(canvas)
     lines = _wrap_text_lines(d, page_text, FONT_CAPTION, max_width=860)
 
     line_h = 56
-    block_h = len(lines) * line_h + 34
-    base_y = 1490  # Zona segura acima da UI do YouTube Shorts
+    block_h = len(lines) * line_h + 30
+    base_y = 1580  # Faixa inferior ultra-segura (abaixo dos ombros/peito e acima dos botões da UI)
     box_w = 940
     x0 = (W - box_w) // 2
-    y_box0 = base_y - 16
+    y_box0 = base_y - 14
     y_box1 = y_box0 + block_h
     d.rounded_rectangle(
         [x0, y_box0, x0 + box_w, y_box1],
-        radius=22,
+        radius=20,
         fill=(10, 12, 18, 195),
         outline=(235, 190, 75, 140),
         width=2,
@@ -534,7 +534,7 @@ def _criar_overlay_hud(act: str, local: str, speaker_key: str):
     d.text((64, 66), act, font=_carregar_fonte(23), fill=(255, 214, 75, 255))
     d.text((64, 98), local, font=FONT_BADGE, fill=(245, 245, 250, 255))
 
-    # Placa do falante acima da legenda (largura fixa 390px)
+    # Placa do falante acima da legenda (posicionada em y=1510 para harmonia e visibilidade total do tronco/rosto)
     cfg = VOZES_ELENCO.get(speaker_key) or VOZES_ELENCO.get("narrador") or next(iter(VOZES_ELENCO.values()))
     if isinstance(cfg, str):
         cfg = {"voice": cfg, "pitch": "+0Hz", "label": speaker_key.upper(), "color": (56, 189, 248)}
@@ -542,13 +542,13 @@ def _criar_overlay_hud(act: str, local: str, speaker_key: str):
     col = cfg["color"]
     pill_w = 390
     px0 = (W - pill_w) // 2
-    py0 = 1410
-    d.rounded_rectangle([px0, py0, px0 + pill_w, py0 + 54], radius=16, fill=(15, 18, 28, 225), outline=(*col, 255), width=3)
-    d.ellipse([px0 + 20, py0 + 17, px0 + 40, py0 + 37], fill=(*col, 255))
-    d.text((px0 + 54, py0 + 7), lbl, font=FONT_SPEAKER, fill=(255, 255, 255, 255))
+    py0 = 1510
+    d.rounded_rectangle([px0, py0, px0 + pill_w, py0 + 50], radius=15, fill=(15, 18, 28, 225), outline=(*col, 255), width=3)
+    d.ellipse([px0 + 18, py0 + 15, px0 + 36, py0 + 33], fill=(*col, 255))
+    d.text((px0 + 50, py0 + 6), lbl, font=FONT_SPEAKER, fill=(255, 255, 255, 255))
 
     roi_top = _empacotar_roi(canvas, (40, 52, 714, 148))
-    roi_spk = _empacotar_roi(canvas, (px0 - 2, py0 - 2, px0 + pill_w + 2, py0 + 56))
+    roi_spk = _empacotar_roi(canvas, (px0 - 2, py0 - 2, px0 + pill_w + 2, py0 + 52))
     return roi_top, roi_spk
 
 
@@ -684,9 +684,9 @@ def _desenhar_onda_vocal(frame: np.ndarray, char_key: str, rms_val: float) -> No
     if isinstance(cfg, str):
         cfg = {"voice": cfg, "pitch": "+0Hz", "label": char_key.upper(), "color": (56, 189, 248)}
     col_bgr = (cfg["color"][2], cfg["color"][1], cfg["color"][0])
-    # Placa fica em x=345..735, y=1410..1464 -> equalizador em x=662..710
+    # Placa fica em x=345..735, y=1510..1560 -> equalizador em x=662..710
     base_x = 662
-    mid_y = 1437
+    mid_y = 1535
     multipliers = [0.4, 0.85, 1.0, 0.75, 0.45]
     for i, m in enumerate(multipliers):
         h = max(3, int(3 + rms_val * 16 * m))
