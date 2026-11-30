@@ -106,6 +106,17 @@ CHARS = {
     "camila":       {"voice": "pt-BR-FranciscaNeural",           "pitch": "+6Hz",  "country": "BR", "suit": (32, 52, 108, 255),  "tie": None,               "skin": (242, 208, 188, 255), "hair": (215, 182, 95, 255), "eye_color": (45, 105, 165, 255), "long_hair": True,  "glasses": False, "beard": False, "jewelry": False},
     "marcos":       {"voice": "pt-PT-DuarteNeural",              "pitch": "-10Hz", "country": "BR", "suit": (128, 28, 38, 255),  "tie": None,               "skin": (224, 184, 156, 255), "hair": (180, 184, 195, 255),"eye_color": (135, 90, 35, 255),  "long_hair": False, "glasses": True,  "beard": True,  "jewelry": False},
     "amanda":       {"voice": "pt-BR-ThalitaMultilingualNeural", "pitch": "+10Hz", "country": "BR", "suit": (95, 35, 128, 255),  "tie": None,               "skin": (240, 205, 185, 255), "hair": (175, 42, 28, 255),  "eye_color": (125, 55, 165, 255), "long_hair": True,  "glasses": False, "beard": False, "jewelry": False},
+    # Expansão para mais de 30 Vozes e Personagens Únicos (100% Gratuitos e Ilimitados)
+    "rodrigo":      {"voice": "pt-BR-AntonioNeural",             "pitch": "+14Hz", "country": "BR", "suit": (35, 60, 115, 255),  "tie": (205, 140, 40, 255),"skin": (225, 180, 150, 255), "hair": (40, 30, 25, 255),   "eye_color": (50, 80, 120, 255),  "long_hair": False, "glasses": False, "beard": True,  "jewelry": False},
+    "larissa":      {"voice": "pt-BR-FranciscaNeural",           "pitch": "+12Hz", "country": "BR", "suit": (160, 30, 70, 255),  "tie": None,               "skin": (238, 195, 170, 255), "hair": (145, 50, 30, 255),  "eye_color": (40, 110, 85, 255),  "long_hair": True,  "glasses": True,  "beard": False, "jewelry": True},
+    "bruno":        {"voice": "pt-BR-AntonioNeural",             "pitch": "-8Hz",  "country": "BR", "suit": (50, 50, 55, 255),   "tie": (160, 40, 40, 255), "skin": (218, 172, 142, 255), "hair": (25, 25, 30, 255),   "eye_color": (55, 55, 60, 255),   "long_hair": False, "glasses": False, "beard": True,  "jewelry": False},
+    "vanessa":      {"voice": "pt-BR-ThalitaMultilingualNeural", "pitch": "-10Hz", "country": "BR", "suit": (75, 40, 110, 255),  "tie": None,               "skin": (232, 190, 162, 255), "hair": (35, 25, 22, 255),   "eye_color": (70, 50, 35, 255),   "long_hair": True,  "glasses": False, "beard": False, "jewelry": True},
+    "tiago":        {"voice": "pt-PT-DuarteNeural",              "pitch": "+4Hz",  "country": "PT", "suit": (28, 48, 85, 255),   "tie": (210, 180, 70, 255),"skin": (226, 185, 155, 255), "hair": (60, 45, 35, 255),   "eye_color": (45, 90, 130, 255),  "long_hair": False, "glasses": True,  "beard": False, "jewelry": False},
+    "isabela":      {"voice": "pt-PT-RaquelNeural",              "pitch": "+10Hz", "country": "PT", "suit": (195, 55, 95, 255),  "tie": None,               "skin": (242, 202, 180, 255), "hair": (210, 175, 90, 255), "eye_color": (50, 105, 150, 255), "long_hair": True,  "glasses": False, "beard": False, "jewelry": True},
+    "felipe":       {"voice": "pt-BR-AntonioNeural",             "pitch": "-18Hz", "country": "BR", "suit": (60, 25, 30, 255),   "tie": (220, 180, 60, 255),"skin": (215, 168, 138, 255), "hair": (20, 20, 25, 255),   "eye_color": (40, 40, 45, 255),   "long_hair": False, "glasses": False, "beard": True,  "jewelry": False},
+    "patricia":     {"voice": "pt-BR-FranciscaNeural",           "pitch": "-4Hz",  "country": "BR", "suit": (40, 85, 75, 255),   "tie": None,               "skin": (236, 198, 172, 255), "hair": (30, 25, 25, 255),   "eye_color": (35, 105, 75, 255),  "long_hair": True,  "glasses": True,  "beard": False, "jewelry": True},
+    "eduardo":      {"voice": "pt-PT-DuarteNeural",              "pitch": "-14Hz", "country": "BR", "suit": (30, 30, 35, 255),   "tie": (190, 30, 30, 255), "skin": (220, 178, 148, 255), "hair": (160, 165, 175, 255),"eye_color": (60, 60, 65, 255),   "long_hair": False, "glasses": True,  "beard": True,  "jewelry": False},
+    "renata":       {"voice": "pt-BR-ThalitaMultilingualNeural", "pitch": "+4Hz",  "country": "BR", "suit": (140, 35, 60, 255),  "tie": None,               "skin": (238, 200, 176, 255), "hair": (185, 135, 60, 255), "eye_color": (120, 75, 35, 255),  "long_hair": True,  "glasses": False, "beard": False, "jewelry": True},
 }
 
 _ELENCO_CORES_E_ROTULOS = {
@@ -127,12 +138,22 @@ _ELENCO_CORES_E_ROTULOS = {
     "camila":       {"label": "CAMILA",     "color": (244, 114, 182)},
     "marcos":       {"label": "MARCOS",     "color": (248, 113, 113)},
     "amanda":       {"label": "AMANDA",     "color": (168, 85, 247)},
+    "rodrigo":      {"label": "RODRIGO",    "color": (59, 130, 246)},
+    "larissa":      {"label": "LARISSA",    "color": (236, 72, 153)},
+    "bruno":        {"label": "BRUNO",      "color": (107, 114, 128)},
+    "vanessa":      {"label": "VANESSA",    "color": (139, 92, 246)},
+    "tiago":        {"label": "TIAGO",      "color": (14, 165, 233)},
+    "isabela":      {"label": "ISABELA",    "color": (244, 63, 94)},
+    "felipe":       {"label": "FELIPE",     "color": (239, 68, 68)},
+    "patricia":     {"label": "PATRICIA",   "color": (16, 185, 129)},
+    "eduardo":      {"label": "EDUARDO",    "color": (180, 83, 9)},
+    "renata":       {"label": "RENATA",     "color": (217, 70, 239)},
 }
 
 _MALE_CHARS = {
     "gabriel", "ricardo", "henrique", "vilao_toquio",
     "detetive", "juiz", "herdeiro", "magnata", "sheik_dubai",
-    "lucas", "rafael", "marcos",
+    "lucas", "rafael", "marcos", "rodrigo", "bruno", "tiago", "felipe", "eduardo",
 }
 
 _ASSETS_BASE_CACHE = {}
@@ -226,7 +247,7 @@ def _carregar_limpos_e_rigs():
                     _ASSETS_LIMPOS_CACHE[key] = (bgr.astype(np.float32) * vig).astype(np.uint8)
     for cname in ("helena", "gabriel", "beatriz", "sofia", "medica"):
         if cname not in _RIGS_CAMADAS_CACHE:
-            rig = carregar_rig_customizado(cname) or carregar_rig_camadas(cname)
+            rig = (carregar_rig_customizado(cname) if callable(carregar_rig_customizado) else None) or (carregar_rig_camadas(cname) if callable(carregar_rig_camadas) else None)
             if rig is not None:
                 _RIGS_CAMADAS_CACHE[cname] = rig
     for alias_name in PERFIS_REUSO_PADRAO:
@@ -1515,10 +1536,47 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
                                 global_frame=global_frame, scale=sc_f, flip_x=(False if is_horiz else (item["idx"] % 2 == 1)),
                                 rms_val=rms_v, emotion=emo_v, gaze=gaze_v, prop=prop_v,
                             )
-                    else:
+                    elif callable(animar_cena_2d_frame):
                         anim_img = animar_cena_2d_frame(
                             img_src, item["asset"], anim_char, rms_v, global_frame, f, action=act_name, phoneme=ph_v
                         )
+                    else:
+                        # Fallback inteligente: Composição do personagem 2D vetorial diretamente sobre o cenário
+                        anim_img = img_src.copy()
+                        spk_id = item.get("char", "helena")
+                        if spk_id != "narrador":
+                            try:
+                                from robots.personagens_2d_pro import desenhar_personagem_vetorial_2d
+                                emo_map = {"crying": "choro", "angry": "raiva", "shocked": "choque", "smirk": "ironico", "determined": "determinado"}
+                                emo_pro = emo_map.get(emo_v, "neutro")
+                                boca_val = min(1.0, max(0.0, rms_v * 4.5))
+                                piscar_val = ((global_frame % 90) < 3)
+                                char_pil = desenhar_personagem_vetorial_2d(
+                                    char_id=spk_id,
+                                    emocao=emo_pro,
+                                    abertura_boca=boca_val,
+                                    piscar=piscar_val,
+                                    traje="padrao",
+                                )
+                                char_np = cv2.cvtColor(np.array(char_pil), cv2.COLOR_RGBA2BGRA)
+                                ch_h, ch_w = char_np.shape[:2]
+                                target_h = int(H * 0.72)
+                                target_w = int(ch_w * (target_h / ch_h))
+                                char_resized = cv2.resize(char_np, (target_w, target_h), interpolation=cv2.INTER_AREA)
+
+                                # Posição na tela (esquerda ou direita dependendo da cena)
+                                spk_left = (item.get("idx", 0) % 2 == 0)
+                                x_offset = 60 if spk_left else (W - target_w - 60)
+                                y_offset = H - target_h - 110
+
+                                alpha_s = char_resized[:, :, 3] / 255.0
+                                for c_idx in range(3):
+                                    anim_img[y_offset:y_offset+target_h, x_offset:x_offset+target_w, c_idx] = (
+                                        alpha_s * char_resized[:, :, c_idx] +
+                                        (1.0 - alpha_s) * anim_img[y_offset:y_offset+target_h, x_offset:x_offset+target_w, c_idx]
+                                    ).astype(np.uint8)
+                            except Exception as _e_comp:
+                                pass
 
                     # 2. Enquadramento cinematográfico 2.5D + ângulo de câmera de filme
                     fr = _recorte_camera_25d(anim_img, item["camera"], prog, f)

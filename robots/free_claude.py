@@ -193,8 +193,39 @@ def garantir_servidor(espera_seg: float = 5.0) -> bool:
     return servidor_online(0.3)
 
 
-def encerrar_servidor() -> None:
-    """Encerra de forma forçada o fcc-server.exe se necessário."""
+def _garantir_ollama_servidor(timeout_check: float = 1.0) -> bool:
+    """Verifica se Ollama está respondendo; se não estiver, inicia em background no Windows."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=timeout_check) as r:
+            if r.status == 200:
+                return True
+    except Exception:
+        pass
+
+    try:
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        env_ol = dict(os.environ)
+        env_ol["OLLAMA_IGPU_ENABLE"] = "1"
+        subprocess.Popen(
+            ["ollama", "serve"],
+            env=env_ol,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=flags,
+            close_fds=True,
+        )
+        for _ in range(10):
+            time.sleep(0.5)
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=0.5) as r:
+                    if r.status == 200:
+                        return True
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return False
     if sys.platform != "win32":
         return
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -284,17 +315,26 @@ def chamar_claude(
     messages.append({"role": "user", "content": prompt})
 
     if os.environ.get("USE_OLLAMA_LOCAL", "1").strip() == "1":
+        _garantir_ollama_servidor(0.5)
         ollama_url = os.environ.get("OLLAMA_LOCAL_URL", "http://127.0.0.1:11434/api/chat").strip()
+        # Estimativa de tokens do prompt (~4 caracteres por token)
+        chars_totais = sum(len(m.get("content", "")) for m in messages)
+        tokens_est = chars_totais // 4
+
         if perfil == "radar":
-            ollama_model = "qwen2.5:3b"
-            ol_ctx, ol_pred = 1024, min(max_tok, 400)
+            ollama_model = "qwen2.5:3b-gpu"
+            ol_pred = min(max_tok, 600)
+            ol_ctx = max(1024, tokens_est + ol_pred + 256)
         elif perfil == "roteiro_longo":
-            ollama_model = os.environ.get("OLLAMA_LOCAL_MODEL", "qwen2.5:3b").strip()
-            ol_ctx, ol_pred = 4096, max(max_tok, 3500)
+            ollama_model = os.environ.get("OLLAMA_LOCAL_MODEL", "qwen2.5:3b-gpu").strip()
+            ol_pred = max(max_tok, 3500)
+            ol_ctx = max(4096, min(tokens_est + ol_pred + 512, 16384))
         else:
-            ollama_model = os.environ.get("OLLAMA_LOCAL_MODEL", "qwen2.5:3b").strip()
-            ol_ctx, ol_pred = 4096, max(max_tok, 1500)
-        payload_ol = json.dumps({
+            ollama_model = os.environ.get("OLLAMA_LOCAL_MODEL", "qwen2.5:3b-gpu").strip()
+            ol_pred = max(max_tok, 1800)
+            ol_ctx = max(4096, min(tokens_est + ol_pred + 512, 8192))
+
+        payload_dict = {
             "model": ollama_model,
             "messages": messages,
             "stream": False,
@@ -305,7 +345,12 @@ def chamar_claude(
                 "temperature": temp,
                 "num_predict": ol_pred,
             },
-        }).encode("utf-8")
+        }
+        # Se o prompt ou system pedir expressamente JSON, ativa a gramática estrita do Ollama para zero corrupção
+        if "json" in prompt.lower() or "json" in system.lower():
+            payload_dict["format"] = "json"
+
+        payload_ol = json.dumps(payload_dict).encode("utf-8")
         try:
             req_ol = urllib.request.Request(
                 ollama_url,

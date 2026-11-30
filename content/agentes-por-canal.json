@@ -10,7 +10,7 @@
     "loop_ativo": false,
     "agentes": {
       "agente_1_pesquisa": "Radar de arquivos desclassificados (CIA, NASA, Stargate), patentes retidas, cifras bilionárias e enigmas visuais de alta curiosidade",
-      "agente_2_roteiro": "PADRÃO STUDIO V4: Enigmas em 20-26s (5 blocos, 65-85 palavras) abrindo desafio no frame 0 + fala <= 2s sem pausas + contagem 5..1 + REVELAÇÃO ANTECIPADA (12-15s) + CTA binário concreto (ex: 'Sombra ou reflexo?'). Mistérios sem enigma NÃO falam de teste visual.",
+      "agente_2_roteiro": "Shorts 75–120s (85–120s em série; 200–318 palavras faladas; 8–10 blocos sem repetição). Enigmas: imagem no frame 0, gancho <=2,5s, pistas progressivas e resposta exata do contexto no último terço. Mistérios sem enigma não usam contagem regressiva nem falam de teste visual; concluir com CTA específico.",
       "agente_3_diretor_visual": "Diretor Visual (plano_visual.json): desambigua todas as queries em inglês e bloqueia homônimos (Stargate SG-1, Tesla Model 3, Batman, Mortal Kombat) antes do download",
       "agente_4_audio_tts": "pt-BR-AntonioNeural firme/direto + SFX foley estéreo + HUD GTA cirúrgico sincronizado ao word_timing (cash_hit, star_fill 0.22s até 6★, wanted_secret apenas quando conveniente)",
       "agente_5_render": "Shorts 9:16 com enigma em tela cheia no Frame 0 e Vídeo Longo 16:9 linear (fotos estáticas, clipes sem vai-e-volta, zero borda animada externa) + HUD GTA cirúrgico (Dinheiro verde + Estrelas 1..6★ apenas na janela da fala)",
@@ -48,7 +48,7 @@
     "loop_ativo": false,
     "agentes": {
       "agente_1_pesquisa": "US reality glitches, optical illusions, surveillance anomalies and declassified US files",
-      "agente_2_roteiro": "EN-US STUDIO V4 (20-26s, 5 blocks, 65-85 words, NO LOOP): Frame 0 visual puzzle + <=2s spoken command ('Spot the glitch in 5s') -> Countdown 5..1 -> Early reveal (12-15s) -> Two-option specific comment CTA -> Clean subscribe end.",
+      "agente_2_roteiro": "EN-US Shorts 75–120s (85–120s in series; 200–318 spoken words; 8–10 progressive blocks, no padding or loop). Keep the puzzle visible from frame 0, use a direct 6–8-word hook under 2.5s, build distinct verifiable clues, reveal the exact contextual glitch in the final third, then use a specific two-option CTA and clean subscribe ending.",
       "agente_3_diretor_visual": "Visual Director (plano_visual.json): forbids unrelated movie hits (Matrix/Keanu, Batman, SG-1, Mortal Kombat) before downloading clips/images",
       "agente_4_audio_tts": "en-US-ChristopherNeural crisp pace + synced GTA HUD SFX (cash_hit, star_fill, wanted_secret, tique, ding)",
       "agente_5_render": "9:16 vertical full-screen puzzle at Frame 0, high-contrast captions, clean GTA stars/money HUD when context matches (hidden on full-screen puzzles)",

@@ -441,8 +441,8 @@ def main():
     ap.add_argument("--no-publish", action="store_true", help="Só gera (para revisar/aprovar no app)")
     ap.add_argument("--publish-at", default="", help="Agendar: ISO 8601, ex. 2026-11-09T12:00:00-03:00")
     ap.add_argument("--forcar", action="store_true", help="Gera mesmo se o tema já foi publicado nos últimos 60 dias")
-    ap.add_argument("--max-duration", type=float, default=60.0)
-    ap.add_argument("--min-duration", type=float, default=50.0)
+    ap.add_argument("--max-duration", type=float, default=120.0)
+    ap.add_argument("--min-duration", type=float, default=75.0)
     ap.add_argument("--rate", default="", help="Velocidade da voz natural de narração (padrão do canal ou +2%%)")
     ap.add_argument("--voz", default="", help="Voz neural Edge-TTS (padrão do canal ou pt-BR-AntonioNeural)")
     ap.add_argument("--channel", default="", help="ID/slug do canal cadastrado em content/canais.json")
@@ -455,8 +455,8 @@ def main():
                     help="Máximo de partes da série (padrão 5). A série é dinâmica: encolhe se faltar material em alta")
     ap.add_argument("--trilogia", "--serie", dest="trilogia", action="store_true",
                     help="Gera a série completa de Shorts (até 5 partes de 85+ s cada, conforme o material em alta)")
-    ap.add_argument("--min-duration-serie", type=float, default=50.0, help="Duração mínima de cada parte da série (padrão 50 s)")
-    ap.add_argument("--max-duration-serie", type=float, default=60.0, help="Duração máxima de cada parte da série (padrão 60 s)")
+    ap.add_argument("--min-duration-serie", type=float, default=85.0, help="Duração mínima de cada parte da série (padrão 85 s)")
+    ap.add_argument("--max-duration-serie", type=float, default=120.0, help="Duração máxima de cada parte da série (padrão 120 s)")
     ap.add_argument("--sem-radar", action="store_true",
                     help="Roteiro antigo, só com a história da Wikipédia (sem buscar o que está em alta)")
     ap.add_argument("--contar-partes", action="store_true",
@@ -760,8 +760,15 @@ def main():
 
     def gerar_um_short(p_num: int, total_p: int = 5, info_viral_pronto: dict | None = None):
         info_viral = info_viral_pronto
-        min_dur = max(args.min_duration, args.min_duration_serie) if p_num > 0 else args.min_duration
-        max_dur = max(args.max_duration, args.max_duration_serie) if p_num > 0 else args.max_duration
+        min_dur = max(75.0, float(args.min_duration))
+        max_dur = min(120.0, float(args.max_duration))
+        if p_num > 0:
+            min_dur = max(min_dur, 85.0, float(args.min_duration_serie))
+            max_dur = min(max_dur, float(args.max_duration_serie))
+        if min_dur > max_dur:
+            raise ValueError(
+                f"Intervalo de duração inválido para Short: mínimo {min_dur:.0f}s > máximo {max_dur:.0f}s."
+            )
         tag_parte = f" (Parte {p_num} de {total_p})" if p_num > 0 and total_p > 1 else ""
         print("\n" + "=" * 70)
         print(f"   YOUTUBE SHORT Full HD 1080x1920 | Tema: {termo}{tag_parte} | Free Claude Direto")
@@ -943,7 +950,7 @@ def main():
         # Paralelismo I/O: inicia a coleta de fotos/clipes em background ENQUANTO o TTS neural gera o áudio!
         from concurrent.futures import ThreadPoolExecutor as _PrepShPool
         from robots import materiais as MAT
-        _dur_est_pre = min(float(max_dur), max(55.0 if max_dur <= 60.5 else 82.0, len(texto.split()) / 2.75))
+        _dur_est_pre = min(float(max_dur), max(float(min_dur), len(texto.split()) / 2.75))
         cenas_est_pre = max(len(blocos), int(_dur_est_pre / 2.6) + 1)
         mix_sh = MAT.planejar_mix_proporcional(cenas_est_pre, termo=termo)
         meta_fotos = mix_sh["fotos"]
@@ -970,39 +977,37 @@ def main():
         except Exception:
             _mat_pool.shutdown(wait=False, cancel_futures=True)
             raise
-        if max_dur <= 60.5 and dur > 62.0 and not getattr(args, "text_file", ""):
-            for _tent_corte in range(2):
-                if dur <= 61.0 or len(blocos) < 6:
+        if dur > max_dur:
+            if texto_custom:
+                raise RuntimeError(
+                    f"Roteiro manual tem {dur:.1f}s, acima do máximo de {max_dur:.0f}s. "
+                    "O texto do autor não será cortado nem acelerado automaticamente."
+                )
+            for _tent_corte in range(max(1, len(blocos) - 4)):
+                if dur <= max_dur or len(blocos) <= 5:
                     break
-                blocos.pop(len(blocos) - 3)
+                # Remove somente um bloco de desenvolvimento; preserva gancho e CTA final.
+                _idx_corte = max(1, len(blocos) - 2)
+                blocos.pop(_idx_corte)
                 for _i_r, _b_r in enumerate(blocos):
                     _b_r["id"] = _i_r
                 texto = " ".join(b["texto"] for b in blocos)
-                print(f"> [shorts-maker] Áudio em {dur:.1f}s (>62s); ajustando para {len(blocos)} blocos sem acelerar fala...", flush=True)
-                dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate, blocos=blocos)
-        if max_dur <= 60.5 and dur > 59.2:
-            _fator_60 = min(1.06, dur / 58.2)
-            _tmp_60 = a_path.with_suffix(".60s.mp3")
-            try:
-                _res_at = subprocess.run(
-                    [FFMPEG, "-y", "-i", str(a_path), "-filter:a", f"atempo={_fator_60:.4f}", "-c:a", "libmp3lame", "-q:a", "2", str(_tmp_60)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=30,
+                print(
+                    f"> [shorts-maker] Áudio em {dur:.1f}s (> {max_dur:.0f}s); "
+                    f"reduzindo bloco gerado sem acelerar a fala ({len(blocos)} blocos)...",
+                    flush=True,
                 )
-                if _res_at.returncode == 0 and _tmp_60.exists() and _tmp_60.stat().st_size > 4096:
-                    _tmp_60.replace(a_path)
-                    dur = dur / _fator_60
-                    for _wt_60 in (tempos or []):
-                        if "start" in _wt_60:
-                            _wt_60["start"] = float(_wt_60["start"]) / _fator_60
-                        if "end" in _wt_60:
-                            _wt_60["end"] = float(_wt_60["end"]) / _fator_60
-                    for _b_60 in (blocos or []):
-                        if "_inicio_audio" in _b_60:
-                            _b_60["_inicio_audio"] = round(float(_b_60["_inicio_audio"]) / _fator_60, 4)
-            except Exception:
-                pass
+                dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate, blocos=blocos)
+            if dur > max_dur:
+                raise RuntimeError(
+                    f"Roteiro gerado continua acima do máximo ({dur:.1f}s > {max_dur:.0f}s); render bloqueado."
+                )
+        if dur < min_dur:
+            origem = "manual" if texto_custom else "gerado"
+            raise RuntimeError(
+                f"Roteiro {origem} tem {dur:.1f}s, abaixo do mínimo de {min_dur:.0f}s. "
+                "Amplie o conteúdo; o sistema não vai repetir nem esticar artificialmente a fala."
+            )
         if not a_path.exists() or a_path.stat().st_size < 1000:
             print(f"> [shorts-maker] ⚠️ Áudio {a_path.name} ausente ou corrompido pós-TTS ({a_path}). Regenerando com voz limpa...", flush=True)
             dur, tempos = R.gerar_voz(texto, a_path, FFMPEG, fe, voz=args.voz, rate=args.rate, blocos=blocos)

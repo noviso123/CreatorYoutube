@@ -1,0 +1,523 @@
+[00:00] Alguns dias atrás, surgiu um canal novo
+[00:02] exatamente com esse estilo. Seis vídeos,
+[00:05] mais de 3 milhões de visualizações e
+[00:07] todos passaram de 100 mil views em menos
+[00:09] de um dia. Um deles sozinho bateu 1
+[00:12] milhão de visualizações em 10 dias.
+[00:14] [música]
+[00:14] Isso é um absurdo. E esses outros vídeos
+[00:17] que você vê na tela agora são de outros
+[00:19] canais fazendo exatamente o mesmo
+[00:21] estilo. Tem canal brasileiro, tem canal
+[00:23] gringo e eles também fizeram milhões de
+[00:25] visualizações, seja em shorts ou em
+[00:28] vídeos longos. E sabe o que todos esses
+[00:30] vídeos têm em comum? Todos eles poderiam
+[00:32] ser feitos de uma vez só pelo Cloud, num
+[00:34] único dia, numa única sessão. Eu testei
+[00:37] e o resultado ficou muito bom. E agora
+[00:40] você vai conseguir fazer exatamente esse
+[00:42] estilo de vídeo usando a skill do Viral
+[00:44] Stick e entrar nesse nicho antes de todo
+[00:47] mundo. Tudo isso na assinatura mais
+[00:49] básica do Cloud, que você provavelmente
+[00:51] já tem. E se não tiver, relaxa. Eu vou
+[00:54] te ensinar tudo aqui. Você não vai
+[00:56] precisar pagar nenhuma ferramenta de
+[00:58] animação nem nenhuma API externa. O
+[01:00] vídeo é renderizado localmente no seu
+[01:02] computador. A única coisa que vem de
+[01:04] fora é a narração e eu vou te mostrar a
+[01:06] melhor maneira de fazer isso sem
+[01:08] precisar pagar nada. E se [roncando]
+[01:10] você não me conhece, antes de tudo, meu
+[01:12] nome é Gabriel e só em 2026 eu já fiz
+[01:15] mais de 1 milhão de reais com o canal
+[01:17] Dark. Hoje eu tenho vários canais de
+[01:18] vídeo longo rodando, com equipe e alguns
+[01:21] deles estão justamente neste nicho que
+[01:23] eu vou te ensinar hoje. Isso mudou
+[01:25] completamente a minha realidade, de
+[01:27] verdade. Com esses canais eu consegui
+[01:29] realizar sonhos que antes pareciam muito
+[01:31] distantes. Um deles está aqui na tela, a
+[01:33] minha BMW S1000RR. Por muito tempo ela
+[01:36] foi só uma foto salva no meu celular e
+[01:38] hoje está aqui, na minha garagem. E eu
+[01:40] te conto isso não para me exibir, mas
+[01:42] para você entender até onde isso aqui
+[01:44] pode te levar. Ou seja, não é teoria, é
+[01:47] exatamente o que eu faço todo dia e
+[01:49] agora eu vou abrir o processo inteiro
+[01:51] para você. Então nesse vídeo, eu vou te
+[01:53] mostrar como fazer esses vídeos passo a
+[01:55] passo, do começo ao fim. Fica até o
+[01:58] final porque lá eu revelo o vídeo
+[02:00] completo do jeito que ficou. Coloquei
+[02:02] marcações de tempo, então se você quiser
+[02:04] pular para a parte mais técnica, ir
+[02:05] direto à prática, fica à vontade. O
+[02:08] vídeo tem quatro passos e uma revelação
+[02:10] no final. Passo um: entender o formato.
+[02:13] Passo dois: a estrutura do seu canal, ou
+[02:16] seja, como construir o seu personagem e
+[02:18] as suas animações. Passo três:
+[02:20] construção dos assets e preparação do
+[02:23] repositório. Passo quatro: criando o
+[02:25] vídeo na prática com o Cloud e o Viral
+[02:27] Stick. E no final, o resultado completo,
+[02:30] minhas dicas e as perguntas que todo
+[02:32] mundo me faz. Para ter acesso ao Viral
+[02:34] Stick de forma gratuita, é só clicar no
+[02:36] primeiro link da descrição. Ele é
+[02:38] liberado para quem segue meu Instagram.
+[02:40] Se inscreve no canal e bora começar.
+[02:42] Esse vídeo é longo, mas é tudo que você
+[02:44] precisa para construir isso sozinho.
+[02:46] Antes de abrir o Cloud, você precisa
+[02:48] entender por que esses vídeos funcionam.
+[02:50] Se não, você vai gerar um monte de
+[02:52] animação bonita que ninguém assiste. E
+[02:54] isso é o que mais tem. O formato é
+[02:56] simples de explicar. O canal pega uma
+[02:58] pergunta impossível, tipo, "E se a sua
+[03:00] força dobrasse todo dia?" E leva essa
+[03:02] ideia até as últimas consequências. O If
+[03:05] Series se descreve assim, onde cada
+[03:08] dúvida se torna uma história. E repara
+[03:10] nos títulos dele: "E se sua velocidade
+[03:12] dobrasse todo dia?" "E se sua força
+[03:14] dobrasse todos os dias?" "E se o seu QI
+[03:16] dobrasse todos os dias?" É o mesmo molde
+[03:19] com uma palavra em caixa alta e um
+[03:21] atributo humano que todo mundo entende.
+[03:23] E não é vídeo curto. O vídeo do QI tem
+[03:26] 10 minutos e 22 segundos e passou de
+[03:29] 370.000 views. O da força tem capítulos
+[03:32] até 8 minutos e meio. É vídeo longo que
+[03:35] paga mais por view e segura o espectador
+[03:37] por mais tempo no seu canal. Lá fora, o
+[03:39] maior exemplo é o If Series. O vídeo "E
+[03:42] se seu tempo de reação fosse 10 vezes
+[03:45] mais rápido?" tem 7 minutos e 13
+[03:47] segundos. E quando eu puxei, estava com
+[03:49] mais de 3 milhões e 300.000
+[03:51] visualizações. Uma análise de terceiros
+[03:54] mostra que a mediana do canal é de 1
+[03:56] 618.000 views por vídeo longo, com um
+[03:59] vídeo de 8 minutos em média. Repara
+[04:01] [roncando] num detalhe: as continuações,
+[04:03] parte dois e parte final, vão perdendo a
+[04:05] força, de 622.000 para 431.000 e depois
+[04:10] 355.000.
+[04:12] A lição é que premissa nova vale mais
+[04:14] que continuação, mas ainda assim traz
+[04:17] retorno. E o nicho já está se
+[04:18] multiplicando. O canal Imagina Só se
+[04:21] apresenta como bonequinho palito com
+[04:24] cara de Brasil. O Que Tal Se escreve na
+[04:27] própria descrição que a inspiração é o
+[04:29] canal E Se, tem canal em inglês sobre o
+[04:32] futuro e a tecnologia, tem canal com
+[04:35] twitch no final, ou seja, tem demanda,
+[04:38] tem gente entrando e quem entra agora
+[04:40] com qualidade ainda pega onda. Agora
+[04:42] [roncando] vamos à estrutura. Todo vídeo
+[04:44] desses tem seis peças. Primeiro, o
+[04:47] gancho. Nos primeiros dois ou três
+[04:49] segundos você já está no meio da ação,
+[04:51] sem nenhum fala galera. O bom exemplo é
+[04:54] algo como: "Hoje você pulou tão alto que
+[04:57] um avião precisou desviar de você". É
+[04:59] direto no título do vídeo. Segunda
+[05:02] premissa, a regra do jogo dita em uma
+[05:04] frase: "A partir de hoje a altura do seu
+[05:07] pulo dobra todo dia". Terceiro, a
+[05:10] escalada dia a dia. Dia um,
+[05:12] >> [música]
+[05:12] >> dia dois, dia três. Como o número dobra,
+[05:15] ele começa bobo e de repente explode.
+[05:18] Isso é crescimento exponencial e o
+[05:20] cérebro humano é péssimo em prever esse
+[05:22] tipo de coisa. Por isso cada dia novo é
+[05:25] uma surpresa e prende cada pessoa no
+[05:27] vídeo. Quarto, a virada. Aqui que ele,
+[05:30] "Mas aqui vem a parte estranha. O poder
+[05:33] que parecia um sonho começa a ter um
+[05:35] preço". Quinto, as consequências. São
+[05:37] absurdas, mas com base em ciência de
+[05:40] verdade. Os canais grandes colocam
+[05:42] números reais e até notas científicas na
+[05:45] descrição. E sexto, o final em loop. A
+[05:48] última frase conecta com a primeira ou
+[05:50] deixa uma pergunta para o comentário
+[05:52] tipo: "E você, o que faria? Em qual dia
+[05:55] você gostaria de parar?". Outro segredo
+[05:58] é a segunda pessoa. Quem vive a história
+[06:00] é você. Você acorda, você pula, você
+[06:04] olha para baixo. Alguns canais usam um
+[06:06] personagem fixo, como o Gui do IC, mas o
+[06:10] título sempre fala com o espectador. E
+[06:12] se sua força dobrasse? Você pode
+[06:15] misturar os dois, um personagem que
+[06:17] representa o espectador com narração
+[06:19] falando você. Agora, o visual é um
+[06:22] boneco 2D com rosto bem expressivo e a
+[06:25] câmera nunca fica parada. Sempre tem um
+[06:28] leve zoom, um deslize, um tremor. Cada
+[06:31] número falado vira um objeto na tela. Se
+[06:33] a narração diz 8.000 m, aparece um
+[06:36] editor, um prédio, uma montanha, alguma
+[06:39] coisa física. E a imagem muda o tempo
+[06:42] todo, mais ou menos a cada um ou dois
+[06:44] segundos. O vídeo gringo que eu estudei
+[06:47] mediu uma imagem nova a cada 1,1 segundo
+[06:50] nas referências dele. É isso que faz um
+[06:53] vídeo de 10 minutos parecer curto e ter
+[06:56] muito dinâmico. E o ritmo da fala?
+[06:58] Rápido, sem enrolação, entre 150 e 215
+[07:02] palavras por minuto, com pausas curtas.
+[07:05] O gringo mediu as referências dele em
+[07:08] torno de 215 palavras por minuto, com a
+[07:10] voz tocando mais de 90% do tempo e
+[07:13] pausas de uns dois décimos de segundo.
+[07:16] Em português, como as palavras são mais
+[07:18] longas, eu recomendo ficar entre 150 e
+[07:21] 180 para continuar natural. É o que eu
+[07:24] faço nos meus canais. E um aviso
+[07:26] importante, igual ao que o gringo deu. A
+[07:28] gente estuda a técnica, mas nunca copia
+[07:31] o conteúdo. Não pega o personagem de
+[07:33] ninguém. Não pega o roteiro de ninguém.
+[07:35] Não pega thumbnail de ninguém. O seu
+[07:37] personagem, as suas histórias e os seus
+[07:40] cenários têm que ser originais. Isso é
+[07:42] questão de ética e também de
+[07:44] sobrevivência. Canal que copia leva
+[07:46] denúncia e o YouTube está de olho nisso.
+[07:49] Em 15 de julho de 2025, ele atualizou as
+[07:52] regras de monetização para identificar
+[07:54] melhor conteúdo produzido em massa e
+[07:56] repetitivo. Em julho de 2026, a regra
+[08:00] mudou de nome de novo para conteúdo
+[08:02] genérico ou repetitivo. E um dos
+[08:05] exemplos citados, atualizado em 21 de
+[08:07] outubro de 2026, é justamente o mesmo
+[08:10] modelo de história reaproveitada em
+[08:12] vários vídeos. Série e personagem
+[08:14] recorrente continuam permitidos. O que
+[08:17] dá problema é ser muito genérico. Agora
+[08:19] vamos construir o seu canal e começa
+[08:22] pelo personagem, porque ele é a sua
+[08:24] marca. No Viral Stick, o personagem não
+[08:26] é uma imagem gerada por IA. Ele é
+[08:28] desenhado por código. Pensa no boneco
+[08:31] como um conjunto de pontos. Cabeça,
+[08:33] ombro, quadril, cotovelos, mãos, joelhos
+[08:37] e pés. [música] Os braços e as pernas
+[08:39] são traços grossos ligando esses pontos,
+[08:42] com uma luzinha na borda, que é o rim
+[08:44] light, para dar volume. Por cima entram
+[08:47] a roupa, o boné e os acessórios. Na hora
+[08:49] de [roncando] criar o seu, pense em três
+[08:51] coisas. Primeiro, proporção. Cabeça
+[08:53] grande, porque o rosto é o que vende a
+[08:55] emoção e o corpo simples. Segundo, uma
+[08:58] cor marcante e uma só. Um boné laranja,
+[09:02] uma camiseta amarela, alguma coisa que a
+[09:04] pessoa reconheça na thumbnail de longe.
+[09:06] Terceiro, um acessório fixo, que pode
+[09:09] ser mochila, óculos ou cachecol. E
+[09:12] escolhe um nome. No exemplo de hoje, o
+[09:14] meu personagem se chama Beto. Não use o
+[09:16] personagem de outro canal. Crie o seu.
+[09:18] Agora, como ele se mexe? Cada pose é uma
+[09:21] tabela de coordenadas. Em pé, falando,
+[09:24] apontando, comemorando, sentado,
+[09:26] agachado. A animação passa suavemente de
+[09:29] uma pose para outra ao longo do tempo e
+[09:31] tem uma respiração leve por cima, para
+[09:34] ele nunca parecer congelado. O rosto
+[09:36] também é desenhado à mão no canvas.
+[09:38] Olho, boca, piscada. E aqui tem um
+[09:41] truque que o gringo descobriu estudando
+[09:43] as referências quadro a quadro. A
+[09:45] expressão troca durante a piscada, uns
+[09:47] dois quadros antes da palavra. E o gesto
+[09:50] termina um pouquinho antes da palavra
+[09:52] que ele ilustra, não depois. Parece
+[09:54] detalhe, mas é isso que faz a animação
+[09:57] parecer profissional. Nos closes
+[09:58] gigantes, quando o personagem leva um
+[10:00] susto, entra o big face, que é um rosto
+[10:03] enorme ocupando a tela. E a câmera nunca
+[10:06] para. Sempre tem um zoom lento, um
+[10:08] deslize ou um tremor no impacto. Os
+[10:11] cenários também são código, não tem
+[10:13] banco de imagens e não tem clipe pronto,
+[10:15] nem imagem feita por IA. Os efeitos,
+[10:18] como poeira, reflexo de lente e
+[10:20] desfoque, vem de módulos de efeitos. Os
+[10:23] gráficos, como barras, contadores e
+[10:25] diagramas, vem de outro. E quando
+[10:27] precisa de algo 3D, tipo a Terra vista
+[10:30] de cima, entra um plano 3D low poly
+[10:33] feito em 3js. Como tudo é desenhado por
+[10:36] código, o seu personagem fica igual em
+[10:38] todos os planos e o texto sai nítido.
+[10:41] Nada derrete e nada muda de cara do
+[10:43] nada, que é o problema clássico de vídeo
+[10:45] gerado por IA. Por último, a identidade
+[10:48] do canal. Escolhe um nome curto que
+[10:50] caiba na pergunta. Define um padrão de
+[10:52] título. Por exemplo, "E se o seu
+[10:54] atributo dobrasse todo dia?" Ou "E se
+[10:58] você situação impossível?" E define um
+[11:00] padrão de thumbnail e mantém. O
+[11:03] personagem grande com cara de choque, um
+[11:05] número gigante e no máximo três
+[11:06] palavras. Consistência após ter
+[11:08] descoberto algo que funciona é o que
+[11:11] transforma vídeos soltos numa série de
+[11:13] sucesso. Agora a parte prática começa de
+[11:15] verdade. Precisamos de três coisas:
+[11:18] roteiro, narração e as palavras com o
+[11:20] tempo de cada uma. Primeiro o roteiro.
+[11:23] Pode escrever você mesmo ou pedir ao
+[11:25] Claude, mas peça com fontes. Cada número
+[11:27] do roteiro precisa ter de onde veio. No
+[11:30] exemplo de hoje, "E se o seu pulo
+[11:32] dobrasse todo dia?" O Claude pesquisou
+[11:34] que um adulto comum pula entre 40 e 50
+[11:37] cm.
+[11:38] Que o som anda a 343 m/s. Que a
+[11:42] fronteira do espaço é considerada a 100
+[11:45] km e que a velocidade de escape da Terra
+[11:48] é de 11,2 km/s. E quando as fontes
+[11:51] discordam, como na fronteira do espaço,
+[11:54] que tem quem diga 80 km e quem diga 100,
+[11:57] peça para ele escolher uma e explicar o
+[11:59] porquê. A fórmula do roteiro é a que eu
+[12:02] te mostrei. Gancho em segunda pessoa, a
+[12:04] história como se fosse a sua
+[12:06] experiência, a virada da com, mas aqui
+[12:09] que vem a parte estranha, uma comparação
+[12:11] do dia a dia que vira uma imagem literal
+[12:13] na tela e uma última frase que se
+[12:15] conecta com a primeira. Segundo, a
+[12:17] narração. Eu uso o Eleven Labs. O plano
+[12:20] gratuito dá 10.000 créditos por mês, o
+[12:22] que dá mais ou menos 10 minutos de voz,
+[12:25] suficiente para gravar um vídeo deste
+[12:27] tamanho. Mas caso você chegue no limite,
+[12:29] é só criar outras contas. E uma dica de
+[12:32] ouro, escolha um narrador português e
+[12:34] aperte nas pausas. A voz gerada costuma
+[12:37] deixar silêncios longos entre as frases.
+[12:39] Isso mata a retenção do vídeo. Eu cortei
+[12:42] as pausas de uma narração e ela foi de
+[12:44] 60,8 segundos para 49, sem perder
+[12:47] nenhuma palavra. Você pode pedir ao
+[12:49] próprio Claude para encurtar os
+[12:51] silêncios que ele fará isso para você.
+[12:53] Terceiro, a transcrição com tempo por
+[12:55] palavra. Aqui entra o Whisper, rodando
+[12:58] local no seu computador e de graça. Com
+[13:01] a opção de tempo por palavra ligada, ele
+[13:03] devolve cada palavra com o momento exato
+[13:06] em que começa e termina. É isso que
+[13:08] permite que a cena mostre exatamente o
+[13:10] que a voz está dizendo no instante em
+[13:12] que ela se diz. Agora, organize a pasta
+[13:15] do projeto assim como vou demonstrar.
+[13:24] E por último, instale o Viral Style. Ele
+[13:26] é uma skill, um arquivo de instruções
+[13:28] que ensina o Claude a trabalhar com esse
+[13:30] motor. Você baixa pelo primeiro link na
+[13:32] descrição, coloca na pasta de skills do
+[13:34] Claude e pronto. Com a pasta pronta, o
+[13:37] trabalho fica ridiculamente curto. Eu
+[13:39] abro o Claude Code dentro da pasta, uso
+[13:42] o modelo Opus 5.5 e digito um prompt
+[13:45] curto. É só isso. O prompt é esse que
+[13:47] vou deixar na descrição.
+[13:52] Olha o que acontece. Primeiro Claude faz
+[13:55] o storyboard, ele lê a narração palavra
+[13:57] por palavra e divide em planos e cada
+[14:00] plano cobre um trecho da fala. Tudo isso
+[14:03] vai para o arquivo, que é o relógio do
+[14:04] vídeo inteiro. Todo tempo do vídeo vem
+[14:06] desse arquivo shot. Depois ele escreve
+[14:09] as cenas. É um arquivo JavaScript por
+[14:11] cena e cada plano é registrado com uma
+[14:13] função que recebe o canvas e o tempo e
+[14:16] desenha exatamente aquele instante. Para
+[14:18] quem não [roncando] é programador, pensa
+[14:19] assim: é uma receita que diz: "Do
+[14:21] segundo 41, o Beto está agachado. O
+[14:24] contador mostra 8.000 m e a câmera está
+[14:27] chegando perto". Como cada quadro só
+[14:29] depende do tempo, dá para renderizar
+[14:31] qualquer pedaço em qualquer ordem,
+[14:33] quantas vezes quiser e o resultado é
+[14:35] sempre igual. E aí depois vem o render.
+[14:37] Isso aqui é importante. Não é Remotion e
+[14:40] não é uma montagem de imagens prontas. É
+[14:42] um motor próprio em HTML, Canvas e
+[14:45] Three.js. O script sobe o servidor
+[14:47] local, abre o player num navegador
+[14:49] Chrome invisível e para cada quadro
+[14:52] manda desenhar e tira uma foto da tela.
+[14:54] Ele usa vários navegadores em paralelo e
+[14:57] manda tudo para o FFmpeg, que costura o
+[15:00] vídeo. Sobre o desempenho, no meu teste,
+[15:02] num computador comum, um trecho de 46
+[15:05] segundos renderizou em 1 minuto e 20, em
+[15:07] 720p. Em 1080p leva mais ou menos o
+[15:11] dobro. Fazendo a conta para um vídeo de
+[15:13] 8 minutos, dá algo em torno de 15
+[15:15] minutos em 720p e quase meia hora em
+[15:18] 1080p. Mas dependendo do seu computador,
+[15:20] pode levar um pouco mais. O áudio também
+[15:23] é gerado. A música é sintetizada em
+[15:25] Python de acordo com o clima de cada
+[15:27] parte. Os efeitos sonoros saem de uma
+[15:29] biblioteca de 36 sons e tudo é mixado
+[15:32] por baixo da voz. Se preferir, pode
+[15:34] encontrar seus próprios efeitos e
+[15:36] colocar no repositório. A música baixa
+[15:38] sozinha quando a narração fala e o
+[15:40] volume final fica em menos 14 lufs, que
+[15:43] é o padrão do YouTube e você pode ir
+[15:45] ajustando conforme o resultado. Agora, a
+[15:47] [roncando] verificação. O Viral Stick
+[15:49] faz o Cloud assistir os próprios quadros
+[15:51] e passar por cinco checagens. Um: A cena
+[15:54] mostra o que a palavra está dizendo
+[15:56] naquele momento? Dois: O rosto está
+[15:58] legível e fora das áreas das legendas?
+[16:01] Três: Tem alguma coisa flutuando ou
+[16:03] atravessando outra? Tipo a mão
+[16:05] atravessando a cabeça ou o pé deslizando
+[16:07] no chão? Quatro: Cada número falado
+[16:09] virou um objeto na tela na hora certa?
+[16:12] Cinco: O cenário parece habitado ou está
+[16:14] vazio? E esse é o diferencial do Viral
+[16:17] Stick. Sem essa skill, você faria algo
+[16:19] muito genérico e com diversas falhas. E
+[16:22] quando você quiser mudar alguma coisa, é
+[16:24] só pedir em português. Por exemplo, no
+[16:26] plano S027, o contador entrou meio
+[16:30] segundo atrasado, sincroniza com a
+[16:32] palavra mil, ou deixa o Beto com cara de
+[16:35] medo no dia 14 e não feliz. O Cloud
+[16:37] edita só aquela cena e renderiza de novo
+[16:40] só aquele trecho, [música] sem demora.
+[16:42] Quando estiver tudo certo, ele faz o
+[16:44] render final em 1080p. E aqui vai a
+[16:46] melhor parte. O segundo vídeo sai muito
+[16:49] mais rápido que o primeiro. O
+[16:50] personagem, o estilo e os cenários já
+[16:52] existem. Você só troca o roteiro e a
+[16:55] narração. Esse [roncando] aqui é o vídeo
+[16:56] completo. Tudo que você está vendo foi
+[16:58] desenhado por código. O personagem, os
+[17:01] cenários, os contadores, a música,
+[17:03] nenhuma imagem gerada por IA.
+[17:06] >> Pulo de 10 cm.
+[17:08] E o tênis enrosca no meio-fio da quadra.
+[17:11] >> [música]
+[17:11] >> Cara no chão.
+[17:13] Naquela noite, enquanto você dormia de
+[17:15] tênis com o joelho ardendo, alguma coisa
+[17:18] nas suas pernas fez clique e dobrou.
+[17:21] Dia um,
+[17:22] 20 cm.
+[17:24] Dia três,
+[17:25] 80 cm.
+[17:26] Dia cinco,
+[17:28] 3,20 m.
+[17:30] Você passou sem correr, pulando o muro
+[17:32] da escola para fugir da prova de
+[17:34] matemática.
+[17:35] Dia 13, 819 m.
+[17:39] Dia 20,
+[17:40] 104 km.
+[17:42] É ali que oficialmente começa o espaço.
+[17:45] Uau.
+[17:47] Volta.
+[17:48] Dia 32,
+[17:50] mais longe que a lua.
+[17:52] Você sobe e não desce nunca mais.
+[17:55] Se o seu pulo dobrasse todo dia, até que
+[17:57] dia você ia deixar ele dobrar?
+[18:01] >> Agora, minhas dicas para esse estilo.
+[18:04] Um, escreve no ritmo, frases curtas, uma
+[18:06] ideia por frase, porque é assim que a
+[18:08] narração soa natural. Dois, fala com o
+[18:11] espectador, segunda pessoa sempre, você.
+[18:14] Três, usa números reais. O absurdo só
+[18:17] funciona quando a base é verdadeira.
+[18:18] Coloca as fontes na descrição, como os
+[18:21] canais grandes fazem. Quatro, aperta na
+[18:23] ração. Silêncio longo é onde o
+[18:25] espectador vai embora. Cinco, direção
+[18:28] curta e visual. Três frases para o Cloud
+[18:30] são melhores que três parágrafos. Diz o
+[18:33] que você quer ver, não como programar.
+[18:35] Seis, escolhe um padrão visual e mantém.
+[18:37] O mesmo personagem, a mesma cor e o
+[18:39] mesmo molde de título e thumbnail. Sete,
+[18:42] assiste e corrige. A prévia em 720p
+[18:45] existe para você olhar com calma e pedir
+[18:48] os ajustes antes do render final. E um
+[18:50] bônus que os dados mostram. O público
+[18:52] prefere premissa nova do que a parte
+[18:54] dois. No Ifverse, as continuações caíram
+[18:57] de 622.000
+[18:59] para 355.000.
+[19:01] Agora as perguntas que eu sempre recebo.
+[19:03] Eu posso fazer tudo isso no plano mínimo
+[19:06] do Cloud? Sim. Cada vídeo vai custar em
+[19:08] média 50% da sua sessão de cinco horas
+[19:11] do Cloud no plano mais barato que está
+[19:13] em torno de 100 reais por mês. Preciso
+[19:15] escrever o roteiro sozinho? Não. O Cloud
+[19:18] pode pesquisar e escrever com fontes,
+[19:20] mas sempre revise todos os números,
+[19:22] porque o canal é seu e a
+[19:24] responsabilidade também. Posso trocar o
+[19:26] personagem? Pode e deve. Como ele é
+[19:28] feito de pontos, [música] poses e cores,
+[19:30] você muda as proporções, a roupa e os
+[19:32] acessórios e ele continua consistente em
+[19:35] todos os planos. Posso fazer em vertical
+[19:37] para shorts? Pode. É só pedir 9 por 16
+[19:40] no prompt. O motor desenha o que você
+[19:42] mandar. Inclusive, cortar os melhores
+[19:44] dias de um vídeo longo em shorts é um
+[19:46] ótimo jeito de puxar público. Preciso
+[19:48] ficar olhando o Cloud trabalhar? Não.
+[19:51] Você dá o prompt, deixa ele rodar e
+[19:53] volta para revisar a prévia. Preciso de
+[19:55] um computador forte? Ajuda, mas não é
+[19:58] obrigatório. Num computador mais fraco,
+[20:00] o render só demora mais. É de graça
+[20:02] mesmo? O motor roda local, na assinatura
+[20:04] do Cloud que você já tem. A narração dá
+[20:07] para usar no plano gratuito do Eleven
+[20:09] Labs. E é claro, você vai precisar da
+[20:11] skill do Viral Stick, que é gratuita e
+[20:13] está na descrição. Resumindo o fluxo
+[20:15] inteiro, você escolhe uma pergunta e
+[20:18] sim, escreve o roteiro com números
+[20:20] reais, gera a narração, aperta nas
+[20:22] pausas e tira o tempo de cada palavra
+[20:24] com o Whisper, organiza pasta, instala o
+[20:26] Viral Stick e manda um prompt curto que
+[20:29] deixei na descrição. O Cloud planeja,
+[20:31] desenha, renderiza, se revisa e você só
+[20:34] aprova. Para pegar o Viral Stick é o
+[20:37] primeiro link da descrição. Se esse
+[20:39] vídeo te ajudou, se inscreve e deixe nos
+[20:41] comentários.

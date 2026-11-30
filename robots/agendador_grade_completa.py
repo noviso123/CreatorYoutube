@@ -302,8 +302,8 @@ def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
         "--forcar",
         "--no-publish",
         "--privacy", "unlisted",
-        "--min-duration", "18",
-        "--max-duration", "34",
+        "--min-duration", "75",
+        "--max-duration", "120",
         "--nota-minima", "95",
         "--output-dir", str(out_dir),
     ]

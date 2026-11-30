@@ -1,0 +1,290 @@
+[00:00] Cara, o Claude agora consegue criar
+[00:01] animações 3D, como essa daqui que você
+[00:03] tá vendo, utilizando apenas código. E o
+[00:06] mais impressionante é que você não
+[00:07] precisa utilizar Blender nem qualquer
+[00:09] outro software tradicional de animação
+[00:11] pra produzir esse tipo de resultado. E
+[00:12] esse estilo tá simplesmente explodindo
+[00:15] no YouTube e em outros meios. Um canal
+[00:17] que surgiu recentemente ultrapassou 26
+[00:19] milhões de visualizações com apenas 11
+[00:21] shorts. Só que tem um problema. Se você
+[00:23] simplesmente abrir o Claude e pedir uma
+[00:24] animação 3D, o resultado provavelmente
+[00:27] vai ser horrível. Porque o segredo não é
+[00:28] apenas utilizar inteligência artificial.
+[00:30] É saber exatamente como fazer ela
+[00:32] construir cada personagem, cada
+[00:33] movimento e cada cena. Então, nesse
+[00:35] vídeo, vou mostrar como criar uma
+[00:37] animação [limpando a garganta] 3D
+[00:37] completa, começando com um projeto
+[00:39] totalmente vazio. A gente vai configurar
+[00:41] as ferramentas, criar os personagens,
+[00:43] desenvolver a história e animar tudo
+[00:44] utilizando o Claude Code. E no final,
+[00:46] você vai assistir a animação inteira que
+[00:48] construímos. Antes de construir qualquer
+[00:50] coisa, eu precisava entender esse
+[00:52] estilo. E não é só achar bonito, eu
+[00:54] precisava medir.
+[00:55] Então, eu peguei os vídeos desse canal e
+[00:57] analisei quadro por quadro. E o que
+[00:59] parece simples é, na verdade, um
+[01:01] conjunto de regras. É seis pra ser
+[01:03] exato. A regra um é a forma. A cabeça é
+[01:06] grande e redonda, o corpo é arredondado,
+[01:09] os braços e pernas são finos e a cabeça
+[01:12] ocupa x% da altura do personagem. A
+[01:15] regra dois é o cenário. A iluminação
+[01:17] suave, as cores estilizadas e a
+[01:20] profundidade de campo. Nenhuma cena
+[01:22] começa num chão cinza vazio. Sempre tem
+[01:24] objetos, luz, o fundo desfocado. E a
+[01:27] regra três é a informação que vira
+[01:29] objeto. Nesse sentido, é quando o
+[01:31] narrador fala um número, ele aparece
+[01:33] dentro da cena ou num placar, ou num
+[01:35] contador, ou num papel e entra
+[01:37] exatamente na palavra. A regra quatro
+[01:40] são os rostos. As expressões, elas mudam
+[01:42] rápido, às vezes dentro de uma única
+[01:44] piscada. Em um único short de 25
+[01:47] segundos, eu contei 52 expressões
+[01:49] diferentes. A regra cinco é os
+[01:51] movimentos. E essa é a mais difícil. Um
+[01:53] gesto inteiro, ele acontece em apenas
+[01:55] cinco ou seis quadros e termina um pouco
+[01:58] antes da palavra correspondente na
+[01:59] narração, nunca é depois. A regra seis é
+[02:01] a câmera, ela praticamente nunca para.
+[02:04] Uma nova composição aparece mais ou
+[02:06] menos a cada segundo. Num short de um
+[02:08] minuto são cerca de 60 enquadramentos
+[02:10] diferentes. Então tudo nesse estilo é
+[02:12] número e é justamente por ser número que
+[02:14] dá para ensinar isso para uma IA. Se
+[02:16] cada regra vira um valor, quantos
+[02:18] quadros, quanto tempo, em qual palavra,
+[02:20] o Claude consegue seguir. Para
+[02:21] transformar essas seis regras em
+[02:23] animação, eu usei três ferramentas: o
+[02:25] Claude Code, que é o cérebro do projeto,
+[02:27] é ele que escreve o código e coordena
+[02:29] tudo, o Three.js, que é uma biblioteca
+[02:32] gratuita de JavaScript para gráficos 3D
+[02:35] e é com ela que nascem os personagens,
+[02:37] os cenários, os objetos e o Remotion,
+[02:40] que organiza a animação, sincroniza com
+[02:42] o áudio e renderiza o vídeo final. Mas
+[02:44] aqui está um detalhe que muda tudo. Foi
+[02:46] um único prompt fazendo tudo. Lembra das
+[02:48] seis regras? Cada uma virou um agente.
+[02:51] Um agente cuida da forma dos
+[02:52] personagens, outro do cenário, da luz,
+[02:55] outro dos números que viram objeto,
+[02:57] outro dos rostos, outro dos movimentos e
+[03:00] outro da câmera, dono de seus próprios
+[03:02] arquivos. E existe uma regra que vale
+[03:04] para todos. Nenhum agente pode dizer que
+[03:06] terminou sem antes renderizar o próprio
+[03:08] trabalho e assistir como se fosse um
+[03:10] espectador, pois eu dei as referências.
+[03:12] Para os rostos, um kit com 43 expressões
+[03:15] e oito detalhes extras, como gota de
+[03:17] suor, lágrima e veia de raiva, todos
+[03:19] desenhados a partir da mesma base, para
+[03:21] parecerem da mesma família. E eu pedi um
+[03:23] primeiro teste de quatro segundos e
+[03:25] claro, não ficou perfeito, ficou bosta.
+[03:27] A cabeça estava pequena, a luz estava
+[03:29] dura e o gesto chegava atrasado na fala.
+[03:32] Então cada agente voltou para a sua
+[03:34] regra, proporção, iluminação, tempo de
+[03:36] movimento, até chegar nisso.
+[03:39] Um short sobre um banco na Itália que
+[03:41] aceita queijo como garantia, 60
+[03:43] segundos, 1.800 quadros e cada um deles
+[03:46] saiu de código. Com o sistema pronto,
+[03:48] faltava a história. E eu escolhi uma bem
+[03:49] curiosa. Na Itália, um banco aceita
+[03:52] rodas gigantes de queijo parmesão como
+[03:53] garantia de empréstimo. E ela não foi
+[03:55] escolhida por acaso, ela tem
+[03:57] personagens, ela tem objetos e tem
+[03:58] lugares. Uma roda de queijo, um martelo,
+[04:01] um cofre, tudo o que dá para construir
+[04:03] em 3D. Então eu pedi para o Cláudio
+[04:04] pesquisar o assunto e escrever um
+[04:06] roteiro de 1 minuto, mas com três
+[04:08] regras. A regra um era: a primeira frase
+[04:10] já tinha que ser o gancho, não tinha que
+[04:12] ter introdução. A regra dois era: a
+[04:14] história é contada em segunda pessoa,
+[04:16] quem vive a história é você. Imagina que
+[04:18] você produz parmesão. A regra três era:
+[04:21] cada frase precisa ser uma imagem. Se
+[04:23] não dá para desenhar a frase, ela sai do
+[04:25] roteiro. O resultado: 19 frases, 19
+[04:28] ideias visuais. Daí depois vem a voz. Eu
+[04:30] gerei a narração no Eleven Labs e cortei
+[04:32] as pausas longas, porque nesse estilo
+[04:34] não existe silêncio sobrando.
+[04:36] Mas tem uma etapa que quase ninguém faz.
+[04:38] Lembra da regra cinco? O gesto termina
+[04:40] antes da palavra. Só que para isso o
+[04:42] Cláudio precisa saber exatamente
+[04:44] [limpando a garganta] quando cada
+[04:44] palavra é dita. E esse tempo não é
+[04:46] chutado. Eu não fico arrastando a
+[04:48] marcação na mão. Eu anexo o áudio da
+[04:50] narração junto com o prompt e o Cláudio
+[04:51] transcreve e marca o início e o fim de
+[04:53] cada palavra dita direto no áudio. E são
+[04:56] essas marcações que comandam tudo: o
+[04:58] gesto, a expressão, o corte da câmera e
+[05:01] até a legenda que acende palavra por
+[05:02] palavra. Com o áudio marcado, eu
+[05:04] entreguei tudo para o Cláudio, o
+[05:05] roteiro, a narração e os tempos de cada
+[05:07] palavra e pedi um storyboard. Cada uma
+[05:09] das 19 frases virou um plano. Quem
+[05:12] aparece, onde está e o que faz e para
+[05:14] onde a câmera vai. E aí apareceu uma
+[05:16] vantagem: a história inteira cabe em
+[05:18] dois personagens e quatro lugares. Então
+[05:20] tudo é construído uma vez só e
+[05:22] reaproveitado no vídeo inteiro. Primeiro
+[05:24] você, o produtor de parmesão, depois o
+[05:26] funcionário do banco com o martelinho e
+[05:28] os lugares: a rua do banco, a fábrica de
+[05:30] queijo, o balcão e o cofre. E aqui
+[05:32] entram os agentes de novo. Nenhum deles
+[05:34] entregou o primeiro resultado. Cada um
+[05:36] renderizou o próprio trabalho e conferiu
+[05:38] a proporção, o material, a luz. Só
+[05:40] quando tudo ficou com cara de uma
+[05:42] família só, a animação começou. Para
+[05:44] animar, cada cena seguiu o storyboard e
+[05:46] os tempos da narração. E as regras de
+[05:48] antes viraram instruções. O gesto
+[05:50] aparece um pouco antes da palavra, a
+[05:52] expressão troca durante uma piscada e a
+[05:54] câmera nunca para, mas também não treme.
+[05:56] Na prática isso quer dizer: quando você
+[05:58] empurra a roda de queijo, ela gira de
+[06:00] verdade pelo chão. Quando o funcionário
+[06:02] bate o martelo, a mão encosta no queijo
+[06:04] exatamente no toque. E quando o cofre
+[06:06] abre, a câmera acompanha a porta. E tem
+[06:08] um último detalhe, cada quadro é
+[06:10] calculado a partir do tempo. Então,
+[06:12] qualquer quadro pode ser renderizado
+[06:14] sozinho, quantas vezes eu quiser e sai
+[06:16] sempre igual. Com as cenas prontas,
+[06:18] faltava só ver se tudo funcionava junto.
+[06:20] E essa talvez seja a etapa mais
+[06:21] importante de todas, porque uma animação
+[06:23] pode parecer perfeita numa imagem parada
+[06:25] e ficar completamente estranho quando
+[06:27] começa a se mexer. Então, eu renderizei
+[06:29] uma primeira versão inteira e assisti
+[06:31] procurando quatro problemas. Algum
+[06:33] personagem atravessando objeto? Algum pé
+[06:35] deslizando no chão? Alguma expressão
+[06:37] chegando atrasada? E a câmera, tá
+[06:39] mostrando o que importa? E apareceu, na
+[06:41] cena do cofre, a porta abria e a câmera
+[06:43] não mostrava direito o que tinha lá
+[06:44] dentro, e justamente as prateleiras do
+[06:47] queijo. Então, eu pedi pro Cláudio
+[06:48] corrigir só essa cena. E aqui, a regra
+[06:50] dos arquivos faz diferença, só o agente
+[06:52] da câmera mexeu, o resto do vídeo ficou
+[06:55] exatamente igual. É esse tipo de revisão
+[06:57] que separa uma animação genérica de uma
+[06:59] que parece produzida. E por último, o
+[07:01] som. Um efeito em cada acontecimento, o
+[07:04] queijo batendo no chão, o martelo no
+[07:05] toque, a porta enorme do cofre e uma
+[07:08] música de fundo sempre abaixo da
+[07:09] narração, mas no caso desse vídeo aqui,
+[07:11] não vi necessidade. Aí, o Remotion
+[07:13] renderiza tudo, vertical, 1080 por 1920,
+[07:16] pronto pro Shorts. Agora, assiste
+[07:18] comigo, esse é o resultado.
+[07:21] >> Na Itália, um banco pode te emprestar
+[07:23] dinheiro se você levar uma roda gigante
+[07:25] de queijo.
+[07:27] Imagine que você produz parmesão.
+[07:29] Cada roda precisa amadurecer por pelo
+[07:31] menos um ano antes de ser vendida. Mas
+[07:34] suas contas precisam ser pagas agora.
+[07:36] Então, você pega sua melhor roda de
+[07:38] queijo e a leva até o banco. Um
+[07:41] funcionário de terno bate nela com um
+[07:43] pequeno martelo, procurando defeitos
+[07:45] pelo som. Ele aprova o queijo e uma
+[07:48] enorme porta de cofre começa a se abrir.
+[07:51] Lá dentro, existem prateleiras de queijo
+[07:54] que vão até o teto, centenas de milhares
+[07:57] de rodas armazenadas.
+[07:59] Todos os dias, funcionários percorrem os
+[08:01] corredores procurando rachaduras e
+[08:03] verificando a conservação.
+[08:06] Parece uma piada, um banco
+[08:07] [limpando a garganta] cheio de queijo?
+[08:09] Mas aqui está a parte mais interessante.
+[08:12] Esse queijo pode ficar mais valioso
+[08:15] conforme amadurece. O banco mantém as
+[08:17] rodas armazenadas como garantia do
+[08:19] empréstimo. E se você não conseguir
+[08:21] pagar, ele pode vender o queijo para
+[08:24] recuperar o dinheiro.
+[08:25] Finalmente, um empréstimo garantido por
+[08:28] alguma coisa que pode melhorar com o
+[08:30] tempo.
+[08:32] >> E esse foi o resultado. Uma animação 3D
+[08:34] completa feita com Cloud Code, 3.js e
+[08:37] Remotion, sem Blender. Começou com um
+[08:39] projeto vazio, depois vieram as regras
+[08:41] de estilo, o roteiro, a voz marcada
+[08:43] palavra por palavra, os personagens, as
+[08:45] cenas e a revisão. E o segredo nunca foi
+[08:48] um prompt só, foram as regras, as
+[08:50] referências, os testes e as correções. E
+[08:52] é importante dizer, tudo o que eu usei
+[08:54] nesse vídeo, você não vai precisar pagar
+[08:56] nada para fazer igual. Dá para pausar,
+[08:57] anotar e montar o seu do zero, do mesmo
+[09:00] jeito que eu montei. Mas montar do zero
+[09:01] leva tempo. Escrever as regras, testar,
+[09:04] errar, corrigir. Então, para quem quer
+[09:06] começar hoje e não tem esse tempo, eu
+[09:08] empacotei tudo num preset. Os prompts
+[09:10] prontos de cada etapa que você viu aqui,
+[09:12] desde as regras de estilo até o roteiro,
+[09:14] a marcação do tempo e a correção de
+[09:16] cena. E os kits de animação prontos para
+[09:18] usar. Com ele, esse short que você
+[09:19] acabou de assistir, do roteiro ao vídeo
+[09:21] renderizado, levou menos de 20 minutos.
+[09:23] Ele não é obrigatório, é um atalho para
+[09:25] quem quer pular essa parte e montar o
+[09:27] sistema e ir direto nos vídeos. E o
+[09:29] melhor vem depois. Com tudo no jeito,
+[09:31] seja pelo link na descrição ou montando
+[09:33] do zero como eu mostrei, você não começa
+[09:35] mais do nada. Para cada história nova, é
+[09:37] só colar o roteiro novo e a narração, o
+[09:39] sistema já sabe o estilo, os
+[09:41] personagens, as regras e constrói uma
+[09:43] nova história em cima disso. Esse estilo
+[09:45] já tá crescendo rápido demais e tem
+[09:47] canal faturando muito com ele. E com
+[09:49] esse preset ou sem ele, agora você tem o
+[09:50] processo nas mãos. O link tá na
+[09:52] descrição. E se esse vídeo te ajudou,
+[09:53] deixa o like, se inscreve e a gente se
+[09:55] vê no próximo.
