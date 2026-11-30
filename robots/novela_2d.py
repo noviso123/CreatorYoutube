@@ -578,6 +578,7 @@ def _scene_to_pro_block(sc, idx, default_cenario="auto", titulo_capa=None, ep_nu
         "act": act_label,
         "local": local_label,
         "asset": asset,
+        "cenario": cen_raw,
         "char": char_id,
         "anim_char": anim_char,
         "action": cutout_action,
@@ -1483,9 +1484,19 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
         n_scenes_tl = len(timeline)
         print(f"[5/6] Iniciando renderização frame a frame ({total_frames} frames via {enc_cfg['encoder']})...", flush=True)
         try:
+            # Cache de cenários 3D puros renderizados sob demanda
+            cenarios_3d_cache = {}
             for item in timeline:
                 use_cutout = bool(item.get("use_cutout"))
-                img_src = bgs_limpos[item["bg_limpo"]] if use_cutout else imgs_base[item["asset"]]
+                cen_id = item.get("cenario") or cenario or "mansao_luxo"
+                if not use_cutout:
+                    if cen_id not in cenarios_3d_cache:
+                        bg_pil_raw = make_bg(cen_id)
+                        bg_arr = cv2.cvtColor(np.array(bg_pil_raw.convert("RGB")), cv2.COLOR_RGB2BGR)
+                        cenarios_3d_cache[cen_id] = cv2.resize(bg_arr, (W, H), interpolation=cv2.INTER_CUBIC)
+                    img_src = cenarios_3d_cache[cen_id]
+                else:
+                    img_src = bgs_limpos.get(item["bg_limpo"]) or imgs_base[item["asset"]]
                 nf = item["n_frames"]
                 sf = item["speech_frames"]
                 pages_ov = cap_cache[item["idx"]]

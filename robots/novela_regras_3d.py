@@ -492,3 +492,100 @@ def executar_5_checagens_revisao_automatica(cenas: List[Any], palavras_audio: Li
         "total_testes_passados": 5 if aprovado else 4
     }
 
+
+# ==============================================================================
+# NOVAS REGRAS DE RETENÇÃO E ALGORITMO SHORTS (Extraídas de Lufd9aG1_VA - Gabriel Smillis)
+# ==============================================================================
+
+REGRAS_PUBLICACAO_SHORTS_VIRAL = {
+    "regra_conteudo_inautentico_2025": {
+        "descricao": "Em julho de 2025 o YouTube atualizou a regra de monetização de 'conteúdo repetitivo' para 'conteúdo inautêntico'. O alvo é produção em massa idêntica. Conteúdo com personagens próprios e histórias originais é 100% monetizável.",
+        "permitido": True,
+        "teste_substituivel": "Se o seu vídeo pudesse sair no canal de outra pessoa sem ninguém notar, ele é substituível. Nosso canal usa personagens e roteiros exclusivos."
+    },
+    "regra_primeiro_quadro_capa_feed": {
+        "descricao": "No feed do Shorts não existe thumbnail estática, o primeiro quadro já começa tocando. O 1º frame deve ser um rosto enchendo a tela reagindo em choque com o título escrito em cima.",
+        "enquadramento": "rosto_preenchendo_tela_em_choque",
+        "titulo_sobreposto": True,
+        "meta_retencao_primeiro_frame": 0.75  # 75% a 82% assistiram vs deslizaram
+    },
+    "regra_cta_comentario_palavra_unica": {
+        "descricao": "Remover 'se inscreva' no meio do vídeo que derruba a curva de retenção. No final, pedir comentário de UMA PALAVRA SÓ ('Comenta 10', 'Comenta MÃE').",
+        "proibir_cta_inscricao_no_meio": True,
+        "formato_cta_final": "palavra_unica_facil"
+    },
+    "regra_titulo_feed_50_chars": {
+        "descricao": "Até 50 caracteres, primeiras palavras fortes ('E se', 'Quem', a ideia central), 1 palavra em MAIÚSCULA, zero hashtags no título.",
+        "max_chars": 50,
+        "permitir_hashtags_no_titulo": False,
+        "destaque_maiusculo": True
+    },
+    "regra_capa_serie_aba_shorts": {
+        "descricao": "A capa real é exibida na aba Shorts do canal, nas buscas e nos vídeos sugeridos. Manter padrão visual de série: mesmo boneco em choque, fundo estilizado, duas linhas de texto grande.",
+        "linhas_texto": 2,
+        "expressao_boneco": "choque"
+    },
+    "regra_descricao_feed_vs_busca": {
+        "descricao": "Shorts de história vivem do feed (95%+ do tráfego). Descrição limpa sem poluição de hashtags. Para tutoriais/busca, descrição completa com palavras-chave.",
+        "historia_feed_limpo": True
+    },
+    "regra_declaracao_ia_sintetica": {
+        "descricao": "Marcar 'sim' na declaração de IA apenas para conteúdos com pessoas reais alteradas ou áudio/imagem hiper-realistas. Para animações estilizadas e bonecos, cumprir as diretrizes de transparência sem prejudicar alcance.",
+        "transparencia_obrigatoria": True
+    },
+    "regra_programacao_horario_fixo": {
+        "descricao": "Nunca publicar na hora. Sempre programar (ex: 08:00 da manhã) para permitir o YouTube processar o vídeo em alta qualidade 1080p e criar hábito na audiência.",
+        "programar_sempre": True,
+        "horario_padrao": "08:00"
+    },
+    "regra_analise_48h_postagem": {
+        "descricao": "Nunca apagar Shorts que travaram em 1k-3k views (eles são puxados pelos próximos virais). Analisar após 48h: % que assistiu (meta 75%+), duração média e segundo exato da queda da curva.",
+        "meta_retencao_minima": 0.75,
+        "segundo_exato_queda": True,
+        "nunca_apagar_antigos": True
+    }
+}
+
+
+def formatar_titulo_viral_shorts_50chars(titulo_base: str, palavra_destaque: Optional[str] = None) -> str:
+    """Formata título conforme a regra viral: até 50 chars, sem hashtags, 1 palavra em caixa alta."""
+    import re
+    t = re.sub(r"#[A-Za-z0-9_]+", "", titulo_base).strip()
+    # Se não houver palavra de destaque informada, destacar a palavra mais forte
+    palavras = t.split()
+    if not palavra_destaque and len(palavras) > 2:
+        # Acha uma palavra chave de pelo menos 4 letras
+        for p in palavras:
+            if len(p) >= 4 and p.lower() not in ("para", "sobre", "como", "onde", "quando"):
+                palavra_destaque = p
+                break
+
+    if palavra_destaque:
+        t = re.sub(rf"\b{re.escape(palavra_destaque)}\b", palavra_destaque.upper(), t, flags=re.IGNORECASE)
+
+    # Limitar estritamente a 50 caracteres sem cortar palavras abruptamente
+    if len(t) > 50:
+        cortado = t[:50]
+        if " " in cortado:
+            t = cortado.rsplit(" ", 1)[0]
+        else:
+            t = cortado
+    return t.strip()
+
+
+def gerar_cta_palavra_unica(tema: str, palavra_chave: Optional[str] = None) -> str:
+    """Gera chamada para ação de UMA PALAVRA SÓ no final do Short para explodir os comentários (2800+ comentários)."""
+    if not palavra_chave:
+        if "mae" in tema.lower() or "mãe" in tema.lower():
+            palavra_chave = "MÃE"
+        elif "heranca" in tema.lower() or "herança" in tema.lower() or "dinheiro" in tema.lower():
+            palavra_chave = "HERANÇA"
+        elif "segredo" in tema.lower() or "dna" in tema.lower():
+            palavra_chave = "SEGREDO"
+        elif "acordo" in tema.lower() or "contrato" in tema.lower():
+            palavra_chave = "ACORDO"
+        else:
+            palavra_chave = "SIM"
+    return f"Comenta {palavra_chave.upper()} se você faria o mesmo."
+
+
