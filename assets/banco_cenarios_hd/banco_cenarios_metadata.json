@@ -1,0 +1,194 @@
+{
+  "total_cenarios": 21,
+  "cenarios": [
+    {
+      "id": "acidente_estrada",
+      "arquivo": "acidente_estrada.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\acidente_estrada.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "bar_noturno",
+      "arquivo": "bar_noturno.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\bar_noturno.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "bunker_yakuza",
+      "arquivo": "bunker_yakuza.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\bunker_yakuza.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "centro_cirurgico",
+      "arquivo": "centro_cirurgico.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\centro_cirurgico.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "cobertura_luxo",
+      "arquivo": "cobertura_luxo.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\cobertura_luxo.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "cofre_banco",
+      "arquivo": "cofre_banco.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\cofre_banco.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "diretoria_holding",
+      "arquivo": "diretoria_holding.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\diretoria_holding.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "elevador_luxo",
+      "arquivo": "elevador_luxo.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\elevador_luxo.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "escritorio_executivo",
+      "arquivo": "escritorio_executivo.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\escritorio_executivo.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "hospital_quarto",
+      "arquivo": "hospital_quarto.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\hospital_quarto.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "interior_carro",
+      "arquivo": "interior_carro.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\interior_carro.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "jato_luxo",
+      "arquivo": "jato_luxo.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\jato_luxo.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "mansao_luxo",
+      "arquivo": "mansao_luxo.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\mansao_luxo.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "palacete_paris",
+      "arquivo": "palacete_paris.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\palacete_paris.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "predio_urbano",
+      "arquivo": "predio_urbano.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\predio_urbano.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "presidio_seguranca",
+      "arquivo": "presidio_seguranca.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\presidio_seguranca.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "provador_boutique",
+      "arquivo": "provador_boutique.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\provador_boutique.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "quarto_luxo",
+      "arquivo": "quarto_luxo.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\quarto_luxo.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "sala_reuniao",
+      "arquivo": "sala_reuniao.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\sala_reuniao.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "shinkansen",
+      "arquivo": "shinkansen.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\shinkansen.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    },
+    {
+      "id": "toquio_neon",
+      "arquivo": "toquio_neon.png",
+      "caminho_relativo": "assets\\banco_cenarios_hd\\toquio_neon.png",
+      "resolucao": "1080x1920",
+      "proporcao": "9:16",
+      "tamanho_kb": 99.2,
+      "tipo": "3d_modular_procedural_hd"
+    }
+  ]
+}
