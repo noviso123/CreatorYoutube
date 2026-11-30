@@ -589,3 +589,81 @@ def gerar_cta_palavra_unica(tema: str, palavra_chave: Optional[str] = None) -> s
     return f"Comenta {palavra_chave.upper()} se você faria o mesmo."
 
 
+# ==============================================================================
+# NOVAS REGRAS DO GUIA DEFINITIVO SHORTS 2026 (Extraídas de uyCGXMxQifc - Ranni)
+# ==============================================================================
+
+REGRAS_METODOLOGIA_PUBLICACAO_5_PASSOS = {
+    "passo_1_metadados_arquivo_5_estrelas": {
+        "descricao": "Injetar metadados no arquivo físico MP4 (título em todos os campos + classificação 5 estrelas). O algoritmo do YouTube extrai metadados binários do container na fase de ingestão.",
+        "ativo": True
+    },
+    "passo_2_duas_hashtags_estrategicas": {
+        "descricao": "Usar no máximo 2 hashtags cirúrgicas e específicas do nicho (#cartoon, #desenho ou #novela, #drama). Excesso de hashtags confunde o algoritmo e pode causar suspensão.",
+        "max_hashtags": 2,
+        "hashtags_recomendadas": ["#Novela", "#DramaShorts"]
+    },
+    "passo_3_titulo_dúvida_resolvida_no_fim": {
+        "descricao": "O título cria uma pergunta ou curiosidade irresistível ('Por que X fez Y?', 'A verdadeira face de X'). A resposta NUNCA é dada no início, apenas nos últimos segundos para reter 100% da audiência.",
+        "formato_pergunta_aberta": True
+    },
+    "passo_4_janela_pico_1h_antes_e_processamento_privado": {
+        "descricao": "Publicar/Agendar 1 hora antes do pico dos inscritos ativos (para que o vídeo já esteja no cache quando o público entrar). Deixar o vídeo em privado/processando por pelo menos 1 hora antes de abrir para o público.",
+        "antecedencia_pico_minutos": 60,
+        "tempo_minimo_processamento_privado_minutos": 60
+    },
+    "passo_5_tripla_origem_views_e_thumbnail_home": {
+        "descricao": "Shorts de 1 milhão de views recebem mais de 50% do tráfego pela PÁGINA INICIAL (Home) e não só pelo feed. A thumbnail personalizada ativada no frame de impacto garante longevidade por meses.",
+        "cena_impacto_frame0": True,
+        "trafego_esperado_home": True
+    }
+}
+
+
+def injetar_metadados_5_estrelas_mp4(caminho_mp4: str, titulo: str) -> bool:
+    """Injeta título, comentário e classificação 5 estrelas diretamente no container MP4 via FFmpeg."""
+    import os, subprocess, shutil
+    if not os.path.exists(caminho_mp4):
+        return False
+    
+    tmp_out = caminho_mp4 + ".meta.mp4"
+    cmd = [
+        "ffmpeg", "-y", "-i", caminho_mp4,
+        "-metadata", f"title={titulo}",
+        "-metadata", f"comment={titulo}",
+        "-metadata", f"description={titulo}",
+        "-metadata", "rating=5",
+        "-metadata", "genre=Animation",
+        "-codec", "copy",
+        tmp_out
+    ]
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        if res.returncode == 0 and os.path.exists(tmp_out) and os.path.getsize(tmp_out) > 1000:
+            shutil.move(tmp_out, caminho_mp4)
+            return True
+        if os.path.exists(tmp_out):
+            os.remove(tmp_out)
+        return False
+    except Exception:
+        if os.path.exists(tmp_out):
+            os.remove(tmp_out)
+        return False
+
+
+def gerar_titulo_curiosidade_revelacao_final(tema: str, personagem: str = "Helena") -> str:
+    """Gera título que cria uma dúvida/curiosidade cuja resposta fica estritamente reservada para o final do vídeo."""
+    formatos = [
+        f"A verdadeira face de {personagem}",
+        f"Por que {personagem} escondeu o testamento?",
+        f"O que {personagem} fez às 3 da manhã?",
+        f"O maior segredo de {personagem}",
+        f"A traição que {personagem} não esperava"
+    ]
+    idx = len(tema) % len(formatos)
+    titulo = formatos[idx]
+    # Garantir regra de 50 caracteres
+    return formatar_titulo_viral_shorts_50chars(titulo)
+
+
+
