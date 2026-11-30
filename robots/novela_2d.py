@@ -1484,16 +1484,15 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
         n_scenes_tl = len(timeline)
         print(f"[5/6] Iniciando renderização frame a frame ({total_frames} frames via {enc_cfg['encoder']})...", flush=True)
         try:
-            # Cache de cenários 3D puros renderizados sob demanda
+            # Gerenciador Mestre de Cenários Completos HD (1080x1920)
+            from robots.gerador_cenarios_master import obter_cenario_completo
             cenarios_3d_cache = {}
             for item in timeline:
                 use_cutout = bool(item.get("use_cutout"))
                 cen_id = item.get("cenario") or cenario or "mansao_luxo"
                 if not use_cutout:
                     if cen_id not in cenarios_3d_cache:
-                        bg_pil_raw = make_bg(cen_id)
-                        bg_arr = cv2.cvtColor(np.array(bg_pil_raw.convert("RGB")), cv2.COLOR_RGB2BGR)
-                        cenarios_3d_cache[cen_id] = cv2.resize(bg_arr, (W, H), interpolation=cv2.INTER_CUBIC)
+                        cenarios_3d_cache[cen_id] = obter_cenario_completo(cen_id)
                     img_src = cenarios_3d_cache[cen_id]
                 else:
                     img_src = bgs_limpos.get(item["bg_limpo"]) or imgs_base[item["asset"]]

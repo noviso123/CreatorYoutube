@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 import cv2
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 _ROOT_DIR = Path(__file__).resolve().parent.parent
 _CACHE_CENARIOS_DIR = _ROOT_DIR / "saida" / "cenarios_completos_hd"
