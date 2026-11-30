@@ -24,6 +24,8 @@
     "tema": "O Testamento do Milionário",
     "canal_id": "drama-shorts-play",
     "tipo": "novela_episodica_3d",
+    "titulo_50_chars": "E se O TESTAMENTO do Milionário for um golpe?",
+    "cta_palavra_unica": "Comenta SIM se você faria o mesmo.",
     "duracao_alvo": 85.0,
     "validacao_regras": {
       "valido": true,
@@ -82,8 +84,8 @@
         },
         {
           "plano_idx": 9,
-          "frase": "Comente se você assinaria esse acordo e siga para não perder a parte dois.",
-          "palavras_count": 14,
+          "frase": "Comenta SIM se você faria o mesmo.",
+          "palavras_count": 7,
           "tem_objeto_acao": true
         }
       ]
@@ -235,7 +237,7 @@
       },
       {
         "numero_cena": 9,
-        "frase_roteiro": "Comente se você assinaria esse acordo e siga para não perder a parte dois.",
+        "frase_roteiro": "Comenta SIM se você faria o mesmo.",
         "tempo_inicio_ms": 75552,
         "tempo_fim_ms": 84996,
         "personagem_ativo": "protagonista",
@@ -245,10 +247,10 @@
         "cenario_objeto_info": "objeto_dado_visual_9",
         "enquadramento_camera": "detalhe_objeto_info",
         "palavras_chave_gatilho": [
-          "Comente",
+          "Comenta",
+          "SIM",
           "se",
-          "você",
-          "assinaria"
+          "você"
         ]
       }
     ],
@@ -422,9 +424,9 @@
     "tempo_fade_ms": 120,
     "sfx_destaque_db": -2.0,
     "sfx_procedurais_habilitados": true,
-    "sfx_disponiveis_total": 54,
-    "ambiencias_fundo_total": 55,
-    "musicas_royalty_free_total": 56,
+    "sfx_disponiveis_total": 105,
+    "ambiencias_fundo_total": 105,
+    "musicas_royalty_free_total": 105,
     "moods_trilha_disponiveis": [
       "action",
       "calm",
@@ -435,6 +437,7 @@
       "playful",
       "sad",
       "tension",
+      "triumph",
       "wonder"
     ],
     "amostra_sfx": [
@@ -474,5 +477,55 @@
     "5_cenario_habitado_sem_vazio": true,
     "total_testes_passados": 5
   },
+  "regras_publicacao_viral": {
+    "regra_conteudo_inautentico_2025": {
+      "descricao": "Em julho de 2025 o YouTube atualizou a regra de monetização de 'conteúdo repetitivo' para 'conteúdo inautêntico'. O alvo é produção em massa idêntica. Conteúdo com personagens próprios e histórias originais é 100% monetizável.",
+      "permitido": true,
+      "teste_substituivel": "Se o seu vídeo pudesse sair no canal de outra pessoa sem ninguém notar, ele é substituível. Nosso canal usa personagens e roteiros exclusivos."
+    },
+    "regra_primeiro_quadro_capa_feed": {
+      "descricao": "No feed do Shorts não existe thumbnail estática, o primeiro quadro já começa tocando. O 1º frame deve ser um rosto enchendo a tela reagindo em choque com o título escrito em cima.",
+      "enquadramento": "rosto_preenchendo_tela_em_choque",
+      "titulo_sobreposto": true,
+      "meta_retencao_primeiro_frame": 0.75
+    },
+    "regra_cta_comentario_palavra_unica": {
+      "descricao": "Remover 'se inscreva' no meio do vídeo que derruba a curva de retenção. No final, pedir comentário de UMA PALAVRA SÓ ('Comenta 10', 'Comenta MÃE').",
+      "proibir_cta_inscricao_no_meio": true,
+      "formato_cta_final": "palavra_unica_facil"
+    },
+    "regra_titulo_feed_50_chars": {
+      "descricao": "Até 50 caracteres, primeiras palavras fortes ('E se', 'Quem', a ideia central), 1 palavra em MAIÚSCULA, zero hashtags no título.",
+      "max_chars": 50,
+      "permitir_hashtags_no_titulo": false,
+      "destaque_maiusculo": true
+    },
+    "regra_capa_serie_aba_shorts": {
+      "descricao": "A capa real é exibida na aba Shorts do canal, nas buscas e nos vídeos sugeridos. Manter padrão visual de série: mesmo boneco em choque, fundo estilizado, duas linhas de texto grande.",
+      "linhas_texto": 2,
+      "expressao_boneco": "choque"
+    },
+    "regra_descricao_feed_vs_busca": {
+      "descricao": "Shorts de história vivem do feed (95%+ do tráfego). Descrição limpa sem poluição de hashtags. Para tutoriais/busca, descrição completa com palavras-chave.",
+      "historia_feed_limpo": true
+    },
+    "regra_declaracao_ia_sintetica": {
+      "descricao": "Marcar 'sim' na declaração de IA apenas para conteúdos com pessoas reais alteradas ou áudio/imagem hiper-realistas. Para animações estilizadas e bonecos, cumprir as diretrizes de transparência sem prejudicar alcance.",
+      "transparencia_obrigatoria": true
+    },
+    "regra_programacao_horario_fixo": {
+      "descricao": "Nunca publicar na hora. Sempre programar (ex: 08:00 da manhã) para permitir o YouTube processar o vídeo em alta qualidade 1080p e criar hábito na audiência.",
+      "programar_sempre": true,
+      "horario_padrao": "08:00"
+    },
+    "regra_analise_48h_postagem": {
+      "descricao": "Nunca apagar Shorts que travaram em 1k-3k views (eles são puxados pelos próximos virais). Analisar após 48h: % que assistiu (meta 75%+), duração média e segundo exato da queda da curva.",
+      "meta_retencao_minima": 0.75,
+      "segundo_exato_queda": true,
+      "nunca_apagar_antigos": true
+    }
+  },
+  "titulo_otimizado_50chars": "E se O TESTAMENTO do Milionário for um golpe?",
+  "cta_palavra_unica": "Comenta SIM se você faria o mesmo.",
   "regras_3_primeiros_frames": "injetar_thumbnail_nos_3_primeiros_frames(0, 1, 2)"
 }
