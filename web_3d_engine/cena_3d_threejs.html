@@ -2,17 +2,14 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <title>Novela 3D Engine - Three.js (1080x1920 Shorts)</title>
+  <title>Novela 3D Engine - Three.js Determinístico (1080x1920)</title>
   <style>
     body { margin: 0; background: #0a0c12; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-    #viewport { width: 405px; height: 720px; border: 2px solid #2a344a; position: relative; }
-    #hud { position: absolute; bottom: 24px; left: 16px; right: 16px; text-align: center; color: #ffeb3b; font-family: Arial, sans-serif; font-weight: 900; font-size: 20px; text-shadow: 2px 2px 4px #000; pointer-events: none; }
+    #viewport { width: 1080px; height: 1920px; position: relative; }
   </style>
 </head>
 <body>
-  <div id="viewport">
-    <div id="hud">MOTOR THREE.JS 3D PRONTO (60 FPS)</div>
-  </div>
+  <div id="viewport"></div>
 
   <script type="importmap">
     {
@@ -30,32 +27,26 @@
     const container = document.getElementById('viewport');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0d121d);
-    scene.fog = new THREE.FogExp2(0x0d121d, 0.04);
+    scene.fog = new THREE.FogExp2(0x0d121d, 0.035);
 
-    // Câmera Vertical 9:16
     const camera = new THREE.PerspectiveCamera(45, 1080 / 1920, 0.1, 100);
     camera.position.set(0, 1.7, 4.5);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(1080, 1920);
     renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
-    // Iluminação 3 Pontos
-    const ambient = new THREE.AmbientLight(0xffffff, 0.5);
-    scene.add(ambient);
-
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
     const keyLight = new THREE.DirectionalLight(0xfff0dd, 2.2);
     keyLight.position.set(3, 5, 4);
     keyLight.castShadow = true;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x4488ff, 1.4);
+    const rimLight = new THREE.DirectionalLight(0x4488ff, 1.5);
     rimLight.position.set(-3, 4, -3);
     scene.add(rimLight);
 
-    // Piso e Mesa Executiva 3D
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(16, 16),
       new THREE.MeshStandardMaterial({ color: 0x2b1d14, roughness: 0.3 })
@@ -72,52 +63,74 @@
     desk.castShadow = true;
     scene.add(desk);
 
-    // Loader GLB/Mixamo + AnimationMixer
-    const loader = new GLTFLoader();
-    let mixer = null;
+    const charGroup = new THREE.Group();
+    charGroup.position.set(0, 0, -1.0);
+    scene.add(charGroup);
 
-    // Exemplo de carregamento automático se houver modelo em ../assets/modelos_3d/personagens/protagonista.glb
+    const suitMat = new THREE.MeshStandardMaterial({ color: 0x162447, roughness: 0.35 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0b596, roughness: 0.45 });
+    const mouthMat = new THREE.MeshStandardMaterial({ color: 0x6b1d1d, roughness: 0.4 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.68, 0.28), suitMat);
+    torso.position.set(0, 1.25, 0);
+    charGroup.add(torso);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 24, 24), skinMat);
+    head.position.set(0, 1.78, 0);
+    charGroup.add(head);
+
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.03, 0.06), mouthMat);
+    jaw.position.set(0, 1.69, 0.18);
+    charGroup.add(jaw);
+
+    let mixer = null;
+    let gltfMeshes = [];
+
+    const loader = new GLTFLoader();
     loader.load(
       '../assets/modelos_3d/personagens/protagonista.glb',
       (gltf) => {
+        charGroup.visible = false;
         const model = gltf.scene;
-        model.position.set(0, 0, -1.2);
-        model.traverse((n) => { if (n.isMesh) n.castShadow = true; });
+        model.position.set(0, 0, -1.0);
+        model.traverse((n) => {
+          if (n.isMesh) {
+            n.castShadow = true;
+            if (n.morphTargetDictionary) gltfMeshes.push(n);
+          }
+        });
         scene.add(model);
-
         if (gltf.animations && gltf.animations.length > 0) {
           mixer = new THREE.AnimationMixer(model);
-          const action = mixer.clipAction(gltf.animations[0]);
-          action.play();
+          mixer.clipAction(gltf.animations[0]).play();
         }
-        document.getElementById('hud').innerText = 'MODELO GLB 3D CARREGADO & ANIMADO!';
+        window.__MODEL_LOADED = true;
       },
       undefined,
-      () => {
-        // Fallback visual se ainda não houver .glb na pasta
-        const placeholder = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.28, 1.1, 8, 16),
-          new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35 })
-        );
-        placeholder.position.set(0, 0.9, -1.0);
-        scene.add(placeholder);
-      }
+      () => { window.__MODEL_LOADED = true; }
     );
 
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = clock.getDelta();
-      if (mixer) mixer.update(dt);
+    window.seekToFrame = function(frameIdx, fps, mouthOpen = 0.0) {
+      const t = frameIdx / fps;
+      if (mixer) mixer.setTime(t);
 
-      // Câmera dinâmica sutil (breathing / handheld)
-      const t = clock.elapsedTime;
-      camera.position.x = Math.sin(t * 0.5) * 0.12;
-      camera.lookAt(0, 1.3, 0);
+      torso.scale.z = 1.0 + 0.03 * Math.sin(t * 2.5);
+      jaw.scale.y = 1.0 + mouthOpen * 2.8;
+      jaw.position.y = 1.69 - mouthOpen * 0.025;
+
+      for (const m of gltfMeshes) {
+        const idx = m.morphTargetDictionary['jawOpen'] ?? m.morphTargetDictionary['mouthOpen'];
+        if (idx !== undefined) m.morphTargetInfluences[idx] = mouthOpen;
+      }
+
+      camera.position.x = Math.sin(t * 0.6) * 0.14;
+      camera.position.z = 4.5 - Math.min(1.0, t * 0.15);
+      camera.lookAt(0, 1.35, 0);
 
       renderer.render(scene, camera);
-    }
-    animate();
+    };
+
+    renderer.render(scene, camera);
   </script>
 </body>
 </html>
