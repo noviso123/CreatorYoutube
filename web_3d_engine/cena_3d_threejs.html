@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Novela 3D Engine - Three.js (1080x1920 Shorts)</title>
+  <style>
+    body { margin: 0; background: #0a0c12; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+    #viewport { width: 405px; height: 720px; border: 2px solid #2a344a; position: relative; }
+    #hud { position: absolute; bottom: 24px; left: 16px; right: 16px; text-align: center; color: #ffeb3b; font-family: Arial, sans-serif; font-weight: 900; font-size: 20px; text-shadow: 2px 2px 4px #000; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="hud">MOTOR THREE.JS 3D PRONTO (60 FPS)</div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const container = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d121d);
+    scene.fog = new THREE.FogExp2(0x0d121d, 0.04);
+
+    // Câmera Vertical 9:16
+    const camera = new THREE.PerspectiveCamera(45, 1080 / 1920, 0.1, 100);
+    camera.position.set(0, 1.7, 4.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Iluminação 3 Pontos
+    const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xfff0dd, 2.2);
+    keyLight.position.set(3, 5, 4);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x4488ff, 1.4);
+    rimLight.position.set(-3, 4, -3);
+    scene.add(rimLight);
+
+    // Piso e Mesa Executiva 3D
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 16),
+      new THREE.MeshStandardMaterial({ color: 0x2b1d14, roughness: 0.3 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const desk = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.1, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x1e0e08, roughness: 0.2 })
+    );
+    desk.position.set(0, 0.85, 0);
+    desk.castShadow = true;
+    scene.add(desk);
+
+    // Loader GLB/Mixamo + AnimationMixer
+    const loader = new GLTFLoader();
+    let mixer = null;
+
+    // Exemplo de carregamento automático se houver modelo em ../assets/modelos_3d/personagens/protagonista.glb
+    loader.load(
+      '../assets/modelos_3d/personagens/protagonista.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        model.position.set(0, 0, -1.2);
+        model.traverse((n) => { if (n.isMesh) n.castShadow = true; });
+        scene.add(model);
+
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(model);
+          const action = mixer.clipAction(gltf.animations[0]);
+          action.play();
+        }
+        document.getElementById('hud').innerText = 'MODELO GLB 3D CARREGADO & ANIMADO!';
+      },
+      undefined,
+      () => {
+        // Fallback visual se ainda não houver .glb na pasta
+        const placeholder = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.28, 1.1, 8, 16),
+          new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35 })
+        );
+        placeholder.position.set(0, 0.9, -1.0);
+        scene.add(placeholder);
+      }
+    );
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      if (mixer) mixer.update(dt);
+
+      // Câmera dinâmica sutil (breathing / handheld)
+      const t = clock.elapsedTime;
+      camera.position.x = Math.sin(t * 0.5) * 0.12;
+      camera.lookAt(0, 1.3, 0);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
