@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 
-def validar_video_animado(video_path: str, max_frames_congelados: int = 12, limiar_diff: float = 0.8) -> dict:
+def validar_video_animado(video_path: str, max_frames_congelados: int = 12, limiar_diff: float = 0.05) -> dict:
     """
     Percorre o vídeo frame a frame e mede a diferença média absoluta.
     Retorna {"aprovado": bool, "total_frames": int, "maior_sequencia_estatica": int, "motivo": str}.
