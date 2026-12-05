@@ -27,6 +27,7 @@ from .seo import (
 from .traducao_visual import (
     PALAVRAS_PROIBIDAS_GLOBAIS,
     TRADUCAO_PT_EN,
+    TRADUCAO_VISUAL,
     palavras_chave_en,
     traduzir_busca_visual,
     traduzir_palavra,
@@ -44,6 +45,7 @@ __all__ = [
     "cena_longa",
     "PALAVRAS_PROIBIDAS_GLOBAIS",
     "TRADUCAO_PT_EN",
+    "TRADUCAO_VISUAL",
     "palavras_chave_en",
     "traduzir_busca_visual",
     "traduzir_palavra",

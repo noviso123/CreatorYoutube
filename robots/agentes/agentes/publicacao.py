@@ -8,16 +8,19 @@ checklist de conformidade e o plano de publicação por canal.
 nenhum valor de credencial é lido ou reproduzido: o plano aponta
 APENAS para os caminhos locais dos arquivos de credencial do canal.
 
-Credenciais (mapa estático, conforme a cópia local — sem ler arquivos):
+Credenciais (só caminhos — nenhum valor é lido, aberto ou reproduzido):
 - OAuth compartilhado: credentials/google-youtube.json
-- Token por canal: credentials/youtube-tokens-<canal>.json
-- Diretório por canal: credentials/channels/<canal>/
-- Canais com token: jhonatansatiro1, jhonatan-diaadia, drama-shorts-play
-- Canais SEM token: spot-the-glitch, constelacao-sistemica-terapia
-  (``token_presente``: False — é preciso autorizar o canal antes de
-  publicar por ele)
-- Todos os access_tokens estavam expirados (26-27 nov 2026), mas
-  todos têm refresh_token: a renovação é feita pelo fluxo normal do
+- Token por canal: credentials/youtube-tokens-<canal>.json ou
+  credentials/channels/<canal>/youtube-tokens.json
+- A presença do token é checada NO DISCO a cada execução (só
+  ``Path.exists`` — mesma regra do orquestrador): se o token de um
+  canal for gerado depois, ``token_presente`` passa a True sozinho,
+  sem precisar editar este arquivo.
+- Em 05/12/2026 os canais spot-the-glitch e constelacao-sistemica-terapia
+  ainda não tinham token — é preciso autorizar o canal antes de
+  publicar por ele.
+- Os tokens existentes tinham o access_token expirado (26-27 nov 2026),
+  mas todos têm refresh_token: a renovação é feita pelo fluxo normal do
   youtube.js, na hora de publicar.
 
 Autonomia: valida a própria saída item a item (título, descrição e
@@ -29,6 +32,7 @@ sinaliza ``token_presente: false`` e orienta autorizar o canal.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from .base import AgenteBase, TEMA_PADRAO
 
@@ -41,23 +45,21 @@ CHECKLIST_YPP = [
     "Idioma e metadados conferem com o canal",
 ]
 
-# Mapa estático de credenciais por canal (só caminhos — nenhum valor
-# é lido, aberto ou reproduzido aqui).
+# Raiz do projeto (este arquivo vive em robots/agentes/agentes/).
+ROOT = Path(__file__).resolve().parent.parent.parent.parent
+
+# Caminhos relativos possíveis do token do canal (mesma regra do
+# orquestrador em robots/agentes/orquestrador.py::_tem_token_canal).
+_CANDIDATOS_TOKEN: tuple[str, str] = (
+    "credentials/channels/{canal}/youtube-tokens.json",
+    "credentials/youtube-tokens-{canal}.json",
+)
+
+# Caminhos de credencial por canal (só caminhos — nenhum valor é
+# lido, aberto ou reproduzido aqui).
 OAUTH_COMPARTILHADO = "credentials/google-youtube.json"
-TOKEN_POR_CANAL: dict[str, str] = {
-    "jhonatansatiro1": "credentials/youtube-tokens-jhonatansatiro1.json",
-    "jhonatan-diaadia": "credentials/youtube-tokens-jhonatan-diaadia.json",
-    "drama-shorts-play": "credentials/youtube-tokens-drama-shorts-play.json",
-}
 # Token local sem canal identificado (não associado a nenhum canal).
 TOKEN_SEM_CANAL_IDENTIFICADO = "credentials/youtube-tokens-889cb014.json"
-# Canais com diretório próprio em credentials/channels/.
-CANAIS_COM_DIRETORIO = {
-    "constelacao-sistemica-terapia",
-    "drama-shorts-play",
-    "jhonatan-diaadia",
-    "jhonatansatiro1",
-}
 
 # Horário sugerido por canal (horário de Brasília) — regra fixa.
 HORARIO_POR_CANAL: dict[str, str] = {
@@ -81,13 +83,24 @@ def _limitar_titulo(titulo: str, limite: int = 50) -> str:
 
 
 def _plano_credenciais(canal: str) -> dict:
-    """Plano de credencial do canal: só caminhos, nunca valores."""
-    token_arquivo = TOKEN_POR_CANAL.get(canal)
+    """Plano de credencial do canal: checagem REAL no disco.
+
+    Só verifica a EXISTÊNCIA do arquivo (``Path.exists``). Nenhum
+    valor de credencial é lido. Assim, quando o token de um canal
+    for gerado depois, ``token_presente`` passa a True sozinho.
+    """
+    seguro = "".join(c if (c.isalnum() or c in "-_") else "_" for c in canal)
+    token_arquivo = None
+    for modelo in _CANDIDATOS_TOKEN:
+        relativo = modelo.format(canal=seguro)
+        if (ROOT / relativo).exists():
+            token_arquivo = relativo
+            break
     token_presente = token_arquivo is not None
     if token_presente:
         observacao = (
-            "Token local presente para este canal. O access_token estava "
-            "expirado (26-27 nov 2026) e será renovado via refresh_token "
+            f"Token local presente para este canal ({token_arquivo}). "
+            "A renovação, quando necessária, é feita via refresh_token "
             "pelo fluxo normal do youtube.js na hora de publicar."
         )
     else:
@@ -101,7 +114,9 @@ def _plano_credenciais(canal: str) -> dict:
         "token_arquivo": token_arquivo,
         "token_presente": token_presente,
         "diretorio_canal": (
-            f"credentials/channels/{canal}/" if canal in CANAIS_COM_DIRETORIO else None
+            f"credentials/channels/{seguro}/"
+            if (ROOT / "credentials" / "channels" / seguro).exists()
+            else None
         ),
         "token_sem_canal_identificado": TOKEN_SEM_CANAL_IDENTIFICADO,
         "observacao": observacao,

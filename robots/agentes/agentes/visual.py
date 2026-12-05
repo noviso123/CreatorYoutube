@@ -33,10 +33,10 @@ except Exception:  # pragma: no cover - compat antiga / outro layout
 # Fallback inline mínimo caso robots/agentes/bancos/traducao_visual.py
 # ainda não exista quando este arquivo rodar.
 try:
-    from ..bancos.traducao_visual import TRADUCAO_VISUAL as _TRADUCAO_BANCO  # type: ignore
+    from ..bancos.traducao_visual import TRADUCAO_PT_EN as _TRADUCAO_BANCO  # type: ignore
 except Exception:
     try:
-        from robots.agentes.bancos.traducao_visual import TRADUCAO_VISUAL as _TRADUCAO_BANCO  # type: ignore
+        from robots.agentes.bancos.traducao_visual import TRADUCAO_PT_EN as _TRADUCAO_BANCO  # type: ignore
     except Exception:
         _TRADUCAO_BANCO = None  # type: ignore
 

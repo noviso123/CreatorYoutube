@@ -171,6 +171,10 @@ TRADUCAO_PT_EN: dict[str, str] = {
     "macaco": "monkey",
 }
 
+# Alias: o agente visual importava este dicionário como TRADUCAO_VISUAL
+# (nome antigo). Mantido para compatibilidade com esse import.
+TRADUCAO_VISUAL = TRADUCAO_PT_EN
+
 # Termos que nunca devem aparecer numa busca visual (UI de plataforma, etc.).
 PALAVRAS_PROIBIDAS_GLOBAIS = [
     "subscribe",
