@@ -130,15 +130,17 @@ Fontes: `robots/roteiro_viral.py`, `robots/shorts_regras.py`,
   persistência em `content/series_continuidade/` e elenco multi-voz mantendo
   `pt-BR-AntonioNeural` como voz padrão (item 20 do memorando).
 
-## 8. Checks mínimos para o validador pré-render — PENDENTE
+## 8. Checks mínimos para o validador pré-render — IMPLEMENTADO (2026-12-05)
 
-> ⚠️ **Pendente (2026-12-05):** `robots/validador_pre_render.py` (15.863
-> bytes no repo) está **ausente no disco (HTTP 429)** e por isso nenhum check
-> foi implementado nesta tarefa. O ponto de integração já existe:
-> `robots/shorts_maker.py:1355-1357` importa `validar_material_pre_render`
-> com fallback guardado e aplica `correcoes`/`avisos`/`aprovado` antes do
-> render. Quando o arquivo for rebaixado, implementar nele estes checks
-> mínimos — todos mapeáveis para funções que já existem:
+> ✅ **Implementado em 5 de dezembro de 2026:** `robots/validador_pre_render.py`
+> (baixado da `main`, onde já existia) ganhou a função `_checks_playbook_minimos`,
+> chamada dentro de `validar_material_pre_render` (seção 2.5, antes da auditoria
+> de nota) e com o resultado detalhado em `checks_playbook` no retorno. Erros
+> reprovam o render (`shorts_maker.py` dá `sys.exit(4)`); avisos não reprovam.
+> A pontuação de duração da seção 3 também foi alinhada às faixas abaixo
+> (o formato enigma mantém o ideal antigo de 16–24s). Validação:
+> `/tmp/teste_validador.py` — material bom aprovado (nota 100), material ruim
+> reprovado com os erros esperados, tema repetido bloqueado no check 6.
 
 | # | Check (reprovar ou avisar antes do render) | Fonte da regra |
 |---|---|---|
@@ -153,8 +155,13 @@ Fontes: `robots/roteiro_viral.py`, `robots/shorts_regras.py`,
 | 9 | Tags dentro do teto (≤ 28 tags, ≤ 60 chars cada, ≤ ~460 chars totais) e idioma alinhado | `otimizar_seo_local_canais.js` |
 | 10 | Último bloco é ponte de loop (frase suspensa, sem ponto final) | `shorts_regras.py:1355,1592` |
 
-Não criar um validador do zero sem base: aguardar o rebaixamento de
-`robots/validador_pre_render.py` e implementar os checks na assinatura já
-usada por `shorts_maker.py` (`validar_material_pre_render(termo, blocos,
-pasta_trabalho, midias, auto_corrigir=True)` → `{"aprovado", "correcoes",
-"avisos"}`).
+Implementado em `robots/validador_pre_render.py` (`_checks_playbook_minimos`),
+na assinatura já usada por `shorts_maker.py`
+(`validar_material_pre_render(termo, blocos, pasta_trabalho, midias,
+auto_corrigir=True)` → `{"aprovado", "correcoes", "avisos", "checks_playbook"}`).
+Decisões de implementação (2026-12-05): gancho >2,6s e duração fora da faixa
+são avisos (a regra de 2,6s é inviável com temas longos e a faixa de duração
+conflitava com o ideal antigo de 16–24s do formato enigma); saudação no
+gancho, R2/R3, CTA no meio, tema repetido, thumbnail ausente, clipe repetido
+e >1 print são erros; título, tags, B-roll duplicado e ponte de loop têm
+auto-correção quando `auto_corrigir=True`.
