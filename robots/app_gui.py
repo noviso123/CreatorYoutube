@@ -4,7 +4,7 @@
 
 Recursos principais:
   - Arquitetura limpa multi-canal (lê dinamicamente todos os canais em content/canais.json)
-  - IA Free Claude local (127.0.0.1:8082) + DuckDuckGo / yt-dlp + Anti-NSFW ativo
+  - Agentes determinísticos, sem API (robots/agentes: regras e templates locais) + DuckDuckGo / yt-dlp + Anti-NSFW ativo
   - Rodadas multi-canal com seleção individual por canal e respeito automático ao modo Faceless/Avatar 3D
   - Console em tempo real com colorização semântica, cronômetro e barra de progresso
   - Editor completo de canais/SEO (inclui rate da voz, país, BGM mood, ritmo, teste de voz, + Novo Canal)
@@ -42,7 +42,10 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 import canais as CN  # type: ignore
-import free_claude as FC  # type: ignore
+try:
+    from robots.agentes import compat as AGENTES  # type: ignore
+except ImportError:  # executado a partir de robots/
+    from agentes import compat as AGENTES  # type: ignore
 
 SEM_JANELA = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 _PY_CAND = Path(sys.executable).with_name("python.exe")
@@ -199,7 +202,7 @@ class CreatorApp(tk.Tk):
         self.bind("<Map>", lambda _e: self._aplicar_barra_titulo_escura_windows(), add="+")
         self.bind("<Configure>", self._ao_configurar_janela)
         if not self._test_mode:
-            self._auto_iniciar_fcc_ao_abrir()
+            self._verificar_status_ia()
         self.protocol("WM_DELETE_WINDOW", self._ao_fechar)
 
     def _aplicar_icone_janela(self) -> None:
@@ -480,11 +483,11 @@ class CreatorApp(tk.Tk):
         self.lbl_pill_yt.pack(side="left", padx=2)
         self.lbl_pill_yt.bind("<Button-1>", lambda _e: self.nb.select(self.tab_canais))
 
-        self.lbl_pill_fcc = tk.Label(
+        self.lbl_pill_ia = tk.Label(
             self.topo_dir,
-            text="⚡ IA: Local/GPU",
+            text="IA: não configurada",
             bg=CARD_ALT,
-            fg="#34D399",
+            fg=MUTED,
             font=("Segoe UI", 8, "bold"),
             padx=8,
             pady=5,
@@ -492,8 +495,8 @@ class CreatorApp(tk.Tk):
             highlightthickness=1,
             highlightbackground=BORDA,
         )
-        self.lbl_pill_fcc.pack(side="left", padx=2)
-        self.lbl_pill_fcc.bind("<Button-1>", lambda _e: self._verificar_ou_iniciar_fcc())
+        self.lbl_pill_ia.pack(side="left", padx=2)
+        self.lbl_pill_ia.bind("<Button-1>", lambda _e: self._verificar_status_ia())
 
         self.lbl_pill_shield = tk.Label(
             self.topo_dir,
@@ -1519,15 +1522,14 @@ class CreatorApp(tk.Tk):
         sys_bar.pack(fill="x", padx=14, pady=(4, 6))
 
         self._btn(sys_bar, "🩺 Diagnóstico Completo", self._rodar_diagnostico_completo, cor=BLUE, padx=10, pady=7).pack(side="left", padx=(0, 5))
-        self._btn(sys_bar, "🤖 Iniciar / Reiniciar Free Claude", self._reiniciar_fcc, cor=PURPLE, padx=10, pady=7).pack(side="left", padx=(0, 5))
         self._btn(sys_bar, "🖥 Criar Atalho Desktop", self._criar_atalho_desktop, cor="#0E7490", padx=10, pady=7).pack(side="left", padx=(0, 5))
         self._btn(sys_bar, "📂 Abrir Pasta Raiz", lambda: self._abrir_pasta(ROOT_DIR), cor=NEUTRO, padx=10, pady=7).pack(side="left")
 
-        self.lbl_diag_resumo = self._lbl(card_sys, "Use 'Diagnóstico Completo' para validar FFmpeg, QSV, Avatar 3D, Claude e YouTube.", muted=True, size=8)
+        self.lbl_diag_resumo = self._lbl(card_sys, "Use 'Diagnóstico Completo' para validar FFmpeg, QSV, Avatar 3D, agentes determinísticos e YouTube.", muted=True, size=8)
         self.lbl_diag_resumo.pack(anchor="w", padx=14, pady=(0, 12))
 
     # ==========================================================================
-    # TELEMETRIA & FREE CLAUDE
+    # TELEMETRIA & AGENTES
     # ==========================================================================
     def _atualizar_telemetria_topo(self) -> None:
         try:
@@ -1569,38 +1571,30 @@ class CreatorApp(tk.Tk):
         except Exception:
             return 0
 
-    def _auto_iniciar_fcc_ao_abrir(self) -> None:
-        def _boot():
+    def _verificar_status_ia(self) -> None:
+        """Checa a saúde dos agentes determinísticos (robots/agentes) e atualiza a pill de status.
+
+        Os agentes são 100% determinísticos e sem API externa: ``AGENTES.saude()``
+        retorna ``{"agentes": bool, "orquestrador": bool, "api_externa": False}``.
+        A pill mostra "IA: agentes determinísticos" quando agentes e orquestrador
+        estão saudáveis, e "IA: indisponível" caso contrário.
+        """
+
+        def _check():
             try:
-                if FC.servidor_online(0.6):
-                    self.after(0, lambda: self.lbl_pill_fcc.configure(text="⚡ IA: Local/GPU", fg="#34D399"))
-                    self._log("> [IA] ✅ Motor IA Local (Ollama Qwen 2.5 + Vulkan GPU) ativo e integrado.")
-                else:
-                    self.after(0, lambda: self.lbl_pill_fcc.configure(text="⚡ IA: Fallback", fg=AMBER))
-                    self._log("> [IA] ⚠️ Ollama local offline; operando em modo Fallback Free Claude.")
+                saude = AGENTES.saude()
             except Exception as exc:
-                self.after(0, lambda: self.lbl_pill_fcc.configure(text="⚡ IA: Offline", fg=RED))
-                self._log(f"> [IA] Status da IA: {exc}")
+                self.after(0, lambda: self.lbl_pill_ia.configure(text="IA: indisponível", fg=MUTED))
+                self.after(0, lambda e=exc: self._log(f"> [IA] Status dos agentes: {e}"))
+                return
+            if isinstance(saude, dict) and saude.get("agentes") and saude.get("orquestrador"):
+                self.after(0, lambda: self.lbl_pill_ia.configure(text="IA: agentes determinísticos", fg="#34D399"))
+                self.after(0, lambda: self._log("> [IA] Agentes determinísticos ativos (sem API externa)."))
+            else:
+                self.after(0, lambda: self.lbl_pill_ia.configure(text="IA: indisponível", fg=RED))
+                self.after(0, lambda s=saude: self._log(f"> [IA] Agentes indisponíveis: {s}"))
 
-        threading.Thread(target=_boot, daemon=True).start()
-
-    def _verificar_ou_iniciar_fcc(self) -> None:
-        self._auto_iniciar_fcc_ao_abrir()
-
-    def _reiniciar_fcc(self) -> None:
-        def _restart():
-            self._log("> [IA] Verificando conexão com motor IA Local (127.0.0.1:11434)...")
-            try:
-                if FC.servidor_online(1.0):
-                    self.after(0, lambda: self.lbl_pill_fcc.configure(text="⚡ IA: Local/GPU", fg="#34D399"))
-                    self._log("> [IA] ✅ Motor IA Local está 100% operacional na GPU.")
-                else:
-                    self.after(0, lambda: self.lbl_pill_fcc.configure(text="⚡ IA: Fallback", fg=AMBER))
-                    self._log("> [IA] ⚠️ Ollama offline. Fallback ativo.")
-            except Exception as exc:
-                self._log(f"> [ERRO] Falha ao checar motor de IA: {exc}")
-
-        threading.Thread(target=_restart, daemon=True).start()
+        threading.Thread(target=_check, daemon=True).start()
 
     # ==========================================================================
     # CARREGAMENTO E EDIÇÃO DE CANAIS
@@ -3154,7 +3148,7 @@ class CreatorApp(tk.Tk):
     def _liberar_pc(self) -> None:
         if not messagebox.askyesno(
             "Liberar PC",
-            "Encerrar eventuais FFmpeg, Python, Node e Free Claude presos em segundo plano?",
+            "Encerrar eventuais FFmpeg, Python e Node presos em segundo plano?",
         ):
             return
         bat = ROOT_DIR / "FECHAR_TUDO_E_LIBERAR_PC.bat"
@@ -3165,10 +3159,9 @@ class CreatorApp(tk.Tk):
                 creationflags=SEM_JANELA,
             )
             self._log("> [sistema] 🛑 Script FECHAR_TUDO_E_LIBERAR_PC.bat acionado.")
-            self.lbl_pill_fcc.configure(text="🤖 Claude: Offline", fg=MUTED)
         else:
-            FC.encerrar_servidor()
-            self._log("> [sistema] 🛑 Free Claude encerrado.")
+            # Não há servidor de IA para encerrar: os agentes são determinísticos e sem API.
+            self._log("> [sistema] 🛑 Nenhum servidor de IA para encerrar (agentes determinísticos, sem API).")
 
     def _ao_fechar(self) -> None:
         if self._timer_after_id is not None:
@@ -3198,18 +3191,13 @@ class CreatorApp(tk.Tk):
                 pass
             self.proc_atual = None
 
-        try:
-            FC.encerrar_servidor()
-        except Exception:
-            pass
-
         if sys.platform == "win32":
             try:
                 meu_pid = os.getpid()
                 ps_clean = (
                     f"$meu={meu_pid}; "
                     "Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { "
-                    "$_.ProcessId -ne $meu -and ($_.Name -eq 'ffmpeg.exe' -or $_.Name -eq 'fcc-server.exe' -or "
+                    "$_.ProcessId -ne $meu -and ($_.Name -eq 'ffmpeg.exe' -or "
                     "($_.CommandLine -match 'Creator Youtube' -and ($_.Name -match 'python|node'))) } | "
                     "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
                 )
@@ -3704,7 +3692,7 @@ class CreatorApp(tk.Tk):
                         "Transforme essas tendências em até 20 opções fortes de vídeo (com 'tema', 'gancho' e 'angulo')."
                     )
 
-                resp = FC.chamar_claude_json(prompt=usr_p, system=sys_p, perfil="padrao")
+                resp = AGENTES.chamar_agente_json(prompt=usr_p, system=sys_p, perfil="padrao")
                 lista = resp.get("temas") if isinstance(resp, dict) else (resp if isinstance(resp, list) else [])
                 temas_ok = []
                 rotulo_fonte = "Tema Livre" if query else f"Em Alta ({pais})"
@@ -3737,7 +3725,7 @@ class CreatorApp(tk.Tk):
     def _buscar_radar(self) -> None:
         ch = self._canal_selecionado_obj()
         self._set_btn_state(self.btn_radar, False)
-        self.lbl_radar_info.configure(text=f"Buscando manchetes em alta ({ch.get('idioma')}/{ch.get('pais')}) + Free Claude...")
+        self.lbl_radar_info.configure(text=f"Buscando manchetes em alta ({ch.get('idioma')}/{ch.get('pais')}) + agentes de IA...")
 
         def _worker():
             try:
@@ -4306,9 +4294,21 @@ class CreatorApp(tk.Tk):
                 except Exception as exc:
                     checks.append(("FFmpeg + Intel QSV", False, str(exc)))
 
-                # 4. Free Claude Server
-                on = FC.servidor_online(0.8)
-                checks.append(("Free Claude (8082)", on, f"Online ({FC.FCC_MODEL})" if on else "Offline"))
+                # 4. Agentes determinísticos (robots/agentes, sem API)
+                try:
+                    saude_ia = AGENTES.saude()
+                except Exception:
+                    saude_ia = {}
+                if isinstance(saude_ia, dict) and saude_ia.get("agentes") and saude_ia.get("orquestrador"):
+                    checks.append(("Agentes determinísticos", True, "agentes OK; orquestrador OK; API externa: não"))
+                elif isinstance(saude_ia, dict) and saude_ia:
+                    det_ia = ", ".join(
+                        f"{n}: {'OK' if v else 'falha'}"
+                        for n, v in saude_ia.items() if n in ("agentes", "orquestrador")
+                    )
+                    checks.append(("Agentes determinísticos", False, det_ia or "agentes indisponíveis"))
+                else:
+                    checks.append(("Agentes determinísticos", False, "sem resposta dos agentes"))
 
                 # 5. Avatar 3D MetaHuman
                 n_poses = self._contar_poses_3d()

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Motor Paralelo 100% Gratuito para o video-maker:
-1. Extração de Keywords com NLP Local (RAKE + TF-IDF + Entidades Nomeadas) -> Substitui o IBM Watson
+1. Extração de Keywords com NLP Local (RAKE + TF-IDF + Entidades Nomeadas) -> Substitui o antigo serviço de NLU
 2. Busca e Download de Imagens (DuckDuckGo Images + Wikimedia Commons) -> Substitui Google Custom Search API
 3. Processamento de Imagens (Pillow) -> Substitui o ImageMagick externo (gm)
 4. Narração Neural Gratuita (edge-tts) -> Voz realista em PT-BR e EN-US sem custo
@@ -325,7 +325,7 @@ ALL_STOPWORDS = STOPWORDS_EN | STOPWORDS_PT
 
 
 # ==============================================================================
-# 1. NLP LOCAL: EXTRAÇÃO DE KEYWORDS (SUBSTITUI O IBM WATSON NLU GRATUITAMENTE)
+# 1. NLP LOCAL: EXTRAÇÃO DE KEYWORDS (SUBSTITUI O ANTIGO SERVIÇO DE NLU, SEM CUSTO)
 # ==============================================================================
 def extract_keywords_from_sentence(sentence: str, search_term: str = "") -> list[str]:
     """
@@ -440,7 +440,7 @@ VISUAL_THEMES = {
     },
     "inside-hidden-tech": {
         "name": "Inside Hidden Tech (Carmesim Tech + Amarelo Ouro + Dark Silicon)",
-        "accent": (255, 204, 0, 255),       # #FFCC00 Amarelo Ouro de alto impacto
+        "accent": (255, 204, 0, 255),       # #FAGENTES00 Amarelo Ouro de alto impacto
         "cyan": (200, 30, 50, 255),         # #C81E32 Vermelho Carmesim assinatura do canal
         "green": (34, 197, 94, 255),
         "red": (200, 30, 50, 255),
@@ -3799,9 +3799,9 @@ async def _narrar_trecho(texto: str, voice: str, out_mp3: Path, rate: str, lang:
     _t_low = str(texto or "")
     try:
         try:
-            from robots.free_claude import normalizar_texto_fala as _norm_fala
+            from robots.agentes.texto import normalizar_texto_fala as _norm_fala
         except ImportError:
-            from free_claude import normalizar_texto_fala as _norm_fala
+            from agentes.texto import normalizar_texto_fala as _norm_fala
         _t_low = _norm_fala(_t_low)
     except Exception:
         pass
@@ -8594,9 +8594,9 @@ def dublar_e_traduzir_clipe_se_necessario(
     trad_fala = trad[:130]
     try:
         try:
-            from robots.free_claude import normalizar_texto_fala as _nf_dub
+            from robots.agentes.texto import normalizar_texto_fala as _nf_dub
         except ImportError:
-            from free_claude import normalizar_texto_fala as _nf_dub
+            from agentes.texto import normalizar_texto_fala as _nf_dub
         trad_fala = _nf_dub(trad[:130])
     except Exception:
         trad_fala = trad[:130]

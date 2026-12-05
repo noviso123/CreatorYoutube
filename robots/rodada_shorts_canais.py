@@ -6,7 +6,7 @@
 ==============================================================================
 Percorre automaticamente todos os canais configurados em content/canais.json:
   1. Carrega o perfil completo do canal (nicho, país, idioma, voz, local, IA, OAuth)
-  2. Executa o Radar de Temas (YouTube, Google Trends, Reddit, X + Free Claude)
+  2. Executa o Radar de Temas (YouTube, Google Trends, Reddit, X + agentes)
   3. Escolhe o TOP 1 inédito (ignorando temas já publicados naquele canal)
   4. Gera 1 único Short vertical 9:16 seguindo o pipeline aprovado (shorts_maker.py)
   5. Publica imediatamente no canal correspondente (se --publish) e avança ao próximo
@@ -172,7 +172,7 @@ def _executar_rodada_core(
         os.environ["VIDEO_MAKER_LANG"] = idioma
         os.environ["YOUTUBE_PRIVACY"] = privacy
 
-        # 2. Roda o Radar de Temas específico do canal (YouTube + Google Trends + Reddit + X + Free Claude)
+        # 2. Roda o Radar de Temas específico do canal (YouTube + Google Trends + Reddit + X + agentes)
         top1 = None
         try:
             res_radar = RADAR.buscar_temas(canal_id=cid, quantidade=10)
