@@ -771,7 +771,7 @@ def main():
             )
         tag_parte = f" (Parte {p_num} de {total_p})" if p_num > 0 and total_p > 1 else ""
         print("\n" + "=" * 70)
-        print(f"   YOUTUBE SHORT Full HD 1080x1920 | Tema: {termo}{tag_parte} | Free Claude Direto")
+        print(f"   YOUTUBE SHORT Full HD 1080x1920 | Tema: {termo}{tag_parte} | agentes Direto")
         print("=" * 70)
         parte_nome = f"parte_{p_num}" if p_num > 0 else "parte_1"
         if getattr(args, "output_dir", None):
@@ -789,7 +789,7 @@ def main():
 
         a_path = t_dir / "shorts-voice.mp3"
 
-        # CAMINHO ÚNICO E DIRETO: Free Claude gera o roteiro (ou usa --text-file fielmente)
+        # CAMINHO ÚNICO E DIRETO: agentes gera o roteiro (ou usa --text-file fielmente)
         try:
             from robots import roteiro as _ROT_DIRECT
         except ImportError:
@@ -838,7 +838,7 @@ def main():
                 "consultas_visuais": [],
             }
         else:
-            print("PROGRESSO: 8 | Gerando roteiro Short (Free Claude)", flush=True)
+            print("PROGRESSO: 8 | Gerando roteiro Short (agentes)", flush=True)
             pacote_rot = _ROT_DIRECT.gerar_roteiro_short(
                 termo=termo_fala or termo,
                 lang=lang_ativo or "pt-BR",
@@ -945,7 +945,7 @@ def main():
                 blocos[-1]["text"] = _novo_ult_pre
 
         texto = " ".join(b["texto"] for b in blocos)
-        print(f"> [shorts-maker] Roteiro Free Claude em {len(blocos)} blocos ({len(texto.split())} palavras)")
+        print(f"> [shorts-maker] Roteiro agentes em {len(blocos)} blocos ({len(texto.split())} palavras)")
 
         # Paralelismo I/O: inicia a coleta de fotos/clipes em background ENQUANTO o TTS neural gera o áudio!
         from concurrent.futures import ThreadPoolExecutor as _PrepShPool
@@ -1575,7 +1575,7 @@ def main():
             desc = args.desc or R.descricao_short(termo, titulo, blocos, fatos, manchete, creditos, url_longo)
             tags = [t.strip() for t in args.tags.split(",") if t.strip()] or R.tags_short(termo, fatos)
 
-        # Preserva 100% o Título, Descrição e Tags SEO limpos gerados pelo Free Claude (NUNCA usar # em títulos)
+        # Preserva 100% o Título, Descrição e Tags SEO limpos gerados pelo agentes (NUNCA usar # em títulos)
         titulo = re.sub(r"\s*#[^\s#]+", "", str(titulo or termo)).replace("#", "")
         titulo = re.sub(r"\s+", " ", titulo).strip()[:95]
         print(f"\n> [shorts-maker] Título{tag_parte}: {titulo}")
@@ -1594,7 +1594,7 @@ def main():
             "searchTerm": termo,
             "part": p_num,
             "totalParts": total_p if p_num > 0 else 0,
-            "roteiro": "free_claude",
+            "roteiro": "agentes",
             "duracao": round(dur, 1),
             "avaliacao_qualidade": av_qg,
         }
