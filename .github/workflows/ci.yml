@@ -1,0 +1,40 @@
+# CI mínimo — CreatorYoutube
+# Validação de sintaxe Python/JS + testes de regras locais (sem dependências
+# externas, sem credenciais, sem execução de pipelines).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: py_compile em robots/
+        run: python3 -m py_compile robots/*.py robots/_arquivo/*/*.py
+
+      - name: node --check nos JS principais
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: |
+          node --check robots/youtube.js
+          node --check robots/otimizar_seo_local_canais.js
+          node --check robots/auditar_videos_canais.js
+          node --check robots/checar_cota_canal.js
+          node --check conectar_youtube.js
+          node --check publicar_ultimo_video.js
+
+      # Nota (2026-12-05): este passo chegou a falhar em 1 de 9 testes enquanto
+      # robots/mega_catalogo_audiovisual.py estava ausente (HTTP 429); o arquivo
+      # foi rebaixado durante o dia e o passo passa 9/9. Não afrouxar o teste.
+      - name: Rodar testar_regras.py
+        run: python3 testar_regras.py
