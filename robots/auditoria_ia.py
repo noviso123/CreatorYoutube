@@ -3,7 +3,7 @@
 """Módulo de Auditoria Automatizada, Verificação SHA-256 e Autoalimentação de Documentação.
 
 Calcula hashes de módulos críticos, verifica integridade dos canais e
-atualiza automaticamente o CLAUDE.md e MEMORANDO_PROJETO_IA.md.
+atualiza automaticamente o MEMORANDO_PROJETO_IA.md.
 """
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def executar_auditoria() -> dict[str, str]:
 
 
 def registrar_auditoria(autor: str, resumo: str):
-    """Registra a auditoria no histórico e atualiza CLAUDE.md e MEMORANDO_PROJETO_IA.md."""
+    """Registra a auditoria no histórico e atualiza MEMORANDO_PROJETO_IA.md."""
     hashes = executar_auditoria()
     total_canais, ativo, canais = coletar_status_canais()
     agora_iso = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
@@ -133,7 +133,7 @@ def registrar_auditoria(autor: str, resumo: str):
 |---|---|---|---|
 {linha_historico}<!-- AUTO_AUDIT_END -->"""
 
-    for md_rel in ["CLAUDE.md", "MEMORANDO_PROJETO_IA.md"]:
+    for md_rel in ["MEMORANDO_PROJETO_IA.md"]:
         md_path = ROOT / md_rel
         if md_path.exists():
             conteudo = md_path.read_text(encoding="utf-8")

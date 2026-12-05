@@ -36,4 +36,4 @@ python testar_idioma.py
 python robots/auditoria_ia.py --auditar
 ```
 
-> Os testes `test_pipeline_completo.py` e `testar_validacao_campanha.py`, citados em versões antigas da documentação, **não existem** neste repositório e foram removidos dos checklists (ver `CLAUDE.md` e `MEMORANDO_PROJETO_IA.md`).
+> Os testes `test_pipeline_completo.py` e `testar_validacao_campanha.py`, citados em versões antigas da documentação, **não existem** neste repositório e foram removidos dos checklists (ver `MEMORANDO_PROJETO_IA.md`).

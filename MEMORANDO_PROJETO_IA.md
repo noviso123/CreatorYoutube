@@ -8,7 +8,7 @@
 ## 1. Protocolo Obrigatório para Qualquer IA que Assumir o Projeto
 
 Antes de alterar qualquer linha de código, toda IA deve:
-1. Ler este `MEMORANDO_PROJETO_IA.md` e o guia rápido [`CLAUDE.md`](file:///c:/Users/Jhonatan/Documents/Creator%20Youtube/CLAUDE.md).
+1. Ler este `MEMORANDO_PROJETO_IA.md`.
 2. Rodar a auditoria de linha de base:
    ```powershell
    python robots/auditoria_ia.py --auditar
@@ -21,7 +21,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
    python robots/auditoria_ia.py --registrar "Resumo claro do que foi implementado/corrigido" --autor "NomeDaIA"
    ```
    > Removido deste passo em 2026-12-05: `python test_pipeline_completo.py` e `python testar_validacao_campanha.py` — esses arquivos **não existem** neste repositório e nunca foram localizados. Não recriar os comandos sem antes criar os arquivos.
-   O comando `--registrar` recalcula todos os hashes SHA-256, verifica todos os símbolos críticos e atualiza automaticamente a Seção **Auditoria Automática Recente** neste arquivo, no `CLAUDE.md` e em `content/historico-auditoria-ia.json`.
+   O comando `--registrar` recalcula todos os hashes SHA-256, verifica todos os símbolos críticos e atualiza automaticamente a Seção **Auditoria Automática Recente** neste arquivo e em `content/historico-auditoria-ia.json`.
 
 ---
 
@@ -38,7 +38,7 @@ Antes de alterar qualquer linha de código, toda IA deve:
 | **21a** | Curadoria inteligente de thumbnail + injeção nos **3 primeiros frames (`0, 1, 2`)** em longos, Shorts v2 e Shorts falantes + troca/regeração na GUI | `robots/free_engine.py`, `robots/shorts_regras.py`, `robots/shorts_maker.py`, `robots/app_gui.py` |
 | **21b** | Fábrica Completa de Canal na GUI + Backend: nomes/@handles, descrição SEO + slogan + keywords, Foto de Perfil `800x800` PNG, Banner `2560x1440` (Safe Area `1546x423`), Kit 1-Clique e envio à API (`--apply-branding`) | `robots/canais.py`, `robots/youtube.js`, `robots/app_gui.py` |
 | **21c** | Modernização visual Dark Mode e correção do bug de seleção azul em `TCombobox` / `Listbox` / `Checkbutton` / `Entry` | `robots/app_gui.py` (`_estilo`, `_limpar_selecao_combobox`) |
-| **21d** | Memorando Multi-IA autoalimentado + auditoria SHA-256 + histórico persistente | `robots/auditoria_ia.py`, `MEMORANDO_PROJETO_IA.md`, `CLAUDE.md` |
+| **21d** | Memorando Multi-IA autoalimentado + auditoria SHA-256 + histórico persistente | `robots/auditoria_ia.py`, `MEMORANDO_PROJETO_IA.md` |
 | **22** | Orquestrador Central Multi-Agentes (`8 agentes` especializados: Estratégia/Branding, Radar 5 Redes, Roteiro/Continuidade, Mídia Licenciada, Áudio/Karaokê, Thumbnail+3Frames, Monetização/Qualidade, Publicação/Limpeza `-Force`) integrados à Campanha, Rotina Diária e GUI — agentes determinísticos locais, sem API nem IA (ver `docs/agentes-sem-api.md`) | `robots/orquestrador_agentes.py`, `robots/campanha_maker.py`, `robots/auto_diario.py`, `robots/app_gui.py` |
 
 ---
