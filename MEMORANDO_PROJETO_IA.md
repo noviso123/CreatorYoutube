@@ -1,4 +1,4 @@
-# MEMORANDO DO PROJETO — VIDEO MAKER MULTI-CANAL & MULTI-IA
+# MEMORANDO DO PROJETO — CREATOR YOUTUBE MULTI-CANAL & MULTI-IA
 
 > Este documento é a **Fonte Única da Verdade** arquitetural do projeto **Creator Youtube**.  
 > Ele foi projetado para ser **autoalimentado** pelo módulo [`robots/auditoria_ia.py`](file:///c:/Users/Jhonatan/Documents/Creator%20Youtube/robots/auditoria_ia.py) para que qualquer IA (`Claude`, `Gemini`, `Antigravity`, `GPT`, etc.) que assuma o repositório em um novo chat saiba **exatamente o que existe, o que não pode ser quebrado e como validar suas alterações item a item**.

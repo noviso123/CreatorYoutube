@@ -18,7 +18,7 @@ metadata:
 Turn a voiceover (plus an optional script) into a finished MP4 where every frame is drawn by code (HTML canvas + Three.js), captured frame by frame in headless Chromium and encoded with ffmpeg. No image or video generation models are used, so characters stay consistent and text stays crisp. Invent the visuals fresh for every script; only the style is fixed.
 
 **Bundled resources (this skill's base directory):**
-- `kit/`: the tested studio (renderer, engine, tools, audio, the `examples/reaction-time` reference project). Install it into the workspace as `viralstick/` (see `references/install.md`).
+- `viralstick/` (repo root): the tested studio (renderer, engine, tools, audio, the `examples/reaction-time` reference project). It is already installed in this repo (see `references/install.md`).
 - `references/install.md`: install, dependency table, doctor, self-test.
 - `references/style-bible.md`: **the look** (characters, sets, light, camera, editing, graphics, 9:16 rules, don'ts). Read it fully before designing any shot.
 - `references/story-breakdown.md`: writing `story/bible.md` and `story/shots.json`, plus pacing rules.
@@ -49,7 +49,7 @@ Ask once (AskUserQuestion when available) for:
 Don't ask about style yet. Defaults: 16:9, 1080p, 24 fps, generated music + SFX, style `dusk`.
 
 ## Stage 2: Install or check the studio
-Follow `references/install.md`: copy `kit/` to `viralstick/` in the workspace (skip if already present), install dependencies, run `python tools/verify_kit.py` and `python tools/doctor.py`, then run the example self-test. Report what was installed in one short list.
+Follow `references/install.md`: the studio is already installed at `viralstick/` in this repo (verify it, don't copy anything), install dependencies, run `python tools/verify_kit.py` and `python tools/doctor.py`, then run the example self-test. Report what was checked in one short list.
 
 ## Stage 3: Project + timeline
 Run inside `viralstick/`. Use `python3` where `python` isn't Python 3.

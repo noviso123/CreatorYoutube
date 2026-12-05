@@ -11,11 +11,15 @@
 <body>
   <div id="viewport"></div>
 
+  <!-- three.js VENDADO localmente (decisão 2026-12-05): a página não busca mais
+       nada na rede — `three` e `three/addons/` apontam para web_3d_engine/vendor/
+       (three@0.169.0, mesmos arquivos do unpkg). Para atualizar a versão, baixe
+       de novo os arquivos para vendor/ (ver docs/consolidacao-3d.md). -->
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
       }
     }
   </script>

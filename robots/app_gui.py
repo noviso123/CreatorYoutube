@@ -437,7 +437,7 @@ class CreatorApp(tk.Tk):
         self.topo_esq = tk.Frame(self.topo_frame, bg=CARD)
         self.topo_esq.grid(row=0, column=0, sticky="w", padx=12, pady=8)
 
-        tk.Label(self.topo_esq, text="🎬 VIDEO MAKER", bg=CARD, fg=FG, font=("Segoe UI", 13, "bold")).pack(side="left")
+        tk.Label(self.topo_esq, text="🎬 CREATOR YOUTUBE", bg=CARD, fg=FG, font=("Segoe UI", 13, "bold")).pack(side="left")
         tk.Label(
             self.topo_esq,
             text="PRO v3.0",
@@ -4273,7 +4273,7 @@ class CreatorApp(tk.Tk):
                 creationflags=SEM_JANELA,
                 timeout=15,
             )
-            messagebox.showinfo("Atalho Criado", "Atalho 'Video Maker.lnk' atualizado na Área de Trabalho!")
+            messagebox.showinfo("Atalho Criado", "Atalho 'CreatorYoutube.lnk' atualizado na Área de Trabalho!")
         except Exception as exc:
             messagebox.showerror("Erro", f"Falha ao criar atalho:\n{exc}")
 

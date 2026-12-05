@@ -4,7 +4,7 @@ echo ========================================================
 echo   ENCERRANDO PROCESSOS DO CREATOR YOUTUBE E LIBERANDO O PC...
 echo ========================================================
 
-taskkill /F /FI "WINDOWTITLE eq Video Maker*" 2>nul
+taskkill /F /FI "WINDOWTITLE eq Creator YouTube*" 2>nul
 taskkill /F /IM "ffmpeg-win-x86_64-v9.0.2.exe" 2>nul
 taskkill /F /IM "ffmpeg.exe" 2>nul
 taskkill /F /IM "ffplay.exe" 2>nul

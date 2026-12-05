@@ -38,6 +38,43 @@ function limitTags(tags) {
 }
 
 const credentialsDir = path.resolve(__dirname, '../credentials')
+
+// Trava de duplicado/re-upload (decisão do Jhonatan, 2026-12-05): antes de subir,
+// o upload é bloqueado quando o mesmo tema+canal+tipo já foi publicado nos últimos
+// 60 dias, ou quando o mesmo título já foi publicado no mesmo canal na janela.
+// Espelha `ja_publicado` de robots/shorts_regras.py (60 dias, mesma chave).
+const JANELA_DUPLICADO_DIAS = 60
+function chaveTema(tema) {
+  return String(tema || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+function _quandoHistorico(h) {
+  for (const campo of ['publicadoEm', 'data', 'publishAt', 'enviadoEm']) {
+    const v = h && h[campo]
+    if (!v) continue
+    const d = new Date(String(v))
+    if (!isNaN(d.getTime())) return d
+  }
+  return null
+}
+// Retorna o registro do histórico que bloqueia o upload, ou null. `hist` é o
+// array lido de content/historico-temas.json. Registros sem data legível
+// bloqueiam (mesmo critério do `ja_publicado` Python).
+function verificarDuplicado(hist, { chave, canalId, tipo, titulo }) {
+  const alvoTitulo = String(titulo || '').trim().toLowerCase()
+  const limite = Date.now() - JANELA_DUPLICADO_DIAS * 24 * 60 * 60 * 1000
+  for (let i = (hist || []).length - 1; i >= 0; i--) {
+    const h = hist[i] || {}
+    const hCanal = String(h.canal_id || 'jhonatan-satiro').trim()
+    if (canalId && hCanal !== String(canalId).trim()) continue
+    const q = _quandoHistorico(h)
+    if (q !== null && q.getTime() < limite) continue
+    const hChave = h.chave || chaveTema(h.tema || '')
+    const mesmoTitulo = alvoTitulo && String(h.titulo || h.title || '').trim().toLowerCase() === alvoTitulo
+    const mesmoTemaTipo = chave && hChave === chave && String(h.tipo || '') === String(tipo || '')
+    if (mesmoTitulo || mesmoTemaTipo) return h
+  }
+  return null
+}
 const credentialsPath = path.resolve(credentialsDir, 'google-youtube.json')
 const defaultTokensPath = path.resolve(credentialsDir, 'youtube-tokens.json')
 
@@ -990,7 +1027,9 @@ async function robot(options = {}) {
     return resultados
   }
   // Trava: imagens "editorial / fair use" (sem licença verificada) bloqueiam a publicação
-  if (process.env.PUBLICAR_COM_IMAGEM_EDITORIAL === '0') {
+  // POR PADRÃO (decisão do Jhonatan, 2026-12-05). Para publicar mesmo assim,
+  // defina PUBLICAR_COM_IMAGEM_EDITORIAL=1 explicitamente.
+  if (process.env.PUBLICAR_COM_IMAGEM_EDITORIAL !== '1') {
     const editoriais = (content.sentences || []).filter((s) => /editorial|fair use/i.test((s.imageAttribution || {}).license || ''))
     if (editoriais.length > 0) {
       throw new Error(`${editoriais.length} imagem(ns) sem licença verificada (editorial / fair use). Troque por imagem CC ou de domínio público, ou defina PUBLICAR_COM_IMAGEM_EDITORIAL=1 para publicar mesmo assim.`)
@@ -1436,6 +1475,37 @@ async function robot(options = {}) {
         }
       }
     } catch (_) {}
+
+    // Trava de duplicado/re-upload (decisão do Jhonatan, 2026-12-05): bloqueia o
+    // upload quando o mesmo tema+canal+tipo (ou o mesmo título no mesmo canal) já
+    // foi publicado nos últimos 60 dias (verificarDuplicado). Para republicar de
+    // propósito, defina YOUTUBE_PERMITIR_REUPLOAD=1.
+    if (process.env.YOUTUBE_PERMITIR_REUPLOAD !== '1') {
+      const temaUpload = content.searchTerm || (localMeta && localMeta.searchTerm) || cleanTermo || options.tema || 'Vídeo'
+      const chaveUpload = chaveTema(temaUpload)
+      const tipoUpload = (
+        /#shorts/i.test(videoTitle || '') ||
+        /#shorts/i.test(videoDescription || '') ||
+        /(?:^|[\\/])shorts(?:[\\/]|$)/i.test(String(workDir || options.videoFile || '')) ||
+        (localMeta && localMeta.tipo === 'shorts') ||
+        content.tipo === 'shorts'
+      ) ? 'shorts' : 'longo'
+      try {
+        const histPath = path.join(globalContentDir, 'historico-temas.json')
+        const hist = fs.existsSync(histPath) ? JSON.parse(fs.readFileSync(histPath, 'utf-8')) : []
+        const bloqueador = verificarDuplicado(hist, { chave: chaveUpload, canalId: canalIdAtivo, tipo: tipoUpload, titulo: videoTitle })
+        if (bloqueador) {
+          throw new Error(
+            `Re-upload bloqueado: "${temaUpload}" (${tipoUpload}) já publicado no canal ${canalIdAtivo} ` +
+            `em ${bloqueador.publicadoEm || bloqueador.data || 'data desconhecida'} (vídeo ${bloqueador.videoId || 'sem id'}, título "${bloqueador.titulo || bloqueador.title || ''}"). ` +
+            `Para republicar de propósito, defina YOUTUBE_PERMITIR_REUPLOAD=1.`
+          )
+        }
+      } catch (e) {
+        if (/Re-upload bloqueado/.test(e.message)) throw e
+        console.log(`> [youtube-robot] Aviso: não consegui verificar duplicado no histórico (${e.message})`)
+      }
+    }
 
     console.log(`> [youtube-robot] Iniciando upload do vídeo para o YouTube (visibilidade: ${privacyStatus})...`)
     const execUploadComRetryRede = async (titleVal, descVal, tagsVal) => {
@@ -1972,6 +2042,8 @@ function tituloEspecifico(content) {
 module.exports = robot
 module.exports.tituloEspecifico = tituloEspecifico
 module.exports.limitTags = limitTags
+module.exports.chaveTema = chaveTema
+module.exports.verificarDuplicado = verificarDuplicado
 module.exports.caminhosTokensCandidatos = caminhosTokensCandidatos
 module.exports.resolveTokensPath = resolveTokensPath
 module.exports.resolveCredentialsPath = resolveCredentialsPath

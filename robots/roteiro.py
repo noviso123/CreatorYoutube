@@ -105,7 +105,7 @@ def _obter_nicho_canal() -> str:
     cid_cur = str(ch.get("id") or os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip().lower()
     if cid_cur == "jhonatansatiro1":
         partes.append(
-            "REGRA OFICIAL JHONATAN SATIRO (75–120s; SÉRIE 85–120s; SEM INTRODUÇÃO LONGA E SEM LOOP): "
+            "REGRA OFICIAL JHONATAN SATIRO (75–120s; SÉRIE 85–120s; SEM INTRODUÇÃO LONGA E COM PONTE DE LOOP): "
             "Todo Short deve ter entre 200 e 318 palavras faladas, distribuídas em 8–10 blocos com progressão e sem repetição. "
             "Em TESTE VISUAL / ENIGMA, a imagem aparece no frame 0; o Bloco 1 é um comando de 6–8 palavras e até 2,5s; "
             "o Bloco 2 explica o desafio sem contagem regressiva longa; as pistas e fatos seguintes acrescentam contexto verificável; "
@@ -121,7 +121,7 @@ def _obter_nicho_canal() -> str:
         )
     elif cid_cur == "spot-the-glitch":
         partes.append(
-            "REGRA SPOTTHEGLITCH (EN-US; 75–120s, series 85–120s; NO LOOP): Native American English, 200–318 spoken words in 8–10 progressive blocks. "
+            "REGRA SPOTTHEGLITCH (EN-US; 75–120s, series 85–120s; WITH LOOP BRIDGE): Native American English, 200–318 spoken words in 8–10 progressive blocks. "
             "Block 1 is a direct 6–8 word visual command under 2.5s with the puzzle visible from frame 0. "
             "Explain the challenge without a long countdown; add distinct, verifiable context and clues without padding or repetition. "
             "Reveal the exact user-provided glitch in the final third, before a concrete two-option comment CTA and clean subscribe ending. "
@@ -687,10 +687,10 @@ Retorne EXATAMENTE este JSON:
             _t0_limpo += "."
         blocos_limpos[0]["texto"] = _t0_limpo
 
-    # Encerramento limpo: remove qualquer frase de loop/repetição artificial do final.
-    # NOTA (auditoria frente D, 2026-12-05): isso diverge do playbook §3/§10
-    # (ponte de loop no último bloco), mas segue a regra do canal em
-    # _obter_nicho_canal ("SEM LOOP" para jhonatansatiro1). Não mudar sem decisão do Jhonatan.
+    # Ponte de loop (decisão do Jhonatan, 2026-12-05; playbook §3/§10): o Short
+    # USA ponte de loop — o último bloco termina suspenso (vírgula, sem ponto
+    # final) para emendar no Bloco 1. Não remover frases de loop nem blocos
+    # que ecoam o gancho: o eco do gancho no final É a ponte.
     _l_base_s = str(lang_cod or "pt-BR").split("-")[0].lower()
     _cta_final_fala = {
         "en": "Subscribe right now so you don't miss the next secret file.",
@@ -700,25 +700,15 @@ Retorne EXATAMENTE este JSON:
     }.get(_l_base_s, "E já se inscreva aqui no canal para não perder o próximo arquivo secreto.")
 
     if len(blocos_limpos) >= 3:
-        _re_loop_lixo = re.compile(
-            r"(quando voc[êe] junta essa|motivo real de esconderem|exatamente porque|connect that final piece|tudo volta para a pergunta)",
-            re.I,
-        )
-        _palavras_b0 = {w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ0-9]+", str(blocos_limpos[0].get("texto") or "")) if len(w) >= 4}
-        while len(blocos_limpos) > 5:
-            _ult_txt_c = str(blocos_limpos[-1].get("texto") or "").strip()
-            _palavras_ult = {w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ0-9]+", _ult_txt_c) if len(w) >= 4}
-            _overlap = (len(_palavras_b0 & _palavras_ult) / float(max(1, len(_palavras_b0)))) if _palavras_b0 else 0.0
-            if _re_loop_lixo.search(_ult_txt_c) or _overlap >= 0.50:
-                blocos_limpos.pop()
-            else:
-                break
-        _txt_ult = str(blocos_limpos[-1].get("texto") or "").strip()
-        if _txt_ult and _txt_ult[-1] not in ".!?":
-            _txt_ult += "!"
-        blocos_limpos[-1]["texto"] = _txt_ult
         # Garante EXATAMENTE 1 chamada limpa de inscrição no último bloco (encerramento)
         _normalizar_cta_inscricao_unico(blocos_limpos, "texto", len(blocos_limpos) - 1, _cta_final_fala)
+        # Ponte de loop: o último bloco termina suspenso (vírgula), sem ponto
+        # final nem exclamação, para emendar no Bloco 1 (playbook §3, check 10).
+        _txt_fim = str(blocos_limpos[-1].get("texto") or "").strip()
+        if _txt_fim and _txt_fim[-1] in ".!":
+            blocos_limpos[-1]["texto"] = _txt_fim[:-1] + ","
+        elif _txt_fim and _txt_fim[-1] not in ",…":
+            blocos_limpos[-1]["texto"] = _txt_fim + ","
 
     # Auditoria frente D (2026-12-05): expõe a duração real em vez de declarar
     # sucesso silencioso. O agente determinístico devolve 4 blocos fixos

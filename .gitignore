@@ -16,6 +16,7 @@ __pycache__/
 *.log
 *.exe
 *.dll
+tools/rhubarb/rhubarb
 node_modules/
 native_rs/target/
 native_orchestrator/target/

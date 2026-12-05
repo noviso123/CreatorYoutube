@@ -252,13 +252,15 @@
       "email_parceria": "JTSATIRO@HOTMAIL.COM",
       "cor_primaria": "#0EA5E9",
       "cor_secundaria": "#F59E0B",
-      "legenda_karaoke": true
+      "legenda_karaoke": true,
+      "youtube_channel_id": "UC7irz4CE1UOcuTwnyNsy7iA"
     },
     "spot-the-glitch": {
       "id": "spot-the-glitch",
       "nome": "SpotTheGlitch",
       "apresentador": "Glitch Detective",
       "handle": "@SpotTheGlitch",
+      "youtube_channel_id": "UCQzhVz1kf2Na08BLJK4vtRQ",
       "email_conta": "satirojhonatan123@gmail.com",
       "nicho": "Glitches in the Matrix, Unsolved Mysteries & Optical Illusions (US Market)",
       "temas_foco": [

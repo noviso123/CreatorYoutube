@@ -26,6 +26,16 @@ python -m robots.app_gui
 
 > **Pré-requisitos pendentes (estado do disco em 2026-12-05):** durante o dia, o worker de retentativa recuperou os arquivos que faltavam por HTTP 429 — `robots/canais.py`, `robots/idioma_textos.py`, `robots/hw_otimizador.py`, `robots/materiais.py` e outros — e `testar_regras.py` (9/9) e `testar_idioma.py` (2/2) passam. Ainda ausentes no disco: `robots/validador_pre_render.py`, `robots/validador_animacao_3d.py`, `robots/vetor_engine.py`, `robots/tratativa_cinema_hdr.py`, `robots/publicar_novela.js`, `robots/publicar_temporada_03.js`, `robots/publicar_temporada_04.js`, `robots/vincular_serie_youtube.js`, `robots/render_3_cenarios_3d.py` e `robots/svg_renderer.py` (ver `_implementacao-consolidacao-viral.md`). Antes de executar, instale as dependências Python (`pip install -r requirements.txt` + `playwright install chromium`) e as dependências Node (`npm install`, pois `node_modules/` não está no disco).
 
+### Rhubarb Lip Sync (lip-sync)
+
+O binário do Rhubarb Lip Sync **não** está no repositório (ignorado pelo `.gitignore`: `*.exe`). Baixe-o no setup:
+
+```bash
+python tools/rhubarb/baixar_rhubarb.py
+```
+
+Isso baixa o Rhubarb Lip Sync v1.14.0 oficial (GitHub `DanielSWolf/rhubarb-lip-sync`, release mais recente) para `tools/rhubarb/` — `rhubarb.exe` no Windows, `rhubarb` no Linux/macOS — e verifica que ele executa. Sem o binário, `robots/rhubarb_lipsync.py` falha com uma mensagem indicando esse comando (o fallback acústico só é usado quando pedido explicitamente, com `permitir_fallback=True`).
+
 ## Validação
 
 ```bash

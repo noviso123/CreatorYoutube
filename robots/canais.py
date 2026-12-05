@@ -3282,7 +3282,7 @@ if __name__ == "__main__":
             sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
-    ap = argparse.ArgumentParser(description="Gerenciador de canais do Video Maker")
+    ap = argparse.ArgumentParser(description="Gerenciador de canais do CreatorYoutube")
     ap.add_argument("--listar", action="store_true")
     ap.add_argument("--ativo", default="", help="Define o canal ativo pelo id")
     ap.add_argument("--gerar-historia-ep", default="", help="Gera JSON da história própria episódica para o tema informado")

@@ -14,7 +14,7 @@ from typing import List, Dict, Any
 ROTEIRO_T02_EP01_IMPACTANTE = {
     "temporada": 2,
     "episodio": 1,
-    "titulo": "A Vingança de Helena | Temporada 2 - Episódio 01 #Shorts",
+    "titulo": "A Vingança de Helena | T02E01",
     "titulo_display": "EPISÓDIO 01: O RETORNO DO FUNDADOR",
     "gancho_final": "CONTINUA NO EPISÓDIO 02: O COFRE DO FUNDADOR...",
     "cenas": [

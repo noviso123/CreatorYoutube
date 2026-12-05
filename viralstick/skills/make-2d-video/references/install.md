@@ -1,16 +1,16 @@
 # Installing the studio (once per machine or workspace)
 
-The studio is a small Node + Python toolkit that ships inside this plugin, in the `kit/` folder of the `make-2d-video` skill. Copy it into a writable workspace folder, because the plugin folder may be read-only and the studio needs `node_modules`, projects and renders next to it.
+The studio is a small Node + Python toolkit that lives in this repo at `viralstick/` (renderer, engine, tools, audio, the `examples/reaction-time` reference project). It is already installed — do not copy anything. The studio needs `node_modules`, projects and renders next to it, so run everything from inside `viralstick/`.
 
-## 1. Locate the kit
-- The kit is `kit/` inside the `make-2d-video` skill's base directory. Stage commands (`new-video`, `video-styles`, `render-video`, `video-sound`) reach it at `../make-2d-video/kit/` from their own base directory.
-- If the path is unclear, search for it: `find / -path "*make-2d-video/kit/render.mjs" 2>/dev/null | head -1` (Linux/macOS/Cowork VM), or `Get-ChildItem -Recurse -Filter render.mjs -Path $HOME\.claude | Select-Object -First 1` (PowerShell).
+## 1. Locate the studio
+- The studio is `viralstick/` at the repo root (it used to ship as a copy in `kit/` inside this skill — that copy was removed in 2026-12-05; `viralstick/` is now the only copy). Stage commands (`new-video`, `video-styles`, `render-video`, `video-sound`) reach it at `../` from their own base directory (`skills/<stage>/` → `viralstick/`).
+- If the path is unclear, search for it: `find / -path "*viralstick/render.mjs" 2>/dev/null | head -1` (Linux/macOS/Cowork VM), or `Get-ChildItem -Recurse -Filter render.mjs -Path $HOME | Select-Object -First 1` (PowerShell).
 
-## 2. Choose the workspace and copy
-- Use the user's connected project folder if there is one, otherwise the current working directory. Create `viralstick/` there.
-- If `viralstick/` already exists with `render.mjs` inside, it's already installed. Skip to step 4 (doctor), and never overwrite the user's `projects/` folder.
-- Copy all of `kit/` into it: `cp -r "<kit>/." viralstick/` (bash) or `Copy-Item -Recurse "<kit>\*" viralstick\` (PowerShell).
-- Run `python tools/verify_kit.py` inside `viralstick/`. It must report 29/29. If anything is missing or mismatched, copy those files again.
+## 2. Choose the workspace
+- Use this repo checkout as the workspace. `viralstick/` is already there.
+- If `viralstick/` exists with `render.mjs` inside, it's already installed. Skip to step 4 (doctor), and never overwrite the user's `projects/` folder.
+- The studio is already installed at `viralstick/` — do not copy anything. If `viralstick/` is missing `render.mjs`, the repo checkout is incomplete: re-clone it instead of copying from anywhere else.
+- Run `python tools/verify_kit.py` inside `viralstick/`. It must report 29/29. If anything is missing or mismatched, re-clone the repo (do not copy files from anywhere else).
 
 ## 3. Install dependencies
 Tell the user, in one short list, what is being installed and why: ffmpeg (video/audio encoding), Node.js packages (renderer, Three.js, fonts), a headless Chromium (draws the frames), and numpy, scipy and faster-whisper (sound synthesis and timestamps).
@@ -32,4 +32,4 @@ Tell the user, in one short list, what is being installed and why: ffmpeg (video
 ## Notes
 - On Linux servers and the Cowork VM there's no GPU. Chromium uses SwiftShader automatically (`--gl swiftshader` is the Linux default), so everything works, just slower.
 - Disk: ~600 MB for node_modules + Chromium, plus renders (a 10-minute 1080p video is ~150–300 MB).
-- Updating: when the plugin is updated, copy the new `kit/` over the existing install. It never touches `projects/`, so the user's videos are safe. Custom styles added to `engine/styles.js` would need re-adding, so check first.
+- Updating: update the repo checkout (`git pull`). It never touches `projects/`, so the user's videos are safe. Custom styles added to `engine/styles.js` would need re-adding, so check first.

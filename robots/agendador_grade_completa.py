@@ -65,6 +65,11 @@ CANAIS_BLOQUEADOS = {"drama-shorts-play"}
 # a cadência da grade é esta tabela. Não mudar os valores sem dados reais;
 # se um dia houver analytics, a fonte deve virar uma leitura dele, não outra
 # tabela fixa. jhonatan-diaadia e spot-the-glitch não têm "horarios" no JSON.
+# DECISÃO (Jhonatan, 2026-12-05): a fonte dos horários passa a ser o Analytics
+# via aprendizado — robots/aprendizado_roteiro.py já gera horarios_sugeridos
+# por canal em content/aprendizado-canais.json; esta tabela segue como
+# fallback. Nenhum valor mudado. A ligação da leitura pelo agendador segue
+# pendente (trabalho do agente de métricas).
 HORARIOS_POR_CANAL = {
     "jhonatansatiro1": ["09:00:00", "18:00:00"],
     "jhonatan-diaadia": ["19:30:00"],

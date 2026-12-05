@@ -13,7 +13,7 @@ metadata:
 
 # /new-video: intake → install → timeline → story breakdown
 
-This command covers stages 1–4 of the ViralStick pipeline. Shared references live in the sibling skill folder `../make-2d-video/references/` (relative to this skill's base directory), and the studio kit lives in `../make-2d-video/kit/`.
+This command covers stages 1–4 of the ViralStick pipeline. Shared references live in the sibling skill folder `../make-2d-video/references/` (relative to this skill's base directory), and the studio lives in `../` (the `viralstick/` folder at the repo root).
 
 ## 1. Intake
 Ask once (AskUserQuestion when available), skipping anything the user already said:

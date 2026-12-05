@@ -1,9 +1,17 @@
 """
 Wrapper oficial do Rhubarb Lip Sync para análise de fonemas quadro a quadro em Português (A, B, C, D, E, F, G, H, X).
 
-Usa o binário local `tools/rhubarb/rhubarb.exe` com `-r phonetic` (reconhecimento fonético
-independente de idioma, ideal para PT-BR) e cache em JSON ao lado do áudio para velocidade máxima.
-Inclui fallback acústico automático por energia/ZCR caso o executável ainda não esteja presente.
+Usa o binário `tools/rhubarb/rhubarb.exe` (Windows) / `tools/rhubarb/rhubarb`
+(Linux/macOS) com `-r phonetic` (reconhecimento fonético independente de
+idioma, ideal para PT-BR) e cache em JSON ao lado do áudio para velocidade máxima.
+
+O binário NÃO está no repositório (gitignorado: `*.exe`). Baixe-o no setup com:
+
+    python tools/rhubarb/baixar_rhubarb.py
+
+Sem o binário, `analisar_fonemas_wav` levanta `RuntimeError` com a instrução
+de download — o fallback acústico por energia/ZCR só é usado quando pedido
+explicitamente (`permitir_fallback=True`).
 """
 
 from __future__ import annotations
@@ -19,7 +27,18 @@ import wave
 import numpy as np
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-RHUBARB_BIN = ROOT_DIR / "tools" / "rhubarb" / "rhubarb.exe"
+# O binário não está no repositório (gitignorado): baixe-o no setup com
+# `python tools/rhubarb/baixar_rhubarb.py` (release oficial v1.14.0,
+# DanielSWolf/rhubarb-lip-sync). Nome do executável por sistema.
+RHUBARB_VERSAO = "1.14.0"
+RHUBARB_BIN = ROOT_DIR / "tools" / "rhubarb" / ("rhubarb.exe" if sys.platform.startswith("win") else "rhubarb")
+RHUBARB_MSG_AUSENTE = (
+    f"Rhubarb Lip Sync não encontrado em {RHUBARB_BIN} nem no PATH.\n"
+    "Baixe o binário oficial com:\n"
+    "  python tools/rhubarb/baixar_rhubarb.py\n"
+    f"(baixa o Rhubarb Lip Sync v{RHUBARB_VERSAO} de "
+    "github.com/DanielSWolf/rhubarb-lip-sync para tools/rhubarb/)"
+)
 
 FONEMAS_VALIDOS = ("A", "B", "C", "D", "E", "F", "G", "H", "X")
 
@@ -29,6 +48,14 @@ def localizar_rhubarb() -> Path | None:
         return RHUBARB_BIN
     sys_bin = shutil.which("rhubarb")
     return Path(sys_bin) if sys_bin else None
+
+
+def exigir_rhubarb() -> Path:
+    """Retorna o binário do Rhubarb ou levanta RuntimeError dizendo como baixar."""
+    exe = localizar_rhubarb()
+    if exe is None:
+        raise RuntimeError(RHUBARB_MSG_AUSENTE)
+    return exe
 
 
 def _duracao_wav(wav_path: Path) -> float:
@@ -130,10 +157,14 @@ def analisar_fonemas_wav(
     fps: int = 30,
     cache_dir: str | Path | None = None,
     n_frames: int | None = None,
+    permitir_fallback: bool = False,
 ) -> list[str]:
     """
     Analisa um arquivo WAV via Rhubarb Lip Sync (`-r phonetic`) e retorna uma lista de fonemas
     (`A..H, X`) com exatamente `n_frames` (ou duração * fps).
+
+    Sem o binário do Rhubarb, levanta `RuntimeError` com a instrução de download,
+    salvo se `permitir_fallback=True` (nesse caso usa o fallback acústico).
     """
     wp = Path(wav_path)
     if not wp.is_file():
@@ -161,7 +192,10 @@ def analisar_fonemas_wav(
 
     if cues is None:
         exe = localizar_rhubarb()
-        if exe is not None:
+        if exe is None:
+            if not permitir_fallback:
+                raise RuntimeError(RHUBARB_MSG_AUSENTE)
+        else:
             try:
                 res = subprocess.run(
                     [str(exe), "-f", "json", "-r", "phonetic", "--quiet", str(wp)],
@@ -176,7 +210,12 @@ def analisar_fonemas_wav(
                     json_path.write_text(res.stdout, encoding="utf-8")
                 except Exception:
                     pass
-            except Exception:
+            except Exception as e:
+                if not permitir_fallback:
+                    raise RuntimeError(
+                        f"Rhubarb falhou ao analisar {wp.name}: {e}\n"
+                        "Reinstale o binário com: python tools/rhubarb/baixar_rhubarb.py"
+                    ) from e
                 cues = None
 
     if cues is not None:
@@ -188,5 +227,9 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Uso: python robots/rhubarb_lipsync.py <arquivo.wav>")
         raise SystemExit(1)
-    seq = analisar_fonemas_wav(sys.argv[1], fps=30)
+    try:
+        seq = analisar_fonemas_wav(sys.argv[1], fps=30)
+    except RuntimeError as e:
+        print(f"ERRO: {e}", file=sys.stderr)
+        raise SystemExit(2)
     print(f"Frames ({len(seq)}):", "".join(seq))

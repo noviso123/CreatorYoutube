@@ -195,16 +195,17 @@ Medido com código real, não com o que o prompt promete:
   (sempre no bloco final). `gerar_roteiro_viral` tinha 1 gancho e 1 título
   para todos os temas, com "de o ..." e "SEGREDO de SEGREDO"; agora tem 4
   moldes de cada, por semente, e o CTA usa 17 palavras-âncora (antes 4).
-- **Loop vs "SEM LOOP" (divergência registrada, sem mudança):** o playbook
-  (§3/§10) pede ponte de loop no último bloco, mas `roteiro.py`
-  (`_obter_nicho_canal`, jhonatansatiro1) manda "SEM LOOP" e o código remove
-  frases de loop do final. Não alterado sem decisão do Jhonatan.
-- **Horários (sem base em dados):** nenhum horário tem respaldo em YouTube
-  Analytics — não existe leitura de analytics no projeto. A tabela
-  (`robots/agendador_grade_completa.py`, `horarios_canal()`) é fixa e
-  diferenciada por nicho/ritmo a partir de `content/canais.json`; o campo
-  `horarios` do JSON (só 3 canais) não é lido pelo agendador e diverge dele
-  (constelação 09:00,12:00 vs 08:30; drama 12:00,18:00,21:00 vs 21:00).
+- **Loop vs "SEM LOOP" (RESOLVIDO em 2026-12-05, decisão do Jhonatan):** o Short
+  USA ponte de loop — `roteiro.py` (:108, :124, :693) atualizado para "COM PONTE
+  DE LOOP" e o final do roteiro termina suspenso (vírgula), conforme §3/§10.
+- **Horários (DECISÃO 2026-12-05):** a fonte dos horários passa a ser o Analytics
+  via aprendizado — `robots/aprendizado_roteiro.py` já gera `horarios_sugeridos`
+  por canal em `content/aprendizado-canais.json`; falta ligar a leitura pelo
+  agendador (hoje ele usa só a tabela fixa abaixo como fallback). Nenhum valor
+  da tabela foi mudado. A tabela (`robots/agendador_grade_completa.py`,
+  `horarios_canal()`) é fixa e diferenciada por nicho/ritmo; o campo `horarios`
+  do JSON (só 3 canais) não é lido pelo agendador e diverge dele (constelação
+  09:00,12:00 vs 08:30; drama 12:00,18:00,21:00 vs 21:00).
 - **Grade (bug corrigido):** reconstruir a grade com outro `--inicio`
   duplicava temas e derrubava o slot pré-agendado 2026-11-27T18:15 (código
   morto). A grade agora preserva o intervalo gravado e os pré-agendados
