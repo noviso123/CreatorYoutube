@@ -11,12 +11,33 @@ import json
 import base64
 import os
 import sys
+from pathlib import Path
 from PIL import Image
 import io
 import rembg
 
-ACCOUNT_ID = 'd8e97c279f04da5f4a1fca49f06de5a9'
-TOKEN = 'cfut_EBMfjmZcXD008vJ6NoTuKBl7YV7UvFQ9SSRivJy080b79717'
+# Credenciais da Cloudflare (Workers AI / FLUX) — NUNCA embutir valores aqui.
+# O token anterior foi revogado pela Cloudflare em 05/12/2026 (exposição no
+# GitHub) e nenhum valor pode voltar para o código. Fontes, nesta ordem:
+#   1. variáveis de ambiente CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN;
+#   2. arquivo credentials/cloudflare.json (NUNCA versionado — ver .gitignore):
+#      {"account_id": "...", "api_token": "..."}
+# Sem credencial, chamar_flux() aborta com mensagem clara (sem expor valores).
+def _carregar_credencial_cloudflare():
+    account_id = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+    token = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
+    if not account_id or not token:
+        try:
+            base = Path(__file__).resolve().parent.parent / "credentials" / "cloudflare.json"
+            dados = json.loads(base.read_text(encoding="utf-8"))
+            account_id = account_id or str(dados.get("account_id") or "").strip()
+            token = token or str(dados.get("api_token") or "").strip()
+        except Exception:
+            pass
+    return account_id, token
+
+
+ACCOUNT_ID, TOKEN = _carregar_credencial_cloudflare()
 API_URL = f'https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell'
 
 # --- 1. PERSONAGENS 3D REALISTAS (Avatares da Novela) ---
@@ -123,6 +144,12 @@ CENARIOS_3D_NOVOS = [
 
 def chamar_flux(prompt):
     """Executa a geração de imagem via FLUX-1-Schnell."""
+    if not ACCOUNT_ID or not TOKEN:
+        raise RuntimeError(
+            "Credencial da Cloudflare ausente: defina CLOUDFLARE_ACCOUNT_ID e "
+            "CLOUDFLARE_API_TOKEN no ambiente ou crie credentials/cloudflare.json "
+            "com account_id e api_token. O token antigo foi revogado em 05/12/2026."
+        )
     req = urllib.request.Request(
         API_URL,
         data=json.dumps({'prompt': prompt}).encode(),
