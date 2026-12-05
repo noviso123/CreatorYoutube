@@ -15,7 +15,7 @@ Sistema automatizado multi-canal para criação, renderização em 1080p (GPU In
 ## Arquitetura
 
 - **Agentes determinísticos locais, sem API nem IA:** 8 agentes (radar, roteiro, estrategia, visual, midia, audio, thumbnail, publicacao) + `OrquestradorCentral` (`executar_pipeline_harmonizado`) em `robots/agentes/`. Cada saída é gerada com regras, templates e bancos locais (ver `docs/agentes-sem-api.md`).
-- **Credenciais do YouTube:** ficam em `credentials/` e nunca são versionadas (`.gitignore`, linha 2). Tokens por canal em `credentials/youtube-tokens-<canal>.json`; os tokens que faltam só são gerados com o login do usuário no navegador (fluxo em `docs/agentes-sem-api.md` §9).
+- **Credenciais do YouTube:** ficam em `credentials/` e nunca são versionadas (`.gitignore`, linha 2). Tokens por canal em `credentials/channels/<canal>/youtube-tokens.json` (os 5 canais têm token desde 5 de dezembro de 2026); um token novo só é gerado com o login do usuário no navegador (fluxo em `docs/agentes-sem-api.md` §9).
 - **Histórico:** refatoração de 2026-12-05 em `docs/refatoracao-2026-12-05.md`; limpeza de arquivos em `docs/limpeza-2026-12-05.md`.
 
 ## Execução

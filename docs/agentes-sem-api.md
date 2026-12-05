@@ -177,12 +177,12 @@ repositório.
 `spot-the-glitch`, `constelacao-sistemica-terapia`,
 `drama-shorts-play`):
 
-- Com token: `jhonatansatiro1`, `jhonatan-diaadia`,
-  `drama-shorts-play` — mais o arquivo `youtube-tokens-889cb014.json`,
-  sem canal identificado.
-- **Sem token:** `spot-the-glitch` e `constelacao-sistemica-terapia`.
-  Os tokens que faltam só podem ser gerados com o login do usuário no
-  navegador (OAuth do Google); os agentes não geram sozinhos.
+- Com token: os 5 canais (`jhonatansatiro1`, `jhonatan-diaadia`,
+  `drama-shorts-play`, `spot-the-glitch`,
+  `constelacao-sistemica-terapia`) — tokens gerados em 5 de dezembro
+  de 2026 e verificados via API; mais o arquivo
+  `youtube-tokens-889cb014.json`, sem canal identificado.
+- **Sem token:** nenhum.
 
 **Validade:** todos os `access_token` estão expirados (26–27 de
 novembro de 2026), mas todos têm `refresh_token` — o `youtube.js`
@@ -191,7 +191,7 @@ renova o acesso via refresh.
 **Nunca vai para o GitHub:** `credentials/` está no `.gitignore`
 (linha 2) e não deve ser versionado nem enviado por nenhum meio.
 
-Como gerar os tokens que faltam: ver §9.
+Como gerar um token (se um dia faltar): ver §9.
 
 ## 9. Gerar os tokens que faltam (só com login do usuário)
 
@@ -200,14 +200,16 @@ O usuário autorizou gerar os tokens que faltam em 5 de dezembro de
 sozinhos**: a geração exige o login do usuário no navegador, na conta
 Google dona do canal. Nenhum valor de token ou chave aparece aqui.
 
-**Faltam:** `spot-the-glitch` e `constelacao-sistemica-terapia`.
+**Faltam:** nenhum — os 5 canais têm token desde 5 de dezembro de
+2026 (spot e constelação gerados nesse dia, com login do usuário no
+navegador).
 
 **Arquivos esperados** (conforme `content/canais.json`, que é a fonte
 de verdade — todos os canais usam a credencial compartilhada):
 
-- `credentials/youtube-tokens-spot-the-glitch.json`
-- `credentials/youtube-tokens-constelacao-sistemica-terapia.json`
-- Credencial usada por todos: `credentials/google-youtube.json`
+- `credentials/channels/spot-the-glitch/youtube-tokens.json`
+- `credentials/channels/constelacao-sistemica-terapia/youtube-tokens.json`
+- Credencial usada por todos: `credentials/google-youtube.json` (com cópia por canal em `credentials/channels/<id>/google-youtube-<id>.json`)
   (já existe; não precisa ser recriada).
 
 Layout alternativo, usado por `robots/integracao_canais.js` quando um
