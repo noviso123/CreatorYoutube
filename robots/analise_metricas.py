@@ -6,11 +6,16 @@ Lê SOMENTE os históricos já existentes em ``content/`` e gera um relatório
 determinístico em JSON com contagens, cadência, cobertura de grade, erros de
 rodada e recomendações derivadas desses números.
 
-NÃO lê a API do YouTube nem o YouTube Analytics: não há nenhuma métrica de
-desempenho real (views, CTR, retenção, inscritos) registrada em disco, e este
-módulo não inventa nenhuma. A seção ``limites`` do relatório deixa isso
-explícito. A leitura real de analytics (escopos yt-analytics já pedidos em
-``robots/youtube.js``) é uma pendência, não algo que este módulo simule.
+Desde o ciclo de métricas + aprendizado (2026-12-05), lê também, quando
+existirem, os dados REAIS de desempenho:
+  - content/desempenho-canais.json ... métricas do YouTube Analytics
+    (views, retenção, engajamento — ver robots/analytics_youtube.js)
+  - content/aprendizado-canais.json .. regras aprendidas por canal
+    (ver robots/aprendizado_roteiro.py)
+
+Sem esses arquivos, o relatório volta ao comportamento original: só
+volume/cadência/grade/erros, e a seção ``limites`` deixa explícito que
+não há métrica de desempenho. Este módulo não inventa nenhuma métrica.
 
 Fontes lidas (todas opcionais — arquivo ausente vira contagem zero + aviso):
   - content/historico-temas.json ......... publicações (tema, tipo, canal, status, data)
@@ -19,6 +24,8 @@ Fontes lidas (todas opcionais — arquivo ausente vira contagem zero + aviso):
   - content/rodada-*-ultima.json ........ recibos da última rodada por tipo
   - content/grade-*-*.json ............... slots da grade de publicação
   - content/integracao-status.json ....... status de conexão dos canais (sem métricas)
+  - content/desempenho-canais.json ....... métricas do Analytics (quando coletadas)
+  - content/aprendizado-canais.json ...... regras aprendidas (quando geradas)
 
 Uso:
     python robots/analise_metricas.py [--content-dir content] [--saida content/analise-metricas.json]
@@ -32,7 +39,12 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSAO = "1.0.0"
+try:  # executado como script (python robots/analise_metricas.py)
+    from desempenho_canais import carregar_desempenho, videos_com_desempenho
+except ImportError:  # executado como módulo (python -m robots.analise_metricas)
+    from robots.desempenho_canais import carregar_desempenho, videos_com_desempenho  # type: ignore
+
+VERSAO = "1.1.0"
 
 # Campos que seriam métricas de desempenho reais. Se algum dia aparecerem nos
 # históricos, este módulo passa a agregá-los; hoje nenhum existe em disco.
@@ -181,17 +193,86 @@ def analisar_grades(arquivos):
     return resumo
 
 
+def analisar_desempenho(content_dir) -> dict:
+    """Resumo do desempenho REAL (YouTube Analytics) por canal.
+
+    Devolve, por canal com status OK: vídeos com views, mediana de views,
+    3 melhores e 3 piores vídeos (por views) e totais de 90 dias. Sem
+    ``content/desempenho-canais.json``, devolve ``{"presente": False}``.
+    """
+    content_dir = Path(content_dir)
+    desempenho = carregar_desempenho(content_dir)
+    if desempenho is None:
+        return {"presente": False, "canais": {}}
+    try:
+        from desempenho_canais import carregar_historico
+    except ImportError:
+        from robots.desempenho_canais import carregar_historico  # type: ignore
+    historico = carregar_historico(content_dir)
+    videos = videos_com_desempenho(desempenho, historico)
+    por_canal: dict[str, list[dict]] = {}
+    for v in videos:
+        por_canal.setdefault(v["canal_id"], []).append(v)
+    canais: dict[str, dict] = {}
+    for canal_id, info in (desempenho.get("canais") or {}).items():
+        if not isinstance(info, dict):
+            continue
+        vids = sorted(por_canal.get(str(canal_id), []), key=lambda x: -x["views"])
+        com_views = [v for v in vids if v["views"] > 0]
+        mediana = 0.0
+        if com_views:
+            vals = sorted(v["views"] for v in com_views)
+            meio = len(vals) // 2
+            mediana = float(vals[meio] if len(vals) % 2 else (vals[meio - 1] + vals[meio]) / 2)
+
+        def _resumo(v):
+            return {"videoId": v["videoId"], "tema": v.get("tema") or "",
+                    "titulo": v.get("titulo") or "", "views": v["views"],
+                    "retencao_pct": v.get("retencao_pct") or 0,
+                    "engajamento": v.get("engajamento") or 0}
+
+        canais[str(canal_id)] = {
+            "status": str(info.get("status") or ""),
+            "videos": len(vids),
+            "videos_com_views": len(com_views),
+            "mediana_views": mediana,
+            "views_90d": float((info.get("totais_90d") or {}).get("views") or 0),
+            "atualizado_em": str(info.get("atualizado_em") or desempenho.get("atualizado_em") or ""),
+            "melhores": [_resumo(v) for v in com_views[:3]],
+            "piores": [_resumo(v) for v in com_views[-3:]][::-1] if com_views else [],
+        }
+    return {"presente": True, "atualizado_em": str(desempenho.get("atualizado_em") or ""), "canais": canais}
+
+
+def _status_aprendizado(content_dir) -> dict:
+    """Presença/idade do aprendizado por canal (só leitura do JSON)."""
+    doc = _carregar_json(Path(content_dir) / "aprendizado-canais.json")
+    if not isinstance(doc, dict) or not isinstance(doc.get("canais"), dict):
+        return {"presente": False, "gerado_em": "", "canais": {}}
+    gerado = _quando(doc.get("gerado_em"))
+    idade_dias = (datetime.now(timezone.utc) - gerado).days if gerado else None
+    return {
+        "presente": True,
+        "gerado_em": str(doc.get("gerado_em") or ""),
+        "idade_dias": idade_dias,
+        "canais": {cid: bool(isinstance(info, dict) and not info.get("dados_insuficientes"))
+                   for cid, info in doc["canais"].items()},
+    }
+
+
 def gerar_recomendacoes(analise, referencia=None):
     """Recomendações determinísticas, cada uma com a evidência numérica que a gerou.
 
-    Regras (nenhuma usa dado de desempenho, porque não existe nenhum em disco):
+    Regras:
       R1  canal sem vídeo longo no histórico           -> diversificar formato
       R2  canal com maior gap >= 3 dias entre posts    -> risco de cadência
       R3  última publicação há >= 7 dias da referência -> produção parada
       R4  slots de grade pendentes sem video_id        -> grade incompleta
       R5  rodada com erro (qualquer status != ok)      -> investigar falha
       R6  um tipo de enigma >= 50% do total            -> variar enigma
-      R7  nenhum registro de desempenho em disco       -> fechar o ciclo (sempre presente)
+      R7  nenhum registro de desempenho em disco       -> fechar o ciclo (só sem dados)
+      R8  canal com desempenho: vencedor >= 2x mediana -> replicar o que funcionou
+      R9  canal com desempenho mas sem aprendizado     -> gerar o aprendizado
     """
     recs = []
     hist = analise["historico_temas"]
@@ -238,13 +319,45 @@ def gerar_recomendacoes(analise, referencia=None):
                          "texto": f"Enigmas do canal {canal} concentrados em '{top[0]}' "
                                   f"({top[1]} de {en['total']}); variar o tipo para evitar monotonia.",
                          "evidencia": {"tipo_mais_usado": top, "total": en["total"]}})
-    recs.append({"regra": "R7", "severidade": "alta", "canal": None,
-                 "texto": "Não existe nenhuma métrica de desempenho (views, CTR, retenção, inscritos) "
-                          "registrada em disco. Sem ela, nenhuma recomendação de CONTEÚDO pode ser baseada "
-                          "em resultado real; implementar a leitura do YouTube Analytics "
-                          "(escopos yt-analytics.readonly já solicitados no OAuth de robots/youtube.js) "
-                          "e gravar os resultados em content/desempenho-canais.json para fechar o ciclo.",
-                 "evidencia": {"campos_de_metrica_encontrados": hist["campos_de_metrica_encontrados"]}})
+    desempenho = analise.get("desempenho") or {}
+    aprendizado = analise.get("aprendizado") or {}
+    if not desempenho.get("presente"):
+        recs.append({"regra": "R7", "severidade": "alta", "canal": None,
+                     "texto": "Não existe nenhuma métrica de desempenho (views, retenção, inscritos) "
+                              "registrada em disco. Sem ela, nenhuma recomendação de CONTEÚDO pode ser baseada "
+                              "em resultado real; rodar: node robots/analytics_youtube.js --atualizar "
+                              "(escopos yt-analytics.readonly já solicitados no OAuth de robots/youtube.js) "
+                              "e depois: python robots/aprendizado_roteiro.py.",
+                     "evidencia": {"campos_de_metrica_encontrados": hist["campos_de_metrica_encontrados"]}})
+    else:
+        for canal, info in (desempenho.get("canais") or {}).items():
+            if info.get("status") != "OK" or not info.get("melhores"):
+                continue
+            melhor = info["melhores"][0]
+            mediana = info.get("mediana_views") or 0
+            fator = (melhor["views"] / mediana) if mediana else 0
+            pior = (info.get("piores") or [None])[0]
+            texto = (f"Canal {canal}: melhor vídeo '{melhor.get('titulo') or melhor.get('tema')}' "
+                     f"com {int(melhor['views'])} views ({fator:.1f}x a mediana de {int(mediana)}); "
+                     "replicar o formato/tema do vencedor nos próximos roteiros.")
+            if pior and pior.get("videoId") != melhor.get("videoId"):
+                texto += (f" Pior: '{pior.get('titulo') or pior.get('tema')}' com "
+                          f"{int(pior['views'])} views — evitar esse tema/ângulo.")
+            recs.append({"regra": "R8", "severidade": "media", "canal": canal, "texto": texto,
+                         "evidencia": {"melhor": melhor, "pior": pior, "mediana_views": mediana}})
+            tem_aprendizado = (aprendizado.get("canais") or {}).get(canal)
+            idade = aprendizado.get("idade_dias")
+            if not tem_aprendizado:
+                recs.append({"regra": "R9", "severidade": "media", "canal": canal,
+                             "texto": f"Canal {canal} tem métricas do Analytics mas nenhum aprendizado gerado; "
+                                      "rodar: python robots/aprendizado_roteiro.py "
+                                      "para alimentar os agentes com as regras aprendidas.",
+                             "evidencia": {"aprendizado_presente": False}})
+            elif isinstance(idade, int) and idade > 30:
+                recs.append({"regra": "R9", "severidade": "baixa", "canal": canal,
+                             "texto": f"Aprendizado do canal {canal} gerado há {idade} dias "
+                                      "(mais de 30); atualizar as métricas e regenerar o aprendizado.",
+                             "evidencia": {"aprendizado_idade_dias": idade}})
     return recs
 
 
@@ -270,6 +383,27 @@ def analisar(content_dir, referencia=None):
         canais_conectados = sum(1 for r in (integracao.get("resultados") or [])
                                 if isinstance(r, dict) and r.get("status") == "OK")
 
+    desempenho = analisar_desempenho(content_dir)
+    aprendizado = _status_aprendizado(content_dir)
+    if desempenho.get("presente"):
+        limites = {
+            "sem_dados_de_desempenho": False,
+            "descricao": "Há métricas reais do YouTube Analytics em "
+                         "content/desempenho-canais.json; as recomendações R8 (vencedores/fracos) "
+                         "derivam de views reais por vídeo. Limites: a API do Analytics não "
+                         "expõe CTR por vídeo (o aprendizado usa views, retenção e engajamento) "
+                         "nem dimensão de hora (sem melhores horários — só melhores dias).",
+        }
+    else:
+        limites = {
+            "sem_dados_de_desempenho": True,
+            "descricao": "Nenhum arquivo em content/ registra views, CTR, retenção, "
+                         "inscritos ou horas de exibição. As recomendações abaixo derivam "
+                         "apenas de volume, cadência, cobertura de grade e erros de execução. "
+                         "Nada aqui mede se um tema, gancho ou formato FUNCIONOU com a audiência. "
+                         "Para fechar o ciclo: node robots/analytics_youtube.js --atualizar.",
+        }
+
     analise = {
         "versao": VERSAO,
         "gerado_em": datetime.now(timezone.utc).isoformat(),
@@ -280,13 +414,9 @@ def analisar(content_dir, referencia=None):
         "rodadas": rodadas,
         "grades": grades,
         "canais_conectados_integracao_status": canais_conectados,
-        "limites": {
-            "sem_dados_de_desempenho": True,
-            "descricao": "Nenhum arquivo em content/ registra views, CTR, retenção, "
-                         "inscritos ou horas de exibição. As recomendações abaixo derivam "
-                         "apenas de volume, cadência, cobertura de grade e erros de execução. "
-                         "Nada aqui mede se um tema, gancho ou formato FUNCIONOU com a audiência.",
-        },
+        "desempenho": desempenho,
+        "aprendizado": aprendizado,
+        "limites": limites,
     }
     analise["recomendacoes"] = gerar_recomendacoes(analise, referencia=referencia)
     return analise

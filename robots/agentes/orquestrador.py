@@ -22,6 +22,14 @@ agentes (8), ``content/canais.json``, os bancos locais
 (``robots/agentes/bancos/``) e a EXISTÊNCIA dos arquivos de
 credencial do YouTube por canal (só ``os.path.exists`` — nenhum
 valor de credencial é lido).
+
+APRENDIZADO: quando ``VIDEO_MAKER_APRENDIZADO`` está ligado (padrão,
+igual ao checkbox da GUI) e existe ``content/aprendizado-canais.json``
+(gerado por ``robots/aprendizado_roteiro.py`` a partir do YouTube
+Analytics), o orquestrador injeta as regras aprendidas do canal em
+``entrada["aprendizado"]`` para os agentes (radar evita temas fracos,
+roteiro/estratégia/thumbnail preferem ganchos e títulos vencedores).
+Sem o arquivo, o pipeline funciona exatamente como antes.
 """
 from __future__ import annotations
 
@@ -43,6 +51,7 @@ from .bancos import (
     validar_roteiro_short,
 )
 from .bancos.anti_repeticao import carregar_usados, ja_usado, sugerir_variacao
+from .bancos.aprendizado import carregar_aprendizado, carregar_aprendizado_geral
 from .compat import chamar_agente_json
 from .erros import AgenteErro
 from .texto import normalizar_texto_fala
@@ -81,6 +90,7 @@ BANCOS_OBRIGATORIOS = (
     "regras_virais.py",
     "seo.py",
     "anti_repeticao.py",
+    "aprendizado.py",
 )
 
 # Tentativas por etapa antes do fallback estruturado (determinístico).
@@ -134,6 +144,34 @@ def _tem_token_canal(canal_id: str) -> bool:
         ROOT / "credentials" / f"youtube-tokens-{seguro}.json",
     )
     return any(os.path.exists(p) for p in candidatos)
+
+
+def _carregar_aprendizado_local(canal_id: str) -> tuple[dict, str, str, bool]:
+    """Regras aprendidas do canal (só leitura de ``content/aprendizado-canais.json``).
+
+    Devolve (aprendizado, fonte, gerado_em, aplicado). Sem arquivo, sem o
+    canal ou com dados insuficientes, devolve a estrutura vazia e
+    aplicado=False — o pipeline funciona exatamente como antes (o aprendizado
+    só ADICIONA preferências; nunca muda o comportamento por falta dele).
+    """
+    try:
+        aprendizado = carregar_aprendizado(canal_id)
+    except Exception:
+        return {}, "nenhuma", "", False
+    if not isinstance(aprendizado, dict):
+        return {}, "nenhuma", "", False
+    gerado_em = str(aprendizado.get("gerado_em") or "")
+    aplicado = bool(
+        not aprendizado.get("dados_insuficientes")
+        and (
+            aprendizado.get("ganchos_vencedores")
+            or aprendizado.get("titulos_modelo")
+            or aprendizado.get("evitar_temas")
+            or aprendizado.get("angulos_vencedores")
+        )
+    )
+    fonte = "content/aprendizado-canais.json" if gerado_em else "nenhuma"
+    return aprendizado, fonte, gerado_em, aplicado
 
 
 def _normalizar_tendencias(brutas) -> list[dict]:
@@ -377,10 +415,15 @@ def _fallback_estruturado(nome: str, entrada: dict, erro: str) -> dict:
 
 
 class OrquestradorCentral:
-    def __init__(self, canal_id: str = "jhonatansatiro1", **kwargs):
+    def __init__(self, canal_id: str = "jhonatansatiro1", usar_aprendizado: bool | None = None, **kwargs):
         self.canal_id = canal_id
         self.agentes = [NOMES_EXIBICAO[n] for n in REGISTRO_AGENTES]
         self._logs: list[str] = []
+        # Aprendizado: None -> lê VIDEO_MAKER_APRENDIZADO ("0" desliga;
+        # padrão ligado, igual ao checkbox da GUI em robots/app_gui.py).
+        if usar_aprendizado is None:
+            usar_aprendizado = os.environ.get("VIDEO_MAKER_APRENDIZADO", "1") != "0"
+        self.usar_aprendizado = bool(usar_aprendizado)
 
     # -- log ---------------------------------------------------------------
     def _log(self, mensagem: str) -> None:
@@ -498,9 +541,27 @@ class OrquestradorCentral:
         self._log(f"pipeline iniciado: tema={entrada_base['tema']!r} tipo={entrada_base['tipo']} cadeia={cadeia}")
         if tendencias:
             self._log(f"tendências reais: {len(tendencias)} item(ns) via {plano.get('tendencias_fonte') or 'plano'}")
+        # Aprendizado do canal (só leitura local; sem arquivo, segue sem ele).
+        aprendizado: dict = {}
+        aprendizado_fonte = "nenhuma"
+        aprendizado_gerado_em = ""
+        aprendizado_aplicado = False
+        if self.usar_aprendizado:
+            aprendizado, aprendizado_fonte, aprendizado_gerado_em, aprendizado_aplicado = (
+                _carregar_aprendizado_local(entrada_base.get("canal_id") or self.canal_id)
+            )
+            if aprendizado_aplicado:
+                self._log(
+                    f"aprendizado aplicado: {len(aprendizado.get('ganchos_vencedores') or [])} gancho(s), "
+                    f"{len(aprendizado.get('titulos_modelo') or [])} título(s) modelo, "
+                    f"{len(aprendizado.get('evitar_temas') or [])} termo(s) a evitar "
+                    f"(fonte: {aprendizado_fonte})"
+                )
         resultados: dict[str, dict] = {}
         for nome in cadeia:
             entrada = dict(entrada_base)
+            if self.usar_aprendizado and aprendizado:
+                entrada["aprendizado"] = aprendizado
             # Radar recebe as tendências reais (só ele as consome).
             if nome == "radar" and tendencias:
                 entrada["tendencias"] = tendencias
@@ -535,6 +596,9 @@ class OrquestradorCentral:
             "status": status,
             "agentes_ok": f"{ok}/{len(resultados)}",
             "etapas_recuperadas": recuperadas,
+            "aprendizado_aplicado": aprendizado_aplicado,
+            "aprendizado_fonte": aprendizado_fonte,
+            "aprendizado_gerado_em": aprendizado_gerado_em,
             "resultados": resultados,
             "logs": list(self._logs),
         }
@@ -661,6 +725,15 @@ class OrquestradorCentral:
         if sem_token:
             motivos.append(f"sem token do YouTube: {', '.join(sem_token)}")
 
+        # 6) Aprendizado (informativo; ausência NÃO degrada — o pipeline
+        # funciona sem ele, apenas sem preferências aprendidas).
+        try:
+            _doc_apr, _gerado_apr = carregar_aprendizado_geral()
+            aprendizado_presente = bool(_doc_apr.get("canais"))
+            aprendizado_gerado_em = _gerado_apr
+        except Exception:
+            aprendizado_presente, aprendizado_gerado_em = False, ""
+
         status_geral = "ok" if not motivos else "degradado"
         return {
             "canais_ativos": canais_ok,
@@ -671,10 +744,12 @@ class OrquestradorCentral:
             "api_externa": False,
             "canais": canais_info,
             "canais_sem_token": sem_token,
+            "aprendizado_presente": aprendizado_presente,
+            "aprendizado_gerado_em": aprendizado_gerado_em,
             "status_geral": status_geral,
             "motivo": "; ".join(motivos) if motivos else "",
         }
 
 
-def obter_orquestrador(canal_id: str = "jhonatansatiro1") -> OrquestradorCentral:
-    return OrquestradorCentral(canal_id)
+def obter_orquestrador(canal_id: str = "jhonatansatiro1", usar_aprendizado: bool | None = None) -> OrquestradorCentral:
+    return OrquestradorCentral(canal_id, usar_aprendizado=usar_aprendizado)

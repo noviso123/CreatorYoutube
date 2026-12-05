@@ -368,8 +368,16 @@ def gerar_roteiro_short(
     total_partes: int = 0,
     text_file: str = "",
     descricao_extra: str = "",
+    aprendizado: dict | None = None,
 ) -> dict:
-    """Gera roteiro completo de Short (85-120s) em uma única chamada aos agentes determinísticos (sem API)."""
+    """Gera roteiro completo de Short (85-120s) em uma única chamada aos agentes determinísticos (sem API).
+
+    ``aprendizado`` (opcional): regras aprendidas do canal (ver
+    ``robots/agentes/bancos/aprendizado.py``). Quando presente, o Bloco 1
+    (gancho zero) é substituído por um modelo aprendido — SÓ no caminho
+    dos agentes; o caminho manual (``text_file``) retorna antes, com
+    fidelidade 100% ao texto do usuário, sem tocar no aprendizado.
+    """
     lang_cod, idioma_nome, perfil_pais = _resolver_idioma_e_pais(lang)
     if os.environ.get("VIDEO_MAKER_TEMA_LIVRE") == "1":
         nicho_ok = "Tema Geral / Público Amplo (NÃO force metáforas do nicho de tecnologia/IA se o assunto for de outra área; use linguagem popular e direta)"
@@ -646,6 +654,29 @@ Retorne EXATAMENTE este JSON:
 
     if not isinstance(dados, dict) or not blocos_limpos:
         raise RuntimeError("Os agentes determinísticos retornaram estrutura inválida para o roteiro do Short.")
+
+    # Aprendizado: gancho aprendido (do Analytics) substitui o Bloco 1
+    # (gancho zero) quando o modelo formatado com o tema tem 4–12 palavras.
+    # A limpeza da "Regra Gancho Zero" logo abaixo também vale para o texto
+    # aprendido (remove pontuações que pausam o TTS no início).
+    if aprendizado:
+        try:
+            from robots.agentes.bancos.aprendizado import ganchos_preferidos as _gp
+        except Exception:
+            try:
+                from agentes.bancos.aprendizado import ganchos_preferidos as _gp  # type: ignore
+            except Exception:
+                _gp = None  # type: ignore
+        if _gp is not None:
+            _modelos = _gp(aprendizado)
+            if _modelos and blocos_limpos:
+                import hashlib as _hashlib
+
+                _idx = int(_hashlib.md5(str(termo).encode("utf-8")).hexdigest(), 16) % len(_modelos)
+                _gancho = _modelos[_idx].replace("{tema}", termo)
+                if 4 <= len(_gancho.split()) <= 12:
+                    blocos_limpos[0]["texto"] = _gancho
+                    print("> [roteiro] Aprendizado: gancho do Bloco 1 substituído por modelo aprendido.", flush=True)
 
     # Regra Gancho Zero (0.0s–3.0s): remove pontuações intermediárias do Bloco 0 que causam pausa no Edge-TTS
     if blocos_limpos and blocos_limpos[0].get("texto"):

@@ -839,6 +839,21 @@ def main():
             }
         else:
             print("PROGRESSO: 8 | Gerando roteiro Short (agentes)", flush=True)
+            # Aprendizado (VIDEO_MAKER_APRENDIZADO=1, padrão ligado — mesmo
+            # padrão do checkbox da GUI): carrega as regras aprendidas do
+            # canal e passa ao roteiro (só o gancho do Bloco 1). "0" ignora.
+            _apr_short = None
+            if os.environ.get("VIDEO_MAKER_APRENDIZADO", "1") != "0":
+                try:
+                    from robots.agentes.bancos.aprendizado import carregar_aprendizado as _carregar_apr
+                    _canal_apr = str(os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip()
+                    if _canal_apr:
+                        _apr_short = _carregar_apr(_canal_apr)
+                        if not _apr_short.get("dados_insuficientes"):
+                            print(f"> [shorts-maker] Aprendizado do canal {_canal_apr} carregado.", flush=True)
+                except Exception as _err_apr:
+                    print(f"> [shorts-maker] Aviso: aprendizado indisponível ({_err_apr}); seguindo sem ele.", flush=True)
+                    _apr_short = None
             pacote_rot = _ROT_DIRECT.gerar_roteiro_short(
                 termo=termo_fala or termo,
                 lang=lang_ativo or "pt-BR",
@@ -846,6 +861,7 @@ def main():
                 total_partes=total_p,
                 text_file=getattr(args, "text_file", "") or "",
                 descricao_extra=_desc_extra_sh,
+                aprendizado=_apr_short,
             )
         blocos = []
         consultas_visuais_rot = []
