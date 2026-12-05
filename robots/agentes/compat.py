@@ -23,18 +23,35 @@ import json
 import re
 
 from .bancos import (
+    ANGULOS,
     ATOS_LONGO,
     FASES_LONGO,
     FASES_SHORT,
     PALAVRAS_PROIBIDAS_GLOBAIS,
     bloco_short,
     cena_longa,
-    gancho_para,
+    compor_gancho,
     listar_angulos,
+    montar_descricao_variada,
+    montar_headline_thumb_variada,
+    montar_tags,
+    montar_titulo_variado,
+    nicho_do_canal,
     palavras_chave_en,
+    registrar_uso,
     traduzir_busca_visual,
 )
-from .texto import normalizar_texto_fala
+from .texto import extrair_fatos, normalizar_texto_fala
+
+# Aprendizado (banco robots/agentes/bancos/aprendizado.py, de outro
+# worker): ângulos vencedores do canal viram preferência na composição
+# do gancho. Ausência do banco não quebra nada.
+try:
+    from .bancos import angulos_preferidos as _angulos_preferidos_apr  # type: ignore
+    from .bancos import carregar_aprendizado as _carregar_aprendizado  # type: ignore
+except Exception:
+    _angulos_preferidos_apr = None  # type: ignore
+    _carregar_aprendizado = None  # type: ignore
 
 __all__ = [
     "chamar_agente",
@@ -280,6 +297,13 @@ _PREFIXOS_ANGULO = {
     "contraste": "O outro lado de {tema}",
     "misterio": "O mistério de {tema}",
     "desafio": "O desafio de {tema}",
+    "evidencia": "A evidência sobre {tema}",
+    "alerta": "O alerta sobre {tema}",
+    "arquivo": "O arquivo de {tema}",
+    "curiosidade": "A curiosidade sobre {tema}",
+    "emocao": "A emoção por trás de {tema}",
+    "conspiracao": "O que tentaram esconder sobre {tema}",
+    "teste": "O teste sobre {tema}",
 }
 
 
@@ -312,10 +336,38 @@ def _indice_base(tema: str, modulo: int) -> int:
     return int(hashlib.md5(str(tema or "").encode("utf-8")).hexdigest(), 16) % modulo
 
 
-def _gerar_radar(prompt: str, tema: str) -> dict:
+def _extrair_canal(prompt: str) -> str:
+    """Canal a partir do prompt ("Canal: <id>"); "" quando ausente/(geral)."""
+    m = re.search(r"Canal:\s*([^\n,]{1,60})", str(prompt or ""), flags=re.I)
+    if not m:
+        return ""
+    canal = m.group(1).strip().strip("\"'")
+    return "" if canal.lower() in {"(geral)", "geral", "nenhum"} else canal
+
+
+def _preferencias_gancho(canal: str) -> dict:
+    """Preferências de ângulo do aprendizado do canal (hook, nunca obrigatório).
+
+    Só ângulos que existem no banco de ganchos são repassados; sem
+    aprendizado (ou sem ângulos válidos), devolve {} e a composição
+    usa a ordem padrão do nicho.
+    """
+    if not canal or _carregar_aprendizado is None or _angulos_preferidos_apr is None:
+        return {}
+    try:
+        aprend = _carregar_aprendizado(canal)
+        preferidos = [a for a in _angulos_preferidos_apr(aprend) if a in ANGULOS]
+        return {"angulos_preferidos": preferidos} if preferidos else {}
+    except Exception:
+        return {}
+
+
+def _gerar_radar(prompt: str, tema: str, canal: str = "", registrar: bool = True) -> dict:
     quantidade = _extrair_quantidade(prompt, 10)
     tendencias = _extrair_tendencias(prompt)
     angulos = listar_angulos()
+    nicho = nicho_do_canal(canal) if canal else "geral"
+    preferencias = _preferencias_gancho(canal)
 
     # Round-robin por fonte (ordem estável de 1ª aparição): todas as
     # fontes do prompt aparecem no resultado — antes, só a primeira
@@ -347,13 +399,22 @@ def _gerar_radar(prompt: str, tema: str) -> dict:
     for i, tend in enumerate(tendencias):
         if len(itens) >= quantidade:
             break
-        angulo = angulos[i % len(angulos)]
+        # Ângulo por hash do tema + posição: temas diferentes começam
+        # em ângulos diferentes, e os itens da mesma lista se espalham.
+        angulo = angulos[(_indice_base(tend["tema"], len(angulos)) + i) % len(angulos)]
         t = tend["tema"]
+        gancho = compor_gancho(
+            t, angulo=angulo, semente=i, nicho=nicho,
+            fatos=extrair_fatos(t), canal=canal or None,
+            preferencias=preferencias or None,
+        )
+        if canal and registrar:
+            registrar_uso(canal, "gancho", gancho)
         itens.append(
             {
                 "tema": t,
-                "prefixo": _PREFIXOS_ANGULO[angulo].format(tema=t),
-                "gancho": gancho_para(t, angulo, i),
+                "prefixo": _PREFIXOS_ANGULO.get(angulo, "A história de {tema}").format(tema=t),
+                "gancho": gancho,
                 "angulo": angulo,
                 "fonte": tend["fonte"],
             }
@@ -372,12 +433,19 @@ def _gerar_radar(prompt: str, tema: str) -> dict:
             continue
         vistos.add(variacao.lower())
         i = len(itens)
-        angulo = angulos[i % len(angulos)]
+        angulo = angulos[(_indice_base(variacao, len(angulos)) + i) % len(angulos)]
+        gancho = compor_gancho(
+            variacao, angulo=angulo, semente=i, nicho=nicho,
+            fatos=extrair_fatos(variacao), canal=canal or None,
+            preferencias=preferencias or None,
+        )
+        if canal and registrar:
+            registrar_uso(canal, "gancho", gancho)
         itens.append(
             {
                 "tema": variacao,
-                "prefixo": _PREFIXOS_ANGULO[angulo].format(tema=variacao),
-                "gancho": gancho_para(variacao, angulo, i),
+                "prefixo": _PREFIXOS_ANGULO.get(angulo, "A história de {tema}").format(tema=variacao),
+                "gancho": gancho,
                 "angulo": angulo,
                 "fonte": "Tendências",
             }
@@ -386,17 +454,31 @@ def _gerar_radar(prompt: str, tema: str) -> dict:
     return {"temas": itens[:quantidade]}
 
 
-def _gerar_roteiro_short(prompt: str, tema: str) -> dict:
+def _gerar_roteiro_short(prompt: str, tema: str, canal: str = "") -> dict:
     base = _indice_base(tema, 3)
+    # Semente do canal: canais diferentes rotacionam os templates de
+    # fase de forma diferente para o mesmo tema.
+    semente_canal = _indice_base(canal, 3) if canal else 0
+    fatos = extrair_fatos(tema)
     blocos = [
-        {"fase": fase, "texto": bloco_short(fase, tema, base + i)}
+        {
+            "fase": fase,
+            "texto": bloco_short(
+                fase, tema, base + i,
+                semente=semente_canal, canal=canal, fatos=fatos,
+            ),
+        }
         for i, fase in enumerate(FASES_SHORT)
     ]
+    if canal and blocos:
+        registrar_uso(canal, "gancho", str(blocos[0].get("texto") or ""))
     return {"blocos": blocos}
 
 
-def _gerar_roteiro_longo(prompt: str, tema: str) -> dict:
+def _gerar_roteiro_longo(prompt: str, tema: str, canal: str = "") -> dict:
     base = _indice_base(tema, 2)
+    nicho = nicho_do_canal(canal) if canal else "geral"
+    fatos = extrair_fatos(tema)
     # Extensão de roteiro existente: só as cenas novas pedidas.
     if re.search(r"Acrescente exatamente \d+ cenas|Continue aprofundando", prompt, flags=re.I):
         quantidade = _extrair_quantidade(prompt, 4)
@@ -421,27 +503,27 @@ def _gerar_roteiro_longo(prompt: str, tema: str) -> dict:
                 "chapter": ATOS_LONGO[i % len(ATOS_LONGO)],
             }
         )
+    titulo = montar_titulo_variado(
+        tema, semente=base, nicho=nicho, fatos=fatos, canal=canal or None,
+    )
+    descricao = montar_descricao_variada(tema, titulo, semente=base, nicho=nicho, canal=canal or None)
+    tags = montar_tags(tema, nicho=nicho)
+    headline = montar_headline_thumb_variada(
+        tema, semente=base, nicho=nicho, canal=canal or None,
+    )
+    if canal:
+        registrar_uso(canal, "titulo", titulo)
+        registrar_uso(canal, "headline", headline)
     return {
-        "title": f"{tema}: Os Documentos e Detalhes Que Quase Ninguém Viu",
-        "description": (
-            f"Análise completa e investigativa sobre {tema}. Descubra os bastidores, "
-            f"provas e detalhes ocultos revelados na história.\n\n"
-            f"#Misterios #Investigacao #FatosReais"
-        ),
-        "tags": [
-            tema.lower(),
-            f"{tema.lower()} historia",
-            "misterios reais",
-            "arquivos secretos",
-            "fatos ocultos",
-            "curiosidades",
-        ],
-        "headlineThumb": f"{tema.upper()[:18]} OCULTO",
+        "title": titulo,
+        "description": descricao,
+        "tags": tags,
+        "headlineThumb": headline,
         "sentences": sentences,
     }
 
 
-def _gerar_visual(prompt: str, tema: str) -> dict:
+def _gerar_visual(prompt: str, tema: str, canal: str = "") -> dict:
     cenas_entrada = _extrair_cenas_prompt(prompt)
     proibidos_globais = list(
         dict.fromkeys(PALAVRAS_PROIBIDAS_GLOBAIS + _extrair_proibidos_prompt(prompt))
@@ -473,15 +555,18 @@ def _gerar_visual(prompt: str, tema: str) -> dict:
     return {"palavras_proibidas": proibidos_globais, "cenas": cenas}
 
 
-def _gerar_padrao(prompt: str, tema: str) -> dict:
+def _gerar_padrao(prompt: str, tema: str, canal: str = "") -> dict:
     """Perfil genérico: superconjunto usado pelos chamadores antigos.
 
     Contém ``temas`` (app_gui/radar), ``cenas`` + ``palavras_proibidas``
     (diretor_visual) e ``queries`` (materiais) — cada chamador lê a
-    chave que precisa.
+    chave que precisa. O radar interno roda com ``registrar=False``:
+    os temas dele aqui são só um superconjunto para os chamadores, não
+    vídeos produzidos — registrar os ganchos deles poluiria a memória
+    de uso e empurraria os ganchos reais para fora do cooldown.
     """
-    radar = _gerar_radar(prompt, tema)
-    visual = _gerar_visual(prompt, tema)
+    radar = _gerar_radar(prompt, tema, canal, registrar=False)
+    visual = _gerar_visual(prompt, tema, canal)
     queries = [c["busca_visual"] for c in visual["cenas"]]
     return {
         "temas": radar["temas"],
@@ -519,6 +604,7 @@ def chamar_agente_json(
     perfil: str = "padrao",
     max_tentativas_json: int = 2,
     forcar_fallback: bool = False,
+    canal: str | None = None,
     **kwargs,
 ) -> dict | list:
     """Gera a estrutura do perfil pedido, 100% local e determinística.
@@ -526,12 +612,15 @@ def chamar_agente_json(
     ``max_tokens``/``temperature``/``top_p``/``timeout``/
     ``max_tentativas_json``/``forcar_fallback`` (e quaisquer kwargs
     extras) são aceitos e ignorados — existem só para compatibilidade
-    com chamadores antigos. Nunca há chamada de rede nem exceção por
-    falta de serviço externo.
+    com chamadores antigos. ``canal`` (ou a linha ``Canal: <id>`` no
+    prompt) define o nicho (voz) e a memória de uso dos bancos, para
+    dois vídeos seguidos do mesmo canal não repetirem gancho/título.
+    Nunca há chamada de rede nem exceção por falta de serviço externo.
     """
     tema = _extrair_tema(prompt)
+    canal_resolvido = str(canal or _extrair_canal(str(prompt or "")) or "").strip()
     gerador = _GERADORES.get((perfil or "padrao").strip().lower(), _gerar_padrao)
-    return gerador(str(prompt or ""), tema)
+    return gerador(str(prompt or ""), tema, canal_resolvido)
 
 
 def chamar_agente(

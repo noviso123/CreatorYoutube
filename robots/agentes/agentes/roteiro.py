@@ -28,6 +28,26 @@ except Exception:  # pragma: no cover - compat antiga / outro layout
         except Exception:
             chamar_agente_json = None  # type: ignore
 
+# Aprendizado (banco robots/agentes/bancos/aprendizado.py): substitui o
+# bloco gancho do Short por modelo aprendido. Ausência não quebra nada.
+try:
+    from ..bancos.aprendizado import ganchos_preferidos as _ganchos_preferidos  # type: ignore
+except Exception:
+    try:
+        from robots.agentes.bancos.aprendizado import ganchos_preferidos as _ganchos_preferidos  # type: ignore
+    except Exception:
+        _ganchos_preferidos = None  # type: ignore
+
+# Fatos concretos do tema (extrair_fatos): o gancho/título prefere o
+# nome próprio/ano do tema em vez do genérico. Ausência não quebra nada.
+try:
+    from ..texto import extrair_fatos as _extrair_fatos  # type: ignore
+except Exception:
+    try:
+        from robots.agentes.texto import extrair_fatos as _extrair_fatos  # type: ignore
+    except Exception:
+        _extrair_fatos = None  # type: ignore
+
 # Banco real (outro worker já criou robots/agentes/bancos/):
 # FASES_SHORT = ["gancho", "contexto", "evidencia_1", "evidencia_2",
 # "contraponto", "virada", "consequencia", "cta"] e
@@ -85,21 +105,60 @@ def _indice_base(tema: str, modulo: int) -> int:
     return int(hashlib.md5(str(tema or "").encode("utf-8")).hexdigest(), 16) % modulo
 
 
-def _fases_short(tema: str) -> list[tuple[str, str]]:
+def _aplicar_gancho_aprendido(resultado: dict, entrada: dict) -> bool:
+    """Substitui o bloco gancho do Short por modelo aprendido (se houver).
+
+    Só vale para Short, só quando o modelo formatado com o tema tem
+    4–12 palavras (regra do playbook para o gancho) e só quando o
+    roteiro tem bloco de fase "gancho". Escolha determinística por hash
+    do tema. Sem aprendizado, não muda nada. Devolve True quando aplicou.
+    """
+    if _ganchos_preferidos is None or resultado.get("tipo") != "short":
+        return False
+    aprendizado = entrada.get("aprendizado") if isinstance(entrada, dict) else None
+    modelos = _ganchos_preferidos(aprendizado) if isinstance(aprendizado, dict) else []
+    roteiro = resultado.get("roteiro") or {}
+    blocos = roteiro.get("blocos") or []
+    if not modelos or not blocos:
+        return False
+    tema = str(resultado.get("tema") or entrada.get("tema") or "").strip()
+    if not tema:
+        return False
+    texto = modelos[_indice_base(tema, len(modelos))].replace("{tema}", tema)
+    if not 4 <= len(texto.split()) <= 12:
+        return False
+    for bloco in blocos:
+        if isinstance(bloco, dict) and str(bloco.get("fase") or "") == "gancho":
+            bloco["texto"] = texto
+            return True
+    return False
+
+
+def _fases_short(tema: str, canal: str = "") -> list[tuple[str, str]]:
     # Banco real: lista de nomes de fase + bloco_short(fase, tema, i).
     if (
         isinstance(_FASES_SHORT_BANCO, (list, tuple)) and _FASES_SHORT_BANCO
         and callable(_bloco_short_banco)
     ):
         base = _indice_base(tema, 3)
+        # Semente do canal: canais diferentes rotacionam os templates
+        # de fase de forma diferente para o mesmo tema.
+        semente_canal = _indice_base(canal, 3) if canal else 0
+        fatos = _extrair_fatos(tema) if callable(_extrair_fatos) else {}
         return [
-            (str(fase), str(_bloco_short_banco(str(fase), tema, base + i)))
+            (
+                str(fase),
+                str(_bloco_short_banco(
+                    str(fase), tema, base + i,
+                    semente=semente_canal, canal=canal, fatos=fatos,
+                )),
+            )
             for i, fase in enumerate(_FASES_SHORT_BANCO)
         ]
     return [(fase, modelo.format(tema=tema)) for fase, modelo in _FASES_SHORT_FALLBACK]
 
 
-def _fases_longo(tema: str) -> list[tuple[str, str, str]]:
+def _fases_longo(tema: str, canal: str = "") -> list[tuple[str, str, str]]:
     # Banco real: FASES_LONGO + cena_longa(fase, tema, i) + ATOS_LONGO.
     if (
         isinstance(_FASES_LONGO_BANCO, (list, tuple)) and _FASES_LONGO_BANCO
@@ -107,10 +166,11 @@ def _fases_longo(tema: str) -> list[tuple[str, str, str]]:
     ):
         atos = list(_ATOS_LONGO_BANCO) if isinstance(_ATOS_LONGO_BANCO, (list, tuple)) else []
         base = _indice_base(tema, 2)
+        semente_canal = _indice_base(canal, 2) if canal else 0
         return [
             (
                 atos[i % len(atos)] if atos else str(fase),
-                str(_cena_longa_banco(str(fase), tema, base + i)),
+                str(_cena_longa_banco(str(fase), tema, base + i, semente=semente_canal, canal=canal)),
                 str(fase),
             )
             for i, fase in enumerate(_FASES_LONGO_BANCO)
@@ -132,6 +192,8 @@ class AgenteRoteiro(AgenteBase):
             resultado = self._roteiro_local(TEMA_PADRAO, False)
             resultado["recuperado"] = True
             resultado["reparado"] = True
+        if _aplicar_gancho_aprendido(resultado, entrada):
+            self._log("aprendizado: gancho do Short substituído por modelo aprendido.")
         resultado.setdefault("agente", self.nome)
         resultado.setdefault("status", "ok")
         resultado.setdefault("reparado", False)
@@ -152,6 +214,7 @@ class AgenteRoteiro(AgenteBase):
 
     def _gerar(self, entrada: dict) -> dict:
         tema = str(entrada.get("tema") or "").strip()
+        canal = str(entrada.get("canal") or entrada.get("canal_id") or "").strip()
         tipo = str(entrada.get("tipo") or "short").lower()
         idioma = str(entrada.get("idioma") or "pt-BR")
         recuperado = not tema
@@ -177,13 +240,13 @@ class AgenteRoteiro(AgenteBase):
                         "com blocos numerados (cada bloco: fase, texto). "
                         "Retorne APENAS JSON: {\"blocos\": [{\"fase\": \"...\", \"texto\": \"...\"}]}"
                     )
-                resp = chamar_agente_json(instrucao, system="Responda APENAS JSON válido.", perfil=perfil)
+                resp = chamar_agente_json(instrucao, system="Responda APENAS JSON válido.", perfil=perfil, canal=canal or None)
                 if isinstance(resp, dict) and (resp.get("blocos") or resp.get("sentences")):
                     self._log(f"geração via template compat (perfil {perfil}).")
                     return {
                         "agente": self.nome, "status": "ok",
                         "tipo": "longo" if longo else "short", "roteiro": resp,
-                        "tema": tema,
+                        "tema": tema, "canal": canal,
                         "fonte_geracao": "compat_" + perfil, "recuperado": recuperado,
                     }
             except Exception as exc:
@@ -191,11 +254,11 @@ class AgenteRoteiro(AgenteBase):
 
         # 2) Gerador local determinístico, a partir das fases.
         self._log("geração via gerador local determinístico.")
-        resultado = self._roteiro_local(tema, longo)
+        resultado = self._roteiro_local(tema, longo, canal)
         resultado["recuperado"] = recuperado
         return resultado
 
-    def _roteiro_local(self, tema: str, longo: bool) -> dict:
+    def _roteiro_local(self, tema: str, longo: bool, canal: str = "") -> dict:
         if longo:
             sentences = [
                 {
@@ -203,19 +266,19 @@ class AgenteRoteiro(AgenteBase):
                     "visual_query": f"{tema} {capitulo}".strip(),
                     "chapter": capitulo,
                 }
-                for capitulo, modelo, _chave in _fases_longo(tema)
+                for capitulo, modelo, _chave in _fases_longo(tema, canal)
             ]
             roteiro = {"sentences": sentences}
         else:
             blocos = [
                 {"fase": fase, "texto": texto}
-                for fase, texto in _fases_short(tema)
+                for fase, texto in _fases_short(tema, canal)
             ]
             roteiro = {"blocos": blocos}
         return {
             "agente": self.nome, "status": "ok",
             "tipo": "longo" if longo else "short", "roteiro": roteiro,
-            "tema": tema,
+            "tema": tema, "canal": canal,
             "fonte_geracao": "deterministico_local", "recuperado": False,
         }
 
@@ -251,10 +314,12 @@ class AgenteRoteiro(AgenteBase):
         # Reparo determinístico: regenera o roteiro local completo,
         # preservando o tema original quando ele existe na saída.
         tema = str(resultado.get("tema") or TEMA_PADRAO).strip() or TEMA_PADRAO
+        canal = str(resultado.get("canal") or "").strip()
         longo = resultado.get("tipo") == "longo"
-        novo = self._roteiro_local(tema, longo)
+        novo = self._roteiro_local(tema, longo, canal)
         resultado["roteiro"] = novo["roteiro"]
         resultado["tipo"] = novo["tipo"]
         resultado["tema"] = tema
+        resultado["canal"] = canal
         resultado["fonte_geracao"] = "deterministico_local"
         return resultado

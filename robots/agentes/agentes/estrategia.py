@@ -30,12 +30,50 @@ except Exception:  # pragma: no cover - compat antiga / outro layout
         except Exception:
             chamar_agente_json = None  # type: ignore
 
+# Aprendizado (banco robots/agentes/bancos/aprendizado.py): antepõe
+# títulos-modelo aprendidos. Ausência não quebra nada.
+try:
+    from ..bancos.aprendizado import titulos_modelo as _titulos_modelo  # type: ignore
+except Exception:
+    try:
+        from robots.agentes.bancos.aprendizado import titulos_modelo as _titulos_modelo  # type: ignore
+    except Exception:
+        _titulos_modelo = None  # type: ignore
+
 _STOPWORDS = {
     "o", "a", "os", "as", "um", "uma", "de", "do", "da", "dos", "das",
     "em", "no", "na", "nos", "nas", "para", "por", "com", "sem", "que",
     "se", "e", "ou", "como", "sobre", "entre", "ao", "aos", "à", "às",
     "foi", "são", "é", "muito", "mais", "não", "nao",
 }
+
+# Banco de SEO expandido (15 modelos de título, 5 descrições, tags por
+# nicho, memória de uso): o gerador local monta título/descrição/tags
+# por ``montar_titulo_variado`` / ``montar_descricao_variada`` /
+# ``montar_tags`` em vez de 5 modelos fixos. Ausência do banco não
+# quebra nada — cai para os modelos inline abaixo.
+try:
+    from ..bancos import montar_descricao_variada as _montar_descricao_variada  # type: ignore
+    from ..bancos import montar_tags as _montar_tags  # type: ignore
+    from ..bancos import montar_titulo_variado as _montar_titulo_variado  # type: ignore
+    from ..bancos import nicho_do_canal as _nicho_do_canal  # type: ignore
+    from ..bancos import registrar_uso as _registrar_uso  # type: ignore
+    from ..texto import extrair_fatos as _extrair_fatos  # type: ignore
+except Exception:
+    try:
+        from robots.agentes.bancos import montar_descricao_variada as _montar_descricao_variada  # type: ignore
+        from robots.agentes.bancos import montar_tags as _montar_tags  # type: ignore
+        from robots.agentes.bancos import montar_titulo_variado as _montar_titulo_variado  # type: ignore
+        from robots.agentes.bancos import nicho_do_canal as _nicho_do_canal  # type: ignore
+        from robots.agentes.bancos import registrar_uso as _registrar_uso  # type: ignore
+        from robots.agentes.texto import extrair_fatos as _extrair_fatos  # type: ignore
+    except Exception:
+        _montar_descricao_variada = None  # type: ignore
+        _montar_tags = None  # type: ignore
+        _montar_titulo_variado = None  # type: ignore
+        _nicho_do_canal = None  # type: ignore
+        _registrar_uso = None  # type: ignore
+        _extrair_fatos = None  # type: ignore
 
 _TAGS_GENERICAS = [
     "mistério", "curiosidades", "fatos chocantes", "você sabia",
@@ -69,7 +107,88 @@ def _limitar_titulo(titulo: str, limite: int = 50) -> str:
     return corte or titulo[:limite].strip()
 
 
+def _aplicar_titulos_aprendidos(resultado: dict, entrada: dict) -> bool:
+    """Antepõe títulos-modelo aprendidos (se houver) à lista de títulos.
+
+    Os modelos trazem ``{tema}`` e são formatados com o tema do vídeo e
+    limitados a 50 caracteres pelo ``_limitar_titulo`` existente — o
+    título escolhido passa a ser o primeiro aprendido. Mantém no máximo
+    3 títulos e sincroniza o dict ``estrategia`` quando presente. Sem
+    aprendizado, não muda nada. Devolve True quando aplicou.
+    """
+    if _titulos_modelo is None:
+        return False
+    aprendizado = entrada.get("aprendizado") if isinstance(entrada, dict) else None
+    modelos = _titulos_modelo(aprendizado) if isinstance(aprendizado, dict) else []
+    if not modelos:
+        return False
+    tema = str(resultado.get("tema") or entrada.get("tema") or "").strip()
+    if not tema:
+        return False
+    aprendidos = []
+    for modelo in modelos:
+        titulo = _limitar_titulo(modelo.replace("{tema}", tema))
+        if titulo and titulo not in aprendidos:
+            aprendidos.append(titulo)
+    if not aprendidos:
+        return False
+    atuais = [t for t in (resultado.get("titulos") or []) if t not in aprendidos]
+    resultado["titulos"] = (aprendidos + atuais)[:3]
+    resultado["titulo"] = resultado["titulos"][0]
+    estrategia = resultado.get("estrategia")
+    if isinstance(estrategia, dict):
+        estrategia["titulo"] = resultado["titulo"]
+        estrategia["titulos"] = resultado["titulos"]
+    return True
+
+
 def _gerar_local(tema: str, canal: str) -> dict:
+    """Título/descrição/tags pelo banco de SEO expandido (com memória).
+
+    3 títulos distintos (sementes 0-2, pulando os usados recentemente
+    no canal), descrição por modelo variado e tags do nicho. Sem o
+    banco, cai para os 5 modelos inline antigos.
+    """
+    nicho = _nicho_do_canal(canal) if callable(_nicho_do_canal) and canal else "geral"
+    fatos = _extrair_fatos(tema) if callable(_extrair_fatos) else {}
+    if callable(_montar_titulo_variado):
+        titulos: list[str] = []
+        for semente in range(5):
+            candidato = _montar_titulo_variado(
+                tema, semente=semente, nicho=nicho, fatos=fatos,
+                canal=canal or None,
+            )
+            if candidato and candidato not in titulos:
+                titulos.append(candidato)
+            if len(titulos) >= 3:
+                break
+        titulo = titulos[0] if titulos else _limitar_titulo(f"{tema} — Revelado")
+        if canal and callable(_registrar_uso):
+            _registrar_uso(canal, "titulo", titulo)
+        descricao = (
+            _montar_descricao_variada(tema, titulo, semente=0, nicho=nicho, canal=canal or None)
+            if callable(_montar_descricao_variada)
+            else (
+                f"Neste vídeo, investigamos {tema} — um assunto que intriga "
+                "milhares de pessoas e esconde detalhes que quase ninguém conhece.\n\n"
+                f"Você vai descobrir os fatos mais surpreendentes sobre {tema}, "
+                "com contexto, evidências e uma conclusão que muda tudo.\n\n"
+                "Se inscreva no canal e ative o sininho para não perder o próximo vídeo."
+            )
+        )
+        tags = (
+            _montar_tags(tema, nicho=nicho)
+            if callable(_montar_tags)
+            else list(dict.fromkeys([tema.lower()] + _palavras_chave(tema) + list(_TAGS_GENERICAS)))[:12]
+        )
+        return {
+            "titulo": titulo,
+            "titulos": titulos,
+            "descricao": descricao,
+            "tags": tags,
+            "canal": canal,
+        }
+
     palavras = _palavras_chave(tema)
     base = int(hashlib.md5(tema.encode("utf-8")).hexdigest(), 16)
     titulos = []
@@ -120,6 +239,8 @@ class AgenteEstrategia(AgenteBase):
                 "canal": "", "fonte_geracao": "deterministico_local",
                 "recuperado": True, "estrategia": estrategia,
             }
+        if _aplicar_titulos_aprendidos(resultado, entrada):
+            self._log("aprendizado: título-modelo aprendido aplicado.")
         resultado.setdefault("agente", self.nome)
         resultado.setdefault("status", "ok")
         resultado.setdefault("reparado", False)
@@ -156,6 +277,7 @@ class AgenteEstrategia(AgenteBase):
                     "{\"titulos\": [...], \"descricao\": \"...\", \"tags\": [...]}",
                     system="Responda APENAS JSON válido.",
                     perfil="padrao",
+                    canal=canal or None,
                 )
                 if isinstance(resp, dict) and resp.get("titulos"):
                     titulos = [

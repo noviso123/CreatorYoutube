@@ -168,3 +168,82 @@ def normalizar_texto_fala(texto: str, lang: str = "") -> str:
     s = re.sub(r",\s*\.", ".", s)
     s = re.sub(r"\s+", " ", s).strip(" ,;")
     return s
+
+
+# ---------------------------------------------------------------------------
+# Extração de fatos concretos (slot-filling dos ganchos/títulos)
+# ---------------------------------------------------------------------------
+
+_PALAVRAS_IGNORADAS_NOME = {
+    "o", "a", "os", "as", "um", "uma", "em", "de", "do", "da", "dos", "das",
+    "para", "por", "com", "sem", "que", "se", "e", "ou", "como", "sobre",
+    "este", "esta", "esse", "essa", "isto", "isso", "não", "nao", "sim",
+    "você", "voce", "nós", "nos", "ele", "ela", "eles", "elas", "quando",
+    "onde", "porque", "mas", "então", "entao", "agora", "hoje", "ontem",
+    "janeiro", "fevereiro", "março", "marco", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+    "segunda", "terça", "terca", "quarta", "quinta", "sexta", "sábado",
+    "sabado", "domingo", "brasil", "youtube", "google", "cia", "fbi",
+}
+
+
+def extrair_fatos(texto: str) -> dict:
+    """Extrai fatos concretos de um texto (ano, número, nome, documento).
+
+    Puro regex, sem rede e sem IA. Devolve só as chaves encontradas:
+    ``{"ano": "1969", "numero": "7", "nome": "Nikola Tesla",
+    "documento": "arquivo secreto"}``. Usado para preencher os slots
+    ``{fato}``/``{ano}`` dos ganchos e títulos — quando não há fato,
+    o gerador usa o texto genérico com o tema.
+    """
+    s = str(texto or "")
+    fatos: dict[str, str] = {}
+    if not s.strip():
+        return fatos
+
+    # Ano: 1900-2099.
+    m_ano = re.search(r"\b(19\d{2}|20\d{2})\b", s)
+    if m_ano:
+        fatos["ano"] = m_ano.group(1)
+
+    # Número: inteiro de 2-4 dígitos que não seja o ano encontrado.
+    for m in re.finditer(r"\b(\d{2,4})\b", s):
+        if m.group(1) != fatos.get("ano"):
+            fatos["numero"] = m.group(1)
+            break
+
+    # Documento: palavra-chave + qualificador opcional.
+    m_doc = re.search(
+        r"(?i)\b(arquivo|documento|registro|carta|foto|memo|relat[óo]rio|patente|grava[çc][ãa]o)\b"
+        r"(?:\s+(secreto|secreta|oficial|esquecido|esquecida|perdido|perdida|confidencial))?",
+        s,
+    )
+    if m_doc:
+        fatos["documento"] = m_doc.group(0).strip().lower()
+
+    # Nome próprio: sequência de 2-3 palavras capitalizadas, fora do
+    # início da frase, sem palavras ignoradas.
+    melhor = ""
+    for frase in re.split(r"[.!?;\n]", s):
+        palavras = re.findall(r"[A-Za-zÀ-ÿ][\wÀ-ÿ\-]*", frase)
+        seq: list[str] = []
+        for i, p in enumerate(palavras):
+            if i == 0:
+                continue  # primeira palavra da frase não conta
+            if p[:1].isupper() and p.lower() not in _PALAVRAS_IGNORADAS_NOME:
+                seq.append(p)
+                if len(seq) == 3:
+                    break
+            else:
+                if len(seq) >= 2:
+                    break
+                seq = []
+        if len(seq) >= 2:
+            candidato = " ".join(seq)
+            if len(candidato) > len(melhor):
+                melhor = candidato
+        if melhor and len(melhor.split()) >= 3:
+            break
+    if melhor:
+        fatos["nome"] = melhor
+    return fatos

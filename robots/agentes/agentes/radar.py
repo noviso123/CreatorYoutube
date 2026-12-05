@@ -28,6 +28,30 @@ except Exception:  # pragma: no cover - compat antiga / outro layout
         except Exception:
             chamar_agente_json = None  # type: ignore
 
+# Banco de ganchos expandido (composição por peças + voz por nicho +
+# memória de uso): o gerador local monta o gancho por
+# ``compor_gancho`` em vez de sortear frases fixas. Ausência do banco
+# não quebra nada — cai para o fallback inline.
+try:
+    from ..bancos import angulos_para_nicho as _angulos_para_nicho  # type: ignore
+    from ..bancos import compor_gancho as _compor_gancho  # type: ignore
+    from ..bancos import nicho_do_canal as _nicho_do_canal  # type: ignore
+    from ..bancos import registrar_uso as _registrar_uso  # type: ignore
+    from ..texto import extrair_fatos as _extrair_fatos  # type: ignore
+except Exception:
+    try:
+        from robots.agentes.bancos import angulos_para_nicho as _angulos_para_nicho  # type: ignore
+        from robots.agentes.bancos import compor_gancho as _compor_gancho  # type: ignore
+        from robots.agentes.bancos import nicho_do_canal as _nicho_do_canal  # type: ignore
+        from robots.agentes.bancos import registrar_uso as _registrar_uso  # type: ignore
+        from robots.agentes.texto import extrair_fatos as _extrair_fatos  # type: ignore
+    except Exception:
+        _angulos_para_nicho = None  # type: ignore
+        _compor_gancho = None  # type: ignore
+        _nicho_do_canal = None  # type: ignore
+        _registrar_uso = None  # type: ignore
+        _extrair_fatos = None  # type: ignore
+
 # Fallback inline mínimo caso robots/agentes/bancos/ganchos.py ainda
 # não exista quando este arquivo rodar.
 try:
@@ -37,6 +61,19 @@ except Exception:
         from robots.agentes.bancos.ganchos import GANCHOS as _GANCHOS_BANCO  # type: ignore
     except Exception:
         _GANCHOS_BANCO = None  # type: ignore
+
+# Aprendizado (banco robots/agentes/bancos/aprendizado.py): filtra temas
+# fracos e prioriza ângulos vencedores. Ausência do banco não quebra nada.
+try:
+    from ..bancos.aprendizado import angulos_preferidos as _angulos_preferidos  # type: ignore
+    from ..bancos.aprendizado import tema_proibido_pelo_aprendizado as _tema_proibido  # type: ignore
+except Exception:
+    try:
+        from robots.agentes.bancos.aprendizado import angulos_preferidos as _angulos_preferidos  # type: ignore
+        from robots.agentes.bancos.aprendizado import tema_proibido_pelo_aprendizado as _tema_proibido  # type: ignore
+    except Exception:
+        _angulos_preferidos = None  # type: ignore
+        _tema_proibido = None  # type: ignore
 
 _GANCHOS_FALLBACK = [
     "Ninguém te contou a verdade sobre {tema}",
@@ -87,9 +124,41 @@ def _indice_estavel(texto: str, modulo: int) -> int:
 
 
 def _ganchos() -> list[str]:
+    if isinstance(_GANCHOS_BANCO, dict) and _GANCHOS_BANCO:
+        # GANCHOS é dict ângulo -> modelos; achata em frases com {tema}.
+        return [str(m) for modelos in _GANCHOS_BANCO.values() for m in modelos]
     if isinstance(_GANCHOS_BANCO, (list, tuple)) and _GANCHOS_BANCO:
         return [str(g) for g in _GANCHOS_BANCO]
     return list(_GANCHOS_FALLBACK)
+
+
+def _gancho_local(tema: str, indice: int, nicho: str, canal: str) -> str:
+    """Gancho do radar: composição por peças (banco expandido).
+
+    Sem o banco, usa o fallback inline. O ângulo do banco é escolhido
+    por hash do tema dentro da ordem do nicho; o campo "angulo" do
+    resultado continua sendo o rótulo de exibição do radar (_ANGULOS).
+    """
+    if callable(_compor_gancho):
+        try:
+            angulos_nicho = (
+                _angulos_para_nicho(nicho)
+                if callable(_angulos_para_nicho)
+                else ["pergunta", "revelacao", "misterio"]
+            )
+            angulo = angulos_nicho[_indice_estavel(tema, len(angulos_nicho))]
+            fatos = _extrair_fatos(tema) if callable(_extrair_fatos) else {}
+            gancho = _compor_gancho(
+                tema, angulo=angulo, semente=indice, nicho=nicho,
+                fatos=fatos, canal=canal or None,
+            )
+            if canal and callable(_registrar_uso):
+                _registrar_uso(canal, "gancho", gancho)
+            return gancho
+        except Exception:
+            pass
+    ganchos = _ganchos()
+    return ganchos[_indice_estavel(tema, len(ganchos))].format(tema=tema)
 
 
 def _normalizar_tendencia(item: Any) -> tuple[str, str]:
@@ -99,6 +168,48 @@ def _normalizar_tendencia(item: Any) -> tuple[str, str]:
         fonte = str(item.get("fonte") or item.get("origem") or "tendencias_entrada").strip()
         return tema, fonte or "tendencias_entrada"
     return str(item or "").strip(), "tendencias_entrada"
+
+
+def _aplicar_aprendizado(temas: list, entrada: dict) -> tuple[list, int, int]:
+    """Aplica o aprendizado do canal à lista de temas.
+
+    - Remove temas que o aprendizado marca como de baixo desempenho
+      (``evitar_temas``); se TODOS fossem removidos, mantém a lista
+      original (o radar nunca devolve lista vazia por causa disso).
+    - Prioriza ângulos vencedores, mas SÓ os que existem no vocabulário
+      do radar (``_ANGULOS``): o aprendizado traz prefixos de título
+      (ex.: "Quem é") que não são ângulos de radar e são ignorados aqui.
+    Devolve (temas, qtd_filtrada, qtd_angulos_trocados). Sem aprendizado,
+    devolve a lista intacta.
+    """
+    if not isinstance(temas, list) or _tema_proibido is None or _angulos_preferidos is None:
+        return temas, 0, 0
+    aprendizado = entrada.get("aprendizado") if isinstance(entrada, dict) else None
+    if not isinstance(aprendizado, dict) or aprendizado.get("dados_insuficientes"):
+        return temas, 0, 0
+    filtrados = []
+    for item in temas:
+        tema = str(item.get("tema") or "") if isinstance(item, dict) else ""
+        if tema and _tema_proibido(tema, aprendizado):
+            continue
+        filtrados.append(item)
+    qtd_filtrada = len(temas) - len(filtrados)
+    if not filtrados and temas:
+        filtrados = list(temas)
+        qtd_filtrada = 0
+    aprendidos = [a for a in _angulos_preferidos(aprendizado)]
+    compativeis = [a for a in _ANGULOS if a.lower() in {x.lower() for x in aprendidos}]
+    qtd_angulos = 0
+    if compativeis:
+        for item in filtrados:
+            if not isinstance(item, dict):
+                continue
+            tema = str(item.get("tema") or "")
+            novo = compativeis[_indice_estavel(tema, len(compativeis))]
+            if str(item.get("angulo") or "") != novo:
+                item["angulo"] = novo
+                qtd_angulos += 1
+    return filtrados, qtd_filtrada, qtd_angulos
 
 
 class AgenteRadar(AgenteBase):
@@ -122,6 +233,13 @@ class AgenteRadar(AgenteBase):
                 "fonte_geracao": "deterministico_local",
                 "recuperado": True,
             }
+        temas_apr, qtd_filtrada, qtd_angulos = _aplicar_aprendizado(resultado.get("temas") or [], entrada)
+        if temas_apr:
+            resultado["temas"] = temas_apr
+        if qtd_filtrada:
+            self._log(f"aprendizado: {qtd_filtrada} tema(s) de baixo desempenho filtrado(s).")
+        if qtd_angulos:
+            self._log(f"aprendizado: ângulo vencedor aplicado em {qtd_angulos} tema(s).")
         resultado.setdefault("agente", self.nome)
         resultado.setdefault("status", "ok")
         resultado.setdefault("reparado", False)
@@ -140,6 +258,8 @@ class AgenteRadar(AgenteBase):
 
     def _gerar(self, entrada: dict) -> dict:
         tema_base = str(entrada.get("tema") or entrada.get("assunto") or "").strip()
+        canal = str(entrada.get("canal") or entrada.get("canal_id") or "").strip()
+        nicho = _nicho_do_canal(canal) if callable(_nicho_do_canal) and canal else "geral"
         tendencias = entrada.get("tendencias") or []
         if not isinstance(tendencias, (list, tuple)):
             tendencias = [tendencias]
@@ -175,6 +295,7 @@ class AgenteRadar(AgenteBase):
                     '"fonte": "..."}]',
                     system="Responda APENAS JSON válido.",
                     perfil="radar",
+                    canal=canal or None,
                 )
                 temas = resp if isinstance(resp, list) else (
                     resp.get("temas") if isinstance(resp, dict) else None
@@ -200,7 +321,6 @@ class AgenteRadar(AgenteBase):
                 self._log(f"template compat indisponível ({exc}) — gerador local.")
 
         # 2) Gerador local determinístico.
-        ganchos = _ganchos()
         candidatos: list[tuple[str, str]] = []
         for item in tendencias:
             tema, fonte = _normalizar_tendencia(item)
@@ -212,10 +332,9 @@ class AgenteRadar(AgenteBase):
             candidatos = [(TEMA_PADRAO, "tema_padrao")]
         temas: list[dict[str, str]] = []
         for i, (tema, fonte) in enumerate(candidatos[:quantidade]):
-            base = _indice_estavel(tema, len(ganchos))
             temas.append({
                 "tema": tema,
-                "gancho": ganchos[(base + i) % len(ganchos)].format(tema=tema),
+                "gancho": _gancho_local(tema, i, nicho, canal),
                 "angulo": _ANGULOS[_indice_estavel(tema, len(_ANGULOS))],
                 "fonte": fonte,
             })
@@ -240,12 +359,11 @@ class AgenteRadar(AgenteBase):
         return self._validacao(itens)
 
     def _reparar(self, resultado: dict) -> dict:
-        ganchos = _ganchos()
         temas = resultado.get("temas") or []
         if not temas:
             temas = [{
                 "tema": TEMA_PADRAO,
-                "gancho": ganchos[0].format(tema=TEMA_PADRAO),
+                "gancho": _gancho_local(TEMA_PADRAO, 0, "geral", ""),
                 "angulo": "mistério", "fonte": "tema_padrao",
             }]
         for i, item in enumerate(temas):
@@ -255,7 +373,7 @@ class AgenteRadar(AgenteBase):
             tema = str(item.get("tema") or TEMA_PADRAO).strip()
             item["tema"] = tema
             if not str(item.get("gancho") or "").strip():
-                item["gancho"] = ganchos[_indice_estavel(tema, len(ganchos))].format(tema=tema)
+                item["gancho"] = _gancho_local(tema, i, "geral", "")
             if not str(item.get("angulo") or "").strip():
                 item["angulo"] = "curiosidade"
             if not str(item.get("fonte") or "").strip():
