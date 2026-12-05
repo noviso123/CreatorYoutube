@@ -1,7 +1,7 @@
 """Pipeline único e direto de geração de Vídeo Longo (16:9).
 
 Etapas (linha direta, sem fallbacks, sem revisores, sem aprendizado, sem orquestradores):
-  1. Roteiro via Free Claude (ou roteiro manual 100% fiel via --text-file) -> content/content.json
+  1. Roteiro via agentes (ou roteiro manual 100% fiel via --text-file) -> content/content.json
   2. Coleta enxuta de imagens via DuckDuckGo Images (materiais.py / free_engine.py)
   3. Conversão, cards, thumbnail e renderização 16:9 (free_engine.py — layout preservado)
 """
@@ -31,7 +31,7 @@ except Exception:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Gerador direto de Vídeo Longo (Free Claude + DuckDuckGo + Free Engine)")
+    ap = argparse.ArgumentParser(description="Gerador direto de Vídeo Longo (agentes + DuckDuckGo + Free Engine)")
     ap.add_argument("--term", required=True, help="Tema do vídeo")
     ap.add_argument("--prefix", default="", help="Prefixo/enfoque do vídeo (vazio = automático no idioma do canal)")
     ap.add_argument("--lang", default=os.environ.get("VIDEO_MAKER_LANG", ""), help="Idioma (ex: pt-BR, en-US, de-AT, de-DE)")
@@ -81,8 +81,8 @@ def main():
     if _trava_ctx is not None:
         _trava_ctx.__enter__()
     try:
-        print(f"PROGRESSO: 5 | Gerando roteiro longo via Free Claude: '{args.term}'", flush=True)
-        print(f"> [gerar-video] 1/3 Gerando roteiro via Free Claude: '{args.term}' ({args.lang})...", flush=True)
+        print(f"PROGRESSO: 5 | Gerando roteiro longo via agentes: '{args.term}'", flush=True)
+        print(f"> [gerar-video] 1/3 Gerando roteiro via agentes: '{args.term}' ({args.lang})...", flush=True)
         _tags_extras = [t.strip() for t in str(getattr(args, "tags", "") or "").split(",") if t.strip()]
         content = ROT.gerar_roteiro_longo(
             termo=args.term,

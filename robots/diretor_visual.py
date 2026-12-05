@@ -220,9 +220,9 @@ def gerar_plano_visual(
 
     try:
         try:
-            from robots.free_claude import chamar_claude_json
+            from robots.agentes.compat import chamar_agente_json
         except ImportError:
-            from free_claude import chamar_claude_json  # type: ignore
+            from agentes.compat import chamar_agente_json  # type: ignore
 
         resumo_cenas = "\n".join(
             f"- Cena {c['indice']}: texto=\"{c['texto'][:180]}\" | busca_atual=\"{c['busca_visual_original']}\""
@@ -256,7 +256,7 @@ Retorne APENAS JSON válido neste formato exato:
     }}
   ]
 }}"""
-        resp = chamar_claude_json(
+        resp = chamar_agente_json(
             prompt=prompt,
             system="Retorne exclusivamente JSON válido em UTF-8, sem markdown nem comentários extras.",
             perfil="padrao",

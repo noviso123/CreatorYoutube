@@ -6,7 +6,7 @@
 ==============================================================================
 Percorre automaticamente todos os canais configurados em content/canais.json:
   1. Carrega o perfil completo do canal (nicho, país, idioma, voz, local, IA, OAuth)
-  2. Executa o Radar de Temas (YouTube, Google Trends, Reddit, X + Free Claude)
+  2. Executa o Radar de Temas (YouTube, Google Trends, Reddit, X + agentes)
   3. Escolhe o TOP 1 inédito (ignorando temas já publicados naquele canal)
   4. Executa campanha_maker.py:
        - Gera 1 Vídeo Longo 16:9 (~20 min) e publica imediatamente (se --publish)

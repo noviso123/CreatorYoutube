@@ -1,4 +1,4 @@
-"""Radar de Temas em Alta: YouTube + Google Trends + Reddit + X -> Free Claude.
+"""Radar de Temas em Alta: YouTube + Google Trends + Reddit + X -> agentes determinísticos (sem API).
 
 Coleta paralela e ultra-rápida (~2-3s) exclusivamente das 4 fontes que ditam o que está em alta:
   1. Google Trends (RSS oficial por país do canal)
@@ -6,7 +6,7 @@ Coleta paralela e ultra-rápida (~2-3s) exclusivamente das 4 fontes que ditam o 
   3. Reddit (posts quentes nos subreddits do nicho/idioma)
   4. X / Twitter (trending topics em tempo real por país)
 
-Depois, 1 única chamada ao Free Claude seleciona os 10 melhores temas aderentes ao canal.
+Depois, 1 única chamada aos agentes determinísticos (robots/agentes, sem API) seleciona os 10 melhores temas aderentes ao canal.
 """
 from __future__ import annotations
 
@@ -30,8 +30,13 @@ RADAR_JSON = CONTENT_DIR / "radar-temas.json"
 
 if str(ROBOTS_DIR) not in sys.path:
     sys.path.insert(0, str(ROBOTS_DIR))
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
-import free_claude as FC  # type: ignore
+try:
+    from robots.agentes import compat as AGENTES  # type: ignore
+except ImportError:  # executado a partir de robots/
+    from agentes import compat as AGENTES  # type: ignore
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 SEM_JANELA = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
@@ -177,7 +182,7 @@ def _escolher_subreddits(ch: dict) -> str:
 
 
 def buscar_temas(canal_id: str = "", quantidade: int = 20) -> dict:
-    """Coleta em paralelo de Google Trends, YouTube, Reddit e X + seleção final via Free Claude."""
+    """Coleta em paralelo de Google Trends, YouTube, Reddit e X + seleção final via agentes determinísticos (sem API)."""
     lang = os.environ.get("VIDEO_MAKER_LANG", "pt-BR").strip() or "pt-BR"
     pais = "BR"
     nicho = "Inteligência Artificial, Tecnologia & Curiosidades"
@@ -260,9 +265,12 @@ Regras:
 Retorne APENAS o JSON Array:
 [{{"tema": "...", "prefixo": "...", "gancho": "...", "angulo": "...", "fonte": "..."}}]"""
 
-    sugestoes = FC.chamar_claude_json(prompt=prompt, system=system, perfil="radar")
+    sugestoes = AGENTES.chamar_agente_json(prompt=prompt, system=system, perfil="radar")
+    # compat retorna {"temas": [...]}; aceitar também lista direta (formato antigo).
+    if isinstance(sugestoes, dict):
+        sugestoes = sugestoes.get("temas") or []
     if not isinstance(sugestoes, list):
-        raise RuntimeError("Free Claude não retornou lista de temas válida.")
+        raise RuntimeError("Os agentes determinísticos não retornaram lista de temas válida.")
 
     itens = []
     for s in sugestoes[:quantidade]:
@@ -309,7 +317,7 @@ Retorne APENAS o JSON Array:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Radar de Temas (YouTube + Google Trends + Reddit + Google News + X + Free Claude)")
+    ap = argparse.ArgumentParser(description="Radar de Temas (YouTube + Google Trends + Reddit + Google News + X + agentes determinísticos, sem API)")
     ap.add_argument("--canal", default="", help="ID do canal")
     ap.add_argument("--qtd", type=int, default=20, help="Quantidade de temas")
     args = ap.parse_args()
