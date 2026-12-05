@@ -229,8 +229,8 @@ def alinhar_consulta_visual_com_fala(texto_fala: str, busca_visual: str, termo: 
     if re.search(r"\b(wall\s+street|bilh[õo]es|trilh[õo]es|a[çc][õo]es|mercado\s+financeiro|monopoly|stock\s+market|billion)\b", fala_low):
         return "Wall Street financial district glass skyscrapers editorial photography"
 
-    # 7. Remove termos de terminal/LLM local que trazem prints desconexos de instalador (ex: Qwen/Ollama/VRAM)
-    vq_clean = re.sub(r"\b(llm|llms|ollama|qwen|vram|local\s+model|terminal|command\s+line|diagram|patent\s+document)\b", "", vq_clean, flags=re.I)
+    # 7. Remove termos de terminal/LLM local que trazem prints desconexos de instalador (ex: Qwen/IA local/VRAM)
+    vq_clean = re.sub(r"\b(llm|llms|ia-local|qwen|vram|local\s+model|terminal|command\s+line|diagram|patent\s+document)\b", "", vq_clean, flags=re.I)
     vq_clean = re.sub(r"\s+", " ", vq_clean).strip()
 
     # 8. Garante que a âncora principal do tema esteja presente na busca visual da cena
@@ -250,21 +250,21 @@ def alinhar_consultas_com_roteiro(
 ) -> list[str]:
     """
     Alinha cada consulta visual (1 por cena/bloco) exatamente com a frase falada naquele momento.
-    Usa também o Free Claude integrado quando faltarem queries específicas para alguma fala.
+    Usa também os agentes determinísticos (robots/agentes, sem API) quando faltarem queries específicas para alguma fala.
     """
     txts = [str(t or "").strip() for t in (textos or []) if str(t or "").strip()]
     vqs = [str(q or "").strip() for q in (consultas_visuais or [])]
     if not txts:
         return [alinhar_consulta_visual_com_fala("", q, termo) for q in (vqs or [termo])]
 
-    # Se faltarem queries para todos os blocos ou forem todas iguais ao termo, pede ao Free Claude integrado 1 query literal por bloco
+    # Se faltarem queries para todos os blocos ou forem todas iguais ao termo, pede aos agentes determinísticos 1 query literal por bloco
     precisa_ia = len(vqs) < len(txts) or len({q.lower() for q in vqs if q}) <= 1
     if precisa_ia:
         try:
             try:
-                from robots import free_claude as _FC_MAT
+                from robots.agentes import compat as _AGENTES_MAT
             except ImportError:
-                import free_claude as _FC_MAT  # type: ignore
+                from agentes import compat as _AGENTES_MAT  # type: ignore
             blocos_Numerados = "\n".join(f"{i+1}. {t}" for i, t in enumerate(txts[:20]))
             prompt_v = (
                 f"Tema principal: \"{termo}\"\n"
@@ -274,7 +274,7 @@ def alinhar_consultas_com_roteiro(
                 f"Frases:\n{blocos_Numerados}\n\n"
                 "Responda APENAS JSON válido: {\"queries\": [\"query 1\", \"query 2\", ...]}"
             )
-            resp_v = _FC_MAT.chamar_claude_json(
+            resp_v = _AGENTES_MAT.chamar_agente_json(
                 prompt=prompt_v,
                 system="You are a visual director. Output only valid JSON with literal English image search queries matching each spoken sentence.",
                 perfil="padrao",
