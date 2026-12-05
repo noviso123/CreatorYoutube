@@ -1,7 +1,7 @@
-"""Gerador único e direto de roteiros via Free Claude Code.
+"""Gerador único e direto de roteiros via agentes determinísticos (robots/agentes, sem API).
 
-Sem fallbacks, sem revisores, sem curadoria em loop, sem aprendizado.
-Uma única chamada direta ao Free Claude gera roteiro + metadados SEO + termos visuais.
+Sem revisores, sem curadoria em loop, sem aprendizado.
+Uma única chamada direta aos agentes determinísticos gera roteiro + metadados SEO + termos visuais.
 """
 from __future__ import annotations
 
@@ -17,8 +17,18 @@ CONTENT_DIR = ROOT_DIR / "content"
 
 if str(ROBOTS_DIR) not in sys.path:
     sys.path.insert(0, str(ROBOTS_DIR))
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
-import free_claude as FC  # type: ignore
+try:
+    from robots.agentes import compat as AGENTES  # type: ignore
+except ImportError:  # executado a partir de robots/
+    from agentes import compat as AGENTES  # type: ignore
+
+try:
+    from robots.agentes.texto import normalizar_texto_fala  # type: ignore
+except ImportError:  # executado a partir de robots/
+    from agentes.texto import normalizar_texto_fala  # type: ignore
 
 IDIOMAS_NOME = {
     "pt": "Português do Brasil (pt-BR)",
@@ -351,7 +361,7 @@ def gerar_roteiro_short(
     text_file: str = "",
     descricao_extra: str = "",
 ) -> dict:
-    """Gera roteiro completo de Short (85-120s) em uma única chamada ao Free Claude."""
+    """Gera roteiro completo de Short (85-120s) em uma única chamada aos agentes determinísticos (sem API)."""
     lang_cod, idioma_nome, perfil_pais = _resolver_idioma_e_pais(lang)
     if os.environ.get("VIDEO_MAKER_TEMA_LIVRE") == "1":
         nicho_ok = "Tema Geral / Público Amplo (NÃO force metáforas do nicho de tecnologia/IA se o assunto for de outra área; use linguagem popular e direta)"
@@ -532,7 +542,7 @@ Retorne EXATAMENTE este JSON:
         limpos = []
         for b in brutos:
             if isinstance(b, str):
-                txt = FC.normalizar_texto_fala(b)
+                txt = normalizar_texto_fala(b)
                 if txt:
                     limpos.append({"texto": txt, "busca_visual": termo, "titulo_card": ""})
             elif isinstance(b, dict):
@@ -542,7 +552,7 @@ Retorne EXATAMENTE este JSON:
                     or bl.get("sprechertext") or bl.get("inhalt") or bl.get("spoken")
                     or bl.get("speech") or bl.get("voiceover") or bl.get("content") or bl.get("script") or ""
                 )
-                txt = FC.normalizar_texto_fala(txt_raw)
+                txt = normalizar_texto_fala(txt_raw)
                 if str(lang or "pt-BR").lower().startswith("pt") and txt:
                     for _pat_en, _sub_pt in (
                         (r"\bLLMs?\b", "inteligências artificiais"),
@@ -602,17 +612,16 @@ Retorne EXATAMENTE este JSON:
                 for b in res_aut["blocos"]
             ]
         except Exception as _e_aut:
-            print(f"> [roteiro] Aviso: falha no gerador autônomo local ({_e_aut}); tentando API...", flush=True)
+            print(f"> [roteiro] Aviso: falha no gerador autônomo local ({_e_aut}); seguindo com os agentes determinísticos...", flush=True)
     for _tent_s in range(1, 4):
         if dados is not None and blocos_limpos:
             break
         try:
-            # Tentativas 1 e 2 no modelo principal (Nemotron 550B); na 3ª aciona fallback dinâmico do FCC se estrutura falhou
-            cand = FC.chamar_claude_json(
+            # Até 3 tentativas nos agentes determinísticos; revalida a estrutura a cada tentativa.
+            cand = AGENTES.chamar_agente_json(
                 prompt=prompt,
                 system=system,
                 perfil="roteiro_short",
-                forcar_fallback=(_tent_s == 3),
             )
         except Exception:
             if _tent_s >= 3:
@@ -628,7 +637,7 @@ Retorne EXATAMENTE este JSON:
             print(f"> [roteiro] Estrutura de blocos vazia/inesperada no Short ({_tent_s}/3; recebido={_keys_dbg}); regenerando...", flush=True)
 
     if not isinstance(dados, dict) or not blocos_limpos:
-        raise RuntimeError("Free Claude retornou estrutura inválida para o roteiro do Short.")
+        raise RuntimeError("Os agentes determinísticos retornaram estrutura inválida para o roteiro do Short.")
 
     # Regra Gancho Zero (0.0s–3.0s): remove pontuações intermediárias do Bloco 0 que causam pausa no Edge-TTS
     if blocos_limpos and blocos_limpos[0].get("texto"):
@@ -719,7 +728,7 @@ def gerar_roteiro_longo(
     max_minutos: float = 0.0,
     tags_extras: list[str] | None = None,
 ) -> dict:
-    """Gera roteiro completo de Vídeo Longo em chamada direta ao Free Claude e grava content.json."""
+    """Gera roteiro completo de Vídeo Longo em chamada direta aos agentes determinísticos (sem API) e grava content.json."""
     lang_cod, idioma_nome, perfil_pais = _resolver_idioma_e_pais(lang)
     if os.environ.get("VIDEO_MAKER_TEMA_LIVRE") == "1":
         nicho_ok = "Tema Geral / Público Amplo (NÃO force metáforas do nicho de tecnologia/IA se o assunto for de outra área; use linguagem popular e direta)"
@@ -835,11 +844,10 @@ Retorne EXATAMENTE este JSON:
     dados = None
     for _tent_l in range(1, 4):
         try:
-            dados = FC.chamar_claude_json(
+            dados = AGENTES.chamar_agente_json(
                 prompt=prompt,
                 system=system,
                 perfil="roteiro_longo",
-                forcar_fallback=(_tent_l > 1),
             )
             if isinstance(dados, dict) and dados.get("sentences"):
                 break
@@ -885,11 +893,11 @@ Retorne EXATAMENTE este JSON:
 
     for s in dados.get("sentences", []):
         if isinstance(s, str):
-            txt = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s))
+            txt = _limpar_anglicismos_pt(normalizar_texto_fala(s))
             if txt:
                 sentences.append({"text": txt, "keywords": [termo], "visual_query": termo, "images": []})
         elif isinstance(s, dict):
-            txt = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s.get("text") or s.get("texto") or ""))
+            txt = _limpar_anglicismos_pt(normalizar_texto_fala(s.get("text") or s.get("texto") or ""))
             vq = str(s.get("visual_query") or s.get("busca_visual") or termo).strip()
             if txt:
                 sentences.append(
@@ -903,7 +911,7 @@ Retorne EXATAMENTE este JSON:
                 )
 
     if not sentences:
-        raise RuntimeError("Nenhuma cena válida retornada pelo Free Claude.")
+        raise RuntimeError("Nenhuma cena válida retornada pelos agentes determinísticos.")
 
     # Expande em blocos até atingir a meta verbal sem inventar preenchimento.
     total_pal_l = sum(len(s["text"].split()) for s in sentences)
@@ -917,7 +925,7 @@ Resumo das cenas recentes: {resumo_ja[:900]}
 Retorne APENAS um JSON com a chave "sentences":
 {{"sentences": [{{"text": "...", "visual_query": "english query", "chapter": ""}}]}}"""
         try:
-            ext = FC.chamar_claude_json(prompt=prompt_ext, system=system, perfil="roteiro_longo")
+            ext = AGENTES.chamar_agente_json(prompt=prompt_ext, system=system, perfil="roteiro_longo")
         except Exception as exc:
             if total_pal_l < piso_palavras_longo:
                 raise RuntimeError(
@@ -929,7 +937,7 @@ Retorne APENAS um JSON com a chave "sentences":
         if isinstance(ext, dict) and isinstance(ext.get("sentences"), list):
             for s_e in ext["sentences"]:
                 if isinstance(s_e, dict):
-                    txt_e = _limpar_anglicismos_pt(FC.normalizar_texto_fala(s_e.get("text") or s_e.get("texto") or ""))
+                    txt_e = _limpar_anglicismos_pt(normalizar_texto_fala(s_e.get("text") or s_e.get("texto") or ""))
                     vq_e = str(s_e.get("visual_query") or termo).strip()
                     chave_e = " ".join(txt_e.lower().split())
                     if txt_e and chave_e not in conhecidos:
