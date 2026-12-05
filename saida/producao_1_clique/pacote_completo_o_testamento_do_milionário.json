@@ -3,22 +3,24 @@
   "tempo_geracao_s": 0.0,
   "hardware_utilizado": {
     "cpu_nome": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
-    "cpu_threads": 8,
-    "threads_render": 8,
+    "cpu_threads": 4,
+    "threads_render": 4,
     "ram_gb": 16.0,
     "gpu_nome": "Intel(R) Iris(R) Xe Graphics",
-    "suporta_qsv": true,
-    "encoder_video": "h264_qsv",
+    "suporta_qsv": false,
+    "encoder_video": "libx264",
     "preset_cpu": "veryfast",
-    "pool_workers": 7
+    "pool_workers": 3
   },
   "parametros_ffmpeg": [
     "-c:v",
-    "h264_qsv",
+    "libx264",
     "-preset",
     "veryfast",
-    "-global_quality",
-    "23"
+    "-threads",
+    "4",
+    "-pix_fmt",
+    "yuv420p"
   ],
   "roteiro": {
     "tema": "O Testamento do Milionário",
