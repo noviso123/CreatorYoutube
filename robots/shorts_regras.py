@@ -202,7 +202,7 @@ SECOES_FIM = re.compile(r"^==+\s*(Referências|Ver também|Ligações externas|B
 
 
 def buscar_fatos(termo: str, texto_extra: str = "") -> dict:
-    """Wikipedia removida: retorna estrutura local vazia (roteiro vem 100% do Free Claude)."""
+    """Wikipedia removida: retorna estrutura local vazia (roteiro vem 100% dos agentes remotos)."""
     return {"titulo": termo, "url": "", "texto": texto_extra or "", "frases": []}
 
 
@@ -1325,9 +1325,9 @@ def fluidificar_texto_tts(texto: str, estilo: str = "") -> str:
     t = re.sub(r"\s{2,}", " ", t).strip()
     try:
         try:
-            from robots.free_claude import normalizar_texto_fala as _norm_fala
+            from robots.agentes.texto import normalizar_texto_fala as _norm_fala
         except ImportError:
-            from free_claude import normalizar_texto_fala as _norm_fala
+            from agentes.texto import normalizar_texto_fala as _norm_fala
         t = _norm_fala(t)
     except Exception:
         pass
