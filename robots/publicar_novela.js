@@ -90,9 +90,11 @@ async function main() {
       maxResults: 50,
     });
     const alvoLower = playlistTitle.toLowerCase();
+    // CORRIGIDO (frente C, 05/12/2026): antes usava startsWith — "Novela | Temporada 1"
+    // casava com "Novela | Temporada 10" e os episódios iam para a playlist errada.
     const encontrada = (existingPl.data.items || []).find((pl) => {
       const t = (pl.snippet?.title || "").trim().toLowerCase();
-      return t === alvoLower || t.startsWith(alvoLower);
+      return t === alvoLower;
     });
     if (encontrada) {
       playlistId = encontrada.id;
@@ -133,79 +135,101 @@ async function main() {
   ];
 
   const totalEps = arquivos.length;
+  let publicados = 0;
+  const falhas = [];
   for (let idx = 0; idx < totalEps; idx++) {
     const epNum = idx + 1;
     const epStr = String(epNum).padStart(2, "0");
     const tStr = String(tempNum).padStart(2, "0");
     const filePath = path.join(dirPath, arquivos[idx]);
 
-    const gatilho = GATILHOS_VIRAIS[idx % GATILHOS_VIRAIS.length];
-    let title = `${novelaNome} | T${tStr} EP ${epStr}: ${gatilho} #Shorts`;
-    if (title.length > 95) {
-      title = `${novelaNome.slice(0, 40)} | T${tStr} EP ${epStr}: ${gatilho} #Shorts`.slice(0, 95);
-    }
-    const nextText =
-      epNum >= totalEps
-        ? `🔥 Continua na Temporada ${tempNum + 1}! Inscreva-se para não perder!`
-        : `🔥 Continua no Episódio ${String(epNum + 1).padStart(2, "0")}! Assista em ordem na playlist!`;
-    const rodape = canal.padrao_publicacao?.rodape_padrao_descricao || "";
-    const description = `${novelaNome} — Temporada ${tempNum}, Episódio ${epStr}.\n${nextText}\n\n💬 O que você faria nessa situação? Comente abaixo!\n#Shorts #Novela #Drama\n\n${rodape}`.trim();
-
-    const statusObj = {
-      selfDeclaredMadeForKids: false,
-      containsSyntheticMedia: true,
-    };
-    if (dataAgenda) {
-      let h;
-      let m;
-      if (intervalo === 0) {
-        const totalMin = horaInicio * 60 + idx;
-        h = Math.min(23, Math.floor(totalMin / 60));
-        m = totalMin % 60;
-      } else {
-        const hour = horaInicio + idx * intervalo;
-        h = hour <= 23 ? hour : 23;
-        m = hour <= 23 ? 0 : Math.min(45, (hour - 23) * 15);
+    // CORRIGIDO (frente C, 05/12/2026): uma falha (cota, rede, vídeo inválido)
+    // abortava a temporada inteira. Agora o episódio é registrado como falha e
+    // a publicação continua nos demais; o resumo final lista o que falhou.
+    try {
+      const gatilho = GATILHOS_VIRAIS[idx % GATILHOS_VIRAIS.length];
+      let title = `${novelaNome} | T${tStr} EP ${epStr}: ${gatilho} #Shorts`;
+      if (title.length > 95) {
+        title = `${novelaNome.slice(0, 40)} | T${tStr} EP ${epStr}: ${gatilho} #Shorts`.slice(0, 95);
       }
-      statusObj.privacyStatus = "private";
-      statusObj.publishAt = `${dataAgenda}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00-03:00`;
-    } else {
-      statusObj.privacyStatus = "public";
-    }
+      const nextText =
+        epNum >= totalEps
+          ? `🔥 Continua na Temporada ${tempNum + 1}! Inscreva-se para não perder!`
+          : `🔥 Continua no Episódio ${String(epNum + 1).padStart(2, "0")}! Assista em ordem na playlist!`;
+      const rodape = canal.padrao_publicacao?.rodape_padrao_descricao || "";
+      const description = `${novelaNome} — Temporada ${tempNum}, Episódio ${epStr}.\n${nextText}\n\n💬 O que você faria nessa situação? Comente abaixo!\n#Shorts #Novela #Drama\n\n${rodape}`.trim();
 
-    const upRes = await youtube.videos.insert({
-      part: ["snippet", "status"],
-      requestBody: {
-        snippet: {
-          title,
-          description,
-          categoryId: "24",
-          defaultLanguage: "pt",
-          defaultAudioLanguage: "pt-BR",
-          tags,
+      const statusObj = {
+        selfDeclaredMadeForKids: false,
+        containsSyntheticMedia: true,
+      };
+      if (dataAgenda) {
+        let h;
+        let m;
+        if (intervalo === 0) {
+          const totalMin = horaInicio * 60 + idx;
+          h = Math.min(23, Math.floor(totalMin / 60));
+          m = totalMin % 60;
+        } else {
+          const hour = horaInicio + idx * intervalo;
+          h = hour <= 23 ? hour : 23;
+          m = hour <= 23 ? 0 : Math.min(45, (hour - 23) * 15);
+        }
+        statusObj.privacyStatus = "private";
+        statusObj.publishAt = `${dataAgenda}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00-03:00`;
+      } else {
+        statusObj.privacyStatus = "public";
+      }
+
+      const upRes = await youtube.videos.insert({
+        part: ["snippet", "status"],
+        requestBody: {
+          snippet: {
+            title,
+            description,
+            categoryId: "24",
+            defaultLanguage: "pt",
+            defaultAudioLanguage: "pt-BR",
+            tags,
+          },
+          status: statusObj,
         },
-        status: statusObj,
-      },
-      media: {
-        body: fs.createReadStream(filePath),
-      },
-    });
+        media: {
+          body: fs.createReadStream(filePath),
+        },
+      });
 
-    const videoId = upRes.data.id;
-    await youtube.playlistItems.insert({
-      part: ["snippet"],
-      requestBody: {
-        snippet: {
-          playlistId,
-          resourceId: {
-            kind: "youtube#video",
-            videoId,
+      const videoId = upRes.data.id;
+      await youtube.playlistItems.insert({
+        part: ["snippet"],
+        requestBody: {
+          snippet: {
+            playlistId,
+            resourceId: {
+              kind: "youtube#video",
+              videoId,
+            },
           },
         },
-      },
-    });
-    const modoLog = dataAgenda ? `agendado (${statusObj.publishAt})` : "publicado";
-    console.log(`EP ${epStr}/${String(totalEps).padStart(2, "0")} ${modoLog} -> https://youtube.com/shorts/${videoId}`);
+      });
+      const modoLog = dataAgenda ? `agendado (${statusObj.publishAt})` : "publicado";
+      console.log(`EP ${epStr}/${String(totalEps).padStart(2, "0")} ${modoLog} -> https://youtube.com/shorts/${videoId}`);
+      publicados++;
+    } catch (errEp) {
+      const msgEp = String((errEp && errEp.message) || errEp || "");
+      const ehCota = /quotaExceeded|dailyLimitExceeded|uploadLimitExceeded|exceeded the number of videos/i.test(msgEp);
+      console.error(`❌ EP ${epStr} FALHOU (${ehCota ? "cota/limite do YouTube" : "erro"}): ${msgEp}`);
+      falhas.push({ episodio: epNum, arquivo: arquivos[idx], erro: msgEp });
+      if (ehCota) {
+        console.error("⏳ Cota/limite atingido: interrompendo a temporada (demais episódios ficam para a próxima rodada).");
+        break;
+      }
+    }
+  }
+  console.log(`Publicação concluída: ${publicados}/${totalEps} episódio(s) publicado(s).`);
+  if (falhas.length) {
+    console.log(`Falhas (${falhas.length}): ${falhas.map((f) => `EP ${String(f.episodio).padStart(2, "0")} (${f.erro.slice(0, 120)})`).join(" | ")}`);
+    throw new Error(`${falhas.length} episódio(s) falharam na publicação.`);
   }
   console.log("Publicação concluída com sucesso!");
 }

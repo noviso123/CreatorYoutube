@@ -27,6 +27,9 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 ROBOTS_DIR = Path(__file__).resolve().parent
 CONTENT_DIR = ROOT_DIR / "content"
 RADAR_JSON = CONTENT_DIR / "radar-temas.json"
+# Saída da coleta (buscar_temas): arquivo próprio, para que a coleta nunca
+# sobrescreva as pautas curadas por canal em radar-temas.json.
+RADAR_COLETA_JSON = CONTENT_DIR / "radar-temas-coleta.json"
 
 if str(ROBOTS_DIR) not in sys.path:
     sys.path.insert(0, str(ROBOTS_DIR))
@@ -312,7 +315,7 @@ Retorne APENAS o JSON Array:
         "temas": itens,
     }
     CONTENT_DIR.mkdir(parents=True, exist_ok=True)
-    RADAR_JSON.write_text(json.dumps(pacote, ensure_ascii=False, indent=2), encoding="utf-8")
+    RADAR_COLETA_JSON.write_text(json.dumps(pacote, ensure_ascii=False, indent=2), encoding="utf-8")
     return pacote
 
 

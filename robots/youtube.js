@@ -19,8 +19,16 @@ function limitTags(tags) {
   const out = []
   let total = 0
   for (const raw of tags) {
-    const t = cleanYT(raw).replace(/,/g, ' ').trim().slice(0, 100)
-    if (!t || out.some((o) => o.toLowerCase() === t.toLowerCase())) continue
+    let t = cleanYT(raw).replace(/,/g, ' ').trim()
+    if (!t) continue
+    if (t.length > 30) {
+      // YouTube descarta silenciosamente tags com mais de 30 caracteres:
+      // corta na última palavra completa dentro do limite (mín. 4 chars).
+      const cortado = t.slice(0, 30).replace(/\s+\S*$/, '').trim()
+      if (cortado.length < 4) continue
+      t = cortado
+    }
+    if (out.some((o) => o.toLowerCase() === t.toLowerCase())) continue
     const cost = t.length + (t.includes(' ') ? 2 : 0) + (out.length ? 1 : 0)
     if (total + cost > 480) break
     out.push(t)
@@ -52,6 +60,49 @@ function resolveCredentialsPath(options = {}) {
   return credentialsPath
 }
 
+/**
+ * Caminhos candidatos do token OAuth do canal (sem ler valores):
+ * - declarado: content/canais.json -> tokens_path (usado por conectar_youtube.js e integracao_canais.js)
+ * - canais: credentials/channels/<id>/youtube-tokens.json (usado historicamente por este robô)
+ * As duas cópias existem hoje e são idênticas; quando divergirem (ex.: reconexão
+ * gera refresh_token novo num só lugar), vale a mais recentemente modificada.
+ */
+function caminhosTokensCandidatos(options = {}) {
+  const ch = (options.channel || process.env.VIDEO_MAKER_CHANNEL || '').trim()
+  const out = { declarado: '', canais: '' }
+  if (!ch || ch === 'jhonatan-satiro') return out
+  const safe = ch.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'canal'
+  out.canais = path.resolve(credentialsDir, 'channels', safe, 'youtube-tokens.json')
+  try {
+    const cj = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../content/canais.json'), 'utf-8'))
+    const lista = Array.isArray(cj.canais) ? cj.canais : Object.values(cj.canais || {})
+    const found = lista.find((c) => c && c.id === ch)
+    if (found && found.tokens_path) {
+      out.declarado = path.isAbsolute(found.tokens_path)
+        ? found.tokens_path
+        : path.resolve(__dirname, '..', found.tokens_path)
+    }
+  } catch (_) {}
+  return out
+}
+
+/** Espelha o conteúdo do token gravado em `origem` para o outro caminho
+ *  candidato do mesmo canal, quando esse arquivo já existe (mantém as duas
+ *  cópias sincronizadas após renovação/rotação de refresh_token). */
+function espelharTokens(origem, options = {}) {
+  try {
+    const cands = caminhosTokensCandidatos(options)
+    const outro = path.resolve(origem) === path.resolve(cands.declarado || '')
+      ? cands.canais
+      : (path.resolve(origem) === path.resolve(cands.canais || '') ? cands.declarado : '')
+    if (!outro || !fs.existsSync(outro)) return
+    const conteudo = fs.readFileSync(origem, 'utf-8')
+    if (fs.readFileSync(outro, 'utf-8') !== conteudo) {
+      fs.writeFileSync(outro, conteudo, 'utf-8')
+    }
+  } catch (_) {}
+}
+
 function resolveTokensPath(options = {}) {
   const custom = options.tokensPath || process.env.VIDEO_MAKER_TOKENS || process.env.VIDEO_MAKER_TOKENS_PATH
   if (custom) {
@@ -61,10 +112,19 @@ function resolveTokensPath(options = {}) {
   }
   const ch = (options.channel || process.env.VIDEO_MAKER_CHANNEL || '').trim()
   if (ch && ch !== 'jhonatan-satiro') {
-    const safe = ch.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'canal'
-    const p = path.resolve(credentialsDir, 'channels', safe, 'youtube-tokens.json')
-    fs.mkdirSync(path.dirname(p), { recursive: true })
-    return p
+    const cands = caminhosTokensCandidatos(options)
+    const existentes = [cands.declarado, cands.canais].filter((p) => p && fs.existsSync(p))
+    if (existentes.length === 1) return existentes[0]
+    if (existentes.length > 1) {
+      // Divergência: vale a cópia mais recentemente modificada.
+      existentes.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+      return existentes[0]
+    }
+    // Nenhum token ainda: novos tokens passam a ser gravados no caminho
+    // declarado em content/canais.json (canônico), com fallback para channels/.
+    const alvo = cands.declarado || cands.canais
+    fs.mkdirSync(path.dirname(alvo), { recursive: true })
+    return alvo
   }
   return defaultTokensPath
 }
@@ -382,7 +442,7 @@ async function robot(options = {}) {
   const canalIdAtivo = (options.channel || process.env.VIDEO_MAKER_CHANNEL || 'jhonatan-satiro').trim()
   let canalHandleAtivo = (options.channelHandle || process.env.VIDEO_MAKER_CHANNEL_HANDLE || '@jhonatan.satiro').trim()
   const canalApresentador = (process.env.VIDEO_MAKER_PRESENTER || process.env.VIDEO_MAKER_CHANNEL_NAME || 'Jhonatan Satiro').trim()
-  const canalIdYtAtivo = (options.channelId || process.env.VIDEO_MAKER_CHANNEL_ID_YT || (canalIdAtivo === 'jhonatan-satiro' ? 'UCrtwJqjr28ewq25vgwFKBCA' : '')).trim()
+  let canalIdYtAtivo = (options.channelId || process.env.VIDEO_MAKER_CHANNEL_ID_YT || (canalIdAtivo === 'jhonatan-satiro' ? 'UCrtwJqjr28ewq25vgwFKBCA' : '')).trim()
   let canalTagHash = '#' + (canalHandleAtivo.replace(/^@/, '').replace(/[^\wÀ-ÿ]/g, '') || 'YouTube')
   const canalApresLower = canalApresentador.toLowerCase()
   let canalHandleLower = canalHandleAtivo.replace(/^@/, '').toLowerCase()
@@ -459,7 +519,11 @@ async function robot(options = {}) {
   } catch (e) {}
   const seoCanalCfg = (canalCfgAtual && canalCfgAtual.seo_padrao_videos) || {}
   const padraoPubCfg = (canalCfgAtual && canalCfgAtual.padrao_publicacao) || {}
-  const categoriaIdCanal = String(seoCanalCfg.categoria_id || padraoPubCfg.categoria_id || '27').trim() || '27'
+  // BUG CORRIGIDO (frente C, 05/12/2026): o categoria_id de nível superior do canal
+  // era ignorado — jhonatan-diaadia caía no padrão '27' (Education) em vez de '22'
+  // (People & Blogs) e spot-the-glitch em '27' em vez de '24' (Entertainment).
+  const categoriaIdCanal = String(seoCanalCfg.categoria_id || padraoPubCfg.categoria_id || canalCfgAtual.categoria_id || '27').trim() || '27'
+  if (!canalIdYtAtivo && canalCfgAtual.youtube_channel_id) canalIdYtAtivo = String(canalCfgAtual.youtube_channel_id).trim()
   const isCanalAutentico = Boolean(canalCfgAtual && canalCfgAtual.autentico_camera)
   const containsSyntheticMediaCanal =
     canalCfgAtual && typeof canalCfgAtual.contains_synthetic_media === 'boolean'
@@ -785,7 +849,10 @@ async function robot(options = {}) {
   // Publicação imediata vs agendamento:
   // - Se '--privacy public' (ou 'unlisted') for solicitado explicitamente sem flag de agendamento, publica imediatamente.
   // - Se houver agendamento explícito (publishAt / YOUTUBE_PUBLISH_AT / YOUTUBE_ESTREIA_MINUTOS) ou privacidade não especificada, agenda ou mantém privado conforme configuração.
-  const reqPriv = String(options.privacyStatus || options.privacy || content.privacyStatus || process.env.YOUTUBE_PRIVACY || canalCfgAtual.privacidade || '').trim().toLowerCase()
+  // BUG CORRIGIDO (frente C, 05/12/2026): 'privacidade_padrao' é a chave canônica
+  // (unlisted em todos os canais); 'privacidade' só existe em constelacao com o
+  // valor conflitante 'Público' e fazia o canal publicar direto como público.
+  const reqPriv = String(options.privacyStatus || options.privacy || content.privacyStatus || process.env.YOUTUBE_PRIVACY || canalCfgAtual.privacidade_padrao || canalCfgAtual.privacidade || '').trim().toLowerCase()
   const reqPrivNorm = reqPriv === 'não listado' || reqPriv === 'nao listado' ? 'unlisted' : (reqPriv === 'público' || reqPriv === 'publico' ? 'public' : (reqPriv === 'privado' ? 'private' : reqPriv))
   const hasExplicitSchedule = Boolean(options.publishAt || process.env.YOUTUBE_PUBLISH_AT || process.env.YOUTUBE_ESTREIA_MINUTOS)
   const delayMin = Math.max(1, Number(process.env.YOUTUBE_ESTREIA_MINUTOS || 10))
@@ -1051,6 +1118,7 @@ async function robot(options = {}) {
       }
       const merged = { ...existing, ...newTokens }
       fs.writeFileSync(savedTokensPath, JSON.stringify(merged, null, 2), 'utf-8')
+      espelharTokens(savedTokensPath, options)
     })
 
     if (fs.existsSync(savedTokensPath)) {
@@ -1188,6 +1256,7 @@ async function robot(options = {}) {
         console.log('> [youtube-robot] Tokens de acesso e refresh_token recebidos e salvos!')
         OAuthClient.setCredentials(tokens)
         fs.writeFileSync(savedTokensPath, JSON.stringify(tokens, null, 2), 'utf-8')
+        espelharTokens(savedTokensPath, options)
         resolve()
       })
     })
@@ -1222,7 +1291,9 @@ async function robot(options = {}) {
         return true
       }
       console.log('> [youtube-robot] Aviso: nenhuma conta de canal encontrada para este login.')
-      return true
+      // BUG CORRIGIDO (frente C, 05/12/2026): retornava true sem canal, e o fluxo
+      // seguia para o upload, que falhava depois. Sem canal = autenticação inválida.
+      return false
     } catch (err) {
       if (String(err.message || '').startsWith('CANAL_DUPLICADO')) throw err
       console.log(`> [youtube-robot] Aviso ao verificar canal: ${err.message}`)
@@ -1900,6 +1971,8 @@ function tituloEspecifico(content) {
 
 module.exports = robot
 module.exports.tituloEspecifico = tituloEspecifico
+module.exports.limitTags = limitTags
+module.exports.caminhosTokensCandidatos = caminhosTokensCandidatos
 module.exports.resolveTokensPath = resolveTokensPath
 module.exports.resolveCredentialsPath = resolveCredentialsPath
 module.exports.resolverIdiomaYt = resolverIdiomaYt

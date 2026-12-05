@@ -81,7 +81,7 @@
     "handle": "@dramashortsplay",
     "idioma": "pt-BR",
     "nicho": "Histórias Dramáticas, Reviravoltas Emocionais & Conflitos Humanos",
-    "formato": "short",
+    "formato": "shorts",
     "hook_pattern": "conflito_imediato_2s",
     "loop_ativo": false,
     "agentes": {
@@ -126,7 +126,7 @@
           "pilares": [
             "Mistérios não resolvidos e conspirações reais",
             "Tecnologias proibidas e projetos militares secretos",
-            "Desafios visuais de QI no Frame 0 com revelação antecipada (12-15s)",
+            "Desafios visuais de QI no Frame 0 com revelação no último terço",
             "Segredos corporativos das Big Techs e arquivos desclassificados"
           ]
         },
@@ -170,7 +170,7 @@
           "nome": "Upload Automatizado & SEO",
           "categoria_id": "24",
           "youtube_channel_id": "UC1nR6shitKTG9oK4K-14SRA",
-          "horarios": "09:00,12:00,18:00"
+          "horarios": "09:00,18:00"
         }
       }
     },

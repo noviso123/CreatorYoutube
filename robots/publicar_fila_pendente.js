@@ -38,6 +38,19 @@ function resolverProjetoCanal(canalId) {
   return canalId === 'constelacao-sistemica-terapia' ? 'spry-semiotics' : 'meta-shape'
 }
 
+// CORRIGIDO (frente C, 05/12/2026): o youtube.js gravava channelId vazio nos
+// metadados quando VIDEO_MAKER_CHANNEL_ID_YT não vinha no ambiente.
+function resolverIdYoutubeCanal(canalId) {
+  try {
+    const reg = lerJson(path.join(ROOT, 'content', 'canais.json'))
+    const bruto = reg.canais || {}
+    const ch = Array.isArray(bruto) ? bruto.find((c) => c && c.id === canalId) : bruto[canalId]
+    return (ch && ch.youtube_channel_id) || ''
+  } catch (_) {
+    return ''
+  }
+}
+
 function main() {
   if (!fs.existsSync(FILA_PATH)) {
     console.log('> [fila] content/fila-revisao.json não encontrado.')
@@ -127,6 +140,7 @@ function main() {
       YOUTUBE_NAO_INTERATIVO: '1',
       VM_EXEC_DIR: pasta,
       VIDEO_MAKER_CHANNEL: canal,
+      VIDEO_MAKER_CHANNEL_ID_YT: resolverIdYoutubeCanal(canal),
       YOUTUBE_PRIVACY: usarPublishAtFuturo ? 'private' : 'public',
     }
     if (usarPublishAtFuturo) {

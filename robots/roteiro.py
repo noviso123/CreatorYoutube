@@ -143,7 +143,15 @@ def _montar_seo_final(titulo: str, descricao: str, tags: list[str], eh_short: bo
     """Aplica SEO do canal ativo (tags fixas, hashtags, rodapé/parceria, limite de 500 chars nas tags)."""
     ch = _obter_canal_ativo_cfg()
     titulo_ok = re.sub(r"\s*#[^\s#]+", "", str(titulo or "")).replace("#", "")
-    titulo_ok = re.sub(r"\s{2,}", " ", titulo_ok).strip()[:95]
+    titulo_ok = re.sub(r"\s{2,}", " ", titulo_ok).strip()
+    if eh_short:
+        # Playbook §5/§8: título de Short tem no máximo 50 caracteres (antes
+        # cortava só em 95, o que deixava passar títulos fora da regra).
+        if len(titulo_ok) > 50:
+            _corte = titulo_ok[:50]
+            titulo_ok = (_corte.rsplit(" ", 1)[0] if " " in _corte else _corte).rstrip(" ,;:-").strip()
+    else:
+        titulo_ok = titulo_ok[:95]
     desc_ok = str(descricao or "").strip()
 
     # Tags do roteiro + tags fixas do canal respeitando teto de 500 chars do YouTube
@@ -481,7 +489,7 @@ Regras diretas:
 
 Retorne EXATAMENTE este JSON:
 {{
-  "titulo": "Título forte e clicável de SEO com 45 a 75 caracteres EXCLUSIVAMENTE em {idioma_nome} otimizado para o público do país-alvo (SEM hashtags no título)",
+  "titulo": "Título forte e clicável de SEO com até 50 caracteres EXCLUSIVAMENTE em {idioma_nome} otimizado para o público do país-alvo (SEM hashtags no título — limite do playbook para Shorts)",
   "descricao": "Descrição SEO completa para YouTube EXCLUSIVAMENTE em {idioma_nome} com: (1) 2 linhas iniciais fortes contendo as palavras-chave principais no idioma {idioma_nome}; (2) resumo objetivo do que o espectador descobre; (3) uma pergunta curta para gerar comentários; (4) linha final com 3 a 5 hashtags curtas e relevantes no idioma {idioma_nome} + #Shorts",
   "tags": ["10 a 12 tags naturais de alta busca no YouTube no idioma {idioma_nome} e mercado-alvo, sem repetir o título inteiro"],
   "headline_thumb": "2 A 4 PALAVRAS GIGANTES DE CHOQUE/CURIOSIDADE EM {idioma_nome} (MÁXIMO 22 CARACTERES NO TOTAL, EX.: 'SEGREDO REVELADO', 'NÃO ERA PRA VAZAR', 'O ERRO OCULTO') PARA LEITURA INSTANTÂNEA EM CELULAR",
@@ -648,7 +656,10 @@ Retorne EXATAMENTE este JSON:
             _t0_limpo += "."
         blocos_limpos[0]["texto"] = _t0_limpo
 
-    # Encerramento limpo em ~33s: remove qualquer frase de loop/repetição artificial do final
+    # Encerramento limpo: remove qualquer frase de loop/repetição artificial do final.
+    # NOTA (auditoria frente D, 2026-12-05): isso diverge do playbook §3/§10
+    # (ponte de loop no último bloco), mas segue a regra do canal em
+    # _obter_nicho_canal ("SEM LOOP" para jhonatansatiro1). Não mudar sem decisão do Jhonatan.
     _l_base_s = str(lang_cod or "pt-BR").split("-")[0].lower()
     _cta_final_fala = {
         "en": "Subscribe right now so you don't miss the next secret file.",
@@ -675,8 +686,28 @@ Retorne EXATAMENTE este JSON:
         if _txt_ult and _txt_ult[-1] not in ".!?":
             _txt_ult += "!"
         blocos_limpos[-1]["texto"] = _txt_ult
-        # Garante EXATAMENTE 1 chamada limpa de inscrição no último bloco (encerramento em ~33s)
+        # Garante EXATAMENTE 1 chamada limpa de inscrição no último bloco (encerramento)
         _normalizar_cta_inscricao_unico(blocos_limpos, "texto", len(blocos_limpos) - 1, _cta_final_fala)
+
+    # Auditoria frente D (2026-12-05): expõe a duração real em vez de declarar
+    # sucesso silencioso. O agente determinístico devolve 4 blocos fixos
+    # (~65-76 palavras, ~20-23 s), muito abaixo do mínimo do playbook
+    # (75-120 s / 199-318 palavras); o prompt pede 8-10 blocos, mas o agente
+    # ignora o prompt (ver robots/agentes/compat.py: o gerador é por perfil e
+    # não lê o texto do prompt). Não elevar para erro aqui: isso pararia toda
+    # a produção de Shorts até os bancos de agentes serem expandidos (outra
+    # frente). O validador pré-render já trata duração fora da faixa como aviso.
+    _palavras_short = sum(len(str(b.get("texto") or "").split()) for b in blocos_limpos)
+    _dur_short = estimar_duracao_palavras(" ".join(str(b.get("texto") or "") for b in blocos_limpos), lang=lang_cod)
+    _abaixo_faixa = _palavras_short < _min_palavras_short
+    if _abaixo_faixa:
+        print(
+            f"> [roteiro] ⚠️ AVISO DE DURAÇÃO (Short {lang_cod}): "
+            f"{_palavras_short} palavras estimam ~{_dur_short:.1f}s "
+            f"(mínimo do playbook {_min_short_s:.0f}s / {_min_palavras_short} palavras). "
+            "Roteiro abaixo da faixa — ver relatório frente D.",
+            flush=True,
+        )
 
     tit_seo, desc_seo, tags_seo = _montar_seo_final(
         str(dados.get("titulo") or termo),
@@ -713,6 +744,9 @@ Retorne EXATAMENTE este JSON:
         "comentario_fixado": com_fix,
         "blocos": blocos_limpos,
         "manual": False,
+        "palavras_totais": _palavras_short,
+        "duracao_estimada_s": _dur_short,
+        "abaixo_da_faixa_playbook": _abaixo_faixa,
     }
 
 

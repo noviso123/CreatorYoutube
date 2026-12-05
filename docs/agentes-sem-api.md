@@ -34,7 +34,7 @@ Registro em `robots/agentes/agentes/__init__.py` (`REGISTRO_AGENTES`,
 
 | Agente | Módulo | Papel | Saída | Como gera, sem IA |
 |---|---|---|---|---|
-| radar | `agentes/radar.py` | Radar Multi-Rede: temas em alta aderentes ao canal | Lista de temas com gancho, ângulo e fonte | Combina as tendências recebidas na entrada com regras fixas de gancho e ângulo do banco de ganchos (rotação por índice); valida a própria saída e, sem tema nem tendências, usa o tema padrão e registra `recuperado: true`. As tendências chegam de feeds públicos (`robots/radar_temas.py`: Google Trends, X, YouTube em alta, Reddit, Google News RSS), filtradas pela aderência ao nicho do canal (`PAISES_PERFIL` em `robots/roteiro.py`) e pelo aprendizado acumulado (`content/aprendizado-canais.json`, com bônus/penalidade) |
+| radar | `agentes/radar.py` | Radar Multi-Rede: temas em alta aderentes ao canal | Lista de temas com gancho, ângulo e fonte | Combina as tendências recebidas na entrada com regras fixas de gancho e ângulo do banco de ganchos (rotação por índice); valida a própria saída e, sem tema nem tendências, usa o tema padrão e registra `recuperado: true`. As tendências chegam de feeds públicos (`robots/radar_temas.py`: Google Trends, X, YouTube em alta, Reddit, Google News RSS), filtradas pela aderência ao nicho do canal (`PAISES_PERFIL` em `robots/roteiro.py`). O aprendizado por canal é planejado, não implementado: não existe `content/aprendizado-canais.json` nem bônus/penalidade no código; a análise real hoje é offline em `robots/analise_metricas.py` |
 | roteiro | `agentes/roteiro.py` | Roteiro e continuidade + metadados SEO + termos visuais | Blocos/cenas por fase | Templates por tipo em `bancos/fases_roteiro.py`: short em 4 fases (gancho, desenvolvimento, virada, CTA) e longo em 6 atos (abertura, contexto, evidência, virada, desfecho, CTA); texto montado a partir do tema + banco de ganchos + regras de duração (`WPS_CALIBRADO_POR_IDIOMA` em `robots/roteiro.py`); geradores determinísticos já existentes: `robots/motor_autonomo_roteiro.py` (`gerar_roteiro_short_autonomo`, `gerar_roteiro_longo_autonomo`) e `robots/roteiro_viral.py` (`gerar_roteiro_viral`, `gerar_roteiro_novela_3d`); roteiros validados pelas regras do playbook (`bancos/regras_virais.py`: `validar_roteiro_short`, `validar_roteiro_longo`) |
 | estrategia | `agentes/estrategia.py` | Estratégia e branding: título, descrição e tags | Títulos, descrição e tags | Regras fixas em `bancos/seo.py` (`montar_titulo`, `montar_descricao`, `montar_tags`): título curto (≤50 caracteres), descrição e tags montados a partir do tema; CTAs localizados via `robots/idioma_textos.py` |
 | visual | `agentes/visual.py` | Diretor visual: plano visual cena a cena | Buscas em inglês por cena + palavras proibidas e obrigatórias | Tradução de termos pelo banco de tradução visual (`robots/agentes/bancos/traducao_visual.py`) + lista de homônimos proibidos (`_STOPWORDS_VISUAL` em `robots/roteiro.py`) |
@@ -114,9 +114,12 @@ músicas procedurais), `robots/cenarios_3d.py`,
 - **Bancos:** listas curadas em Python/JSON (ganchos, fases, termos
   visuais, catálogo audiovisual) — a "inteligência" do sistema está
   nesses dados, versionados junto com o código.
-- **Dados locais:** `content/canais.json` (canais e nichos),
+- **Dados locais:** `content/canais.json` (canais e nichos).
   `content/aprendizado-canais.json` e `content/desempenho-canais.json`
-  (o que funciona ou não, por canal).
+  (o que funciona ou não, por canal) são **planejados, não implementados**:
+  os arquivos não existem e nenhum código os lê. A análise real hoje é
+  offline e sem rede em `robots/analise_metricas.py` (lê os históricos
+  locais e recomenda ações; sem ciclo automático de aprendizado).
 - **Validação e anti-repetição:** roteiros validados pelas regras do
   playbook (`bancos/regras_virais.py`); temas e títulos já publicados
   são bloqueados pelo banco anti-repetição

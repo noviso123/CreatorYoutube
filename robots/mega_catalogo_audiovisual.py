@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 import os
+import tempfile
 import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple

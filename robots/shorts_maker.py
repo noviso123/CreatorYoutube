@@ -1054,12 +1054,12 @@ def main():
                         from robots import hw_accel as _HWA_SH_AV
                         _enc_sh_av = _HWA_SH_AV.args_encoder_rapido(FFMPEG, qualidade=20)
                     except Exception:
-                        _enc_sh_av = ["-c:v", "libx264", "-tune", "stillimage", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"]
+                        _enc_sh_av = ["-c:v", "libx264", "-tune", "stillimage", "-preset", "superfast", "-crf", "19", "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
                     cmd_fb = [
                         FFMPEG, "-y", "-loop", "1", "-i", str(avatar_src), "-i", str(a_path),
                         "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
                         *_enc_sh_av,
-                        "-c:a", "aac", "-b:a", "128k", "-shortest", str(avatar_video)
+                        "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(avatar_video)
                     ]
                     subprocess.run(cmd_fb, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
@@ -1399,7 +1399,7 @@ def main():
             from robots import avaliador_shorts as _AV_QG
             _en_qg = str(os.environ.get("VIDEO_MAKER_ENIGMA_IMG") or "").strip()
             _rv_qg = str(os.environ.get("VIDEO_MAKER_REVEAL_IMG") or "").strip()
-            av_qg = _AV_QG.avaliar_short(t_dir, enigma_ref_path=_en_qg, reveal_ref_path=_rv_qg, registrar_aprendizado=False)
+            av_qg = _AV_QG.avaliar_short(t_dir, enigma_ref_path=_en_qg, reveal_ref_path=_rv_qg)
             _nota_min_qg = float(getattr(args, "nota_minima", 95.0) or 95.0)
             _hk_pts = float((av_qg.get("detalhes") or {}).get("hook_3s") or 0.0)
             _fc_qg = list(av_qg.get("falhas_criticas") or [])
@@ -1451,7 +1451,7 @@ def main():
                 if _re_render_qg:
                     R.renderizar_short(fe, FFMPEG, t_dir, termo, blocos, legendas, inicios, imagens, avatar_video,
                                        a_path, dur, saida, trilha, midias=pacote)
-                    av_qg2 = _AV_QG.avaliar_short(t_dir, enigma_ref_path=_en_qg, reveal_ref_path=_rv_qg, registrar_aprendizado=False)
+                    av_qg2 = _AV_QG.avaliar_short(t_dir, enigma_ref_path=_en_qg, reveal_ref_path=_rv_qg)
                     print(
                         f"> [quality-gate] Pós-cura: {av_qg2.get('nota_total')}/100 ({av_qg2.get('status')}) | "
                         f"Hook 3s: {(av_qg2.get('detalhes') or {}).get('hook_3s')}/25",

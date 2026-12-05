@@ -7,36 +7,31 @@
         "tema": "O Projeto Secreto da CIA que Tentou Ler Mentes (Projeto Stargate)",
         "categoria": "tecnologia_proibida",
         "hook": "Em 1978, o governo americano gastou 20 milhões de dólares para provar que a mente humana podia espiar bases inimigas. E o resultado foi assustador.",
-        "efeito_gta": "estrelas_procurado",
-        "potencial_retencao": "110%"
+        "efeito_gta": "estrelas_procurado"
       },
       {
         "tema": "O Teste Visual de QI que Apenas 1% Passa em 5 Segundos (A Sala Proibida)",
         "categoria": "enigma_cognitivo",
         "hook": "Olhe com muita atenção para essa imagem. Tem um detalhe bizarro escondido aqui e apenas 1% das pessoas com visão treinada consegue achar.",
-        "efeito_gta": "contador_tempo_e_alerta",
-        "potencial_retencao": "135%"
+        "efeito_gta": "contador_tempo_e_alerta"
       },
       {
         "tema": "A Patente Secreta que Podia Gerar Energia Infinita e Foi Confiscada",
         "categoria": "tecnologia_oculta",
         "hook": "Se você inventar algo eficiente demais, o governo pode confiscar sua patente sob a Lei de Sigilo de Invenções. Isso aconteceu com esse homem.",
-        "efeito_gta": "som_dinheiro_e_carimbo_secreto",
-        "potencial_retencao": "115%"
+        "efeito_gta": "som_dinheiro_e_carimbo_secreto"
       },
       {
         "tema": "O Que Acontece com o Seu Cérebro Quando Você Fica em Silêncio Absoluto por 45 Minutos",
         "categoria": "curiosidade_psicologica",
         "hook": "Ninguém no mundo conseguiu aguentar mais de 45 minutos dentro dessa sala. O que o seu cérebro começa a fazer é aterrorizante.",
-        "efeito_gta": "distorcao_visual_e_batimentos",
-        "potencial_retencao": "125%"
+        "efeito_gta": "distorcao_visual_e_batimentos"
       },
       {
         "tema": "O Arquivo Desclassificado sobre o Satélite Cavaleiro Negro",
         "categoria": "misterio_espacial",
         "hook": "Antes de qualquer país lançar o primeiro satélite ao espaço, astrônomos detectaram um objeto estranho orbitando a Terra. Até hoje ninguém explica o que era.",
-        "efeito_gta": "radar_sonar_e_alerta",
-        "potencial_retencao": "120%"
+        "efeito_gta": "radar_sonar_e_alerta"
       }
     ]
   }

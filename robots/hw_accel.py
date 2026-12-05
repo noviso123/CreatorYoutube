@@ -16,6 +16,12 @@ Centraliza otimizações de CPU, GPU e I/O paralelo (sem perda de qualidade):
   3. `AsyncPipeFeeder`: fila assíncrona com ring-buffer pré-alocado (zero
      churn de `tobytes()`), conversão opcional `BGR -> YUV420p` (corta 50% da
      banda do pipe no Windows) e escrita em blocos de 4 MB alinhados ao L3.
+
+  Nota (Frente G, 05/12/2026): o OpenCV é importado de forma preguiçosa
+  (`cv2 = None` quando ausente). As funções puras de FFmpeg (probes QSV,
+  args de encoder, trava de energia) funcionam sem OpenCV; só a conversão
+  BGR->YUV420p usa fallback NumPy e a detecção de GPU via OpenCL fica
+  indisponível.
 ==============================================================================
 """
 from __future__ import annotations
@@ -26,11 +32,16 @@ import os
 import queue
 import shutil
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import IO, Any
 
-import cv2
+try:
+    import cv2
+except Exception:  # OpenCV ausente: só as funções que usam cv2 ficam indisponíveis
+    cv2 = None  # type: ignore
+
 import numpy as np
 
 _CONFIGURADO = False
@@ -50,6 +61,11 @@ _PROBE_CACHE_FILE = _ROOT_DIR / "content" / ".hw_probe_cache.json"
 
 def _exe_fingerprint(ffmpeg_exe: str) -> str:
     exe = str(ffmpeg_exe or "ffmpeg")
+    # Nome nu ("ffmpeg") não tem stat: resolve para o caminho real, senão
+    # duas versões diferentes do FFmpeg no PATH compartilhariam a mesma
+    # chave de cache e o probe ficaria obsoleto após upgrade/troca.
+    if os.sep not in exe and "/" not in exe:
+        exe = shutil.which(exe) or exe
     try:
         st = os.stat(exe)
         return f"{exe}|{st.st_size}|{int(st.st_mtime)}"
@@ -81,6 +97,37 @@ def _save_disk_probe_cache() -> None:
         )
     except Exception:
         pass
+
+
+def _ram_total_livre_gb() -> tuple[float, float]:
+    """Lê memória RAM total e livre (GB). Windows via Win32, Linux via /proc/meminfo,
+    macOS via sysctl (só total). Retorna (0.0, 0.0) quando não for possível detectar."""
+    if os.name == "nt":
+        return _ram_windows_gb()
+    try:
+        total_kb = livre_kb = 0
+        with open("/proc/meminfo", encoding="utf-8") as fh:
+            for linha in fh:
+                if linha.startswith("MemTotal:"):
+                    total_kb = int(linha.split()[1])
+                elif linha.startswith("MemAvailable:"):
+                    livre_kb = int(linha.split()[1])
+        if total_kb > 0:
+            return round(total_kb / 1024.0 ** 2, 2), round(livre_kb / 1024.0 ** 2, 2)
+    except Exception:
+        pass
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.run(
+                ["sysctl", "-n", "hw.memsize"],
+                capture_output=True, text=True, timeout=5,
+            ).stdout.strip()
+            total = int(out)
+            if total > 0:
+                return round(total / 1024.0 ** 3, 2), 0.0
+        except Exception:
+            pass
+    return 0.0, 0.0
 
 
 def _ram_windows_gb() -> tuple[float, float]:
@@ -207,7 +254,7 @@ class TravaEnergiaWindows:
 def liberar_memoria_entre_etapas() -> None:
     """Coleta objetos Python temporários entre etapas pesadas para evitar swap em SSD."""
     try:
-        if cv2.ocl.haveOpenCL() and cv2.ocl.useOpenCL():
+        if cv2 is not None and cv2.ocl.haveOpenCL() and cv2.ocl.useOpenCL():
             cv2.ocl.finish()
     except Exception:
         pass
@@ -217,10 +264,39 @@ def liberar_memoria_entre_etapas() -> None:
         pass
 
 
+def _nucleos_fisicos() -> int:
+    """Estima núcleos físicos: pares (physical id, core id) no Linux; senão lógicos//2.
+
+    A regra antiga (lógicos // 2) subestima máquinas sem Hyper-Threading
+    (ex.: VM com 4 vCPUs sem HT virava "2 núcleos físicos").
+    """
+    try:
+        pares: set[tuple[str, str]] = set()
+        phys = core = ""
+        with open("/proc/cpuinfo", encoding="utf-8") as fh:
+            for linha in fh:
+                if linha.startswith("physical id"):
+                    phys = linha.split(":", 1)[1].strip()
+                elif linha.startswith("core id"):
+                    core = linha.split(":", 1)[1].strip()
+                elif not linha.strip():
+                    if phys or core:
+                        pares.add((phys, core))
+                    phys = core = ""
+        if phys or core:
+            pares.add((phys, core))
+        if len(pares) >= 1:
+            return max(1, len(pares))
+    except Exception:
+        pass
+    return max(1, (int(os.cpu_count() or 2)) // 2)
+
+
 def nucleos_fisicos_otimos() -> int:
     """Retorna contagem ótima de threads alinhada aos núcleos físicos (evita contenção HT/TDP)."""
     cpu_log = max(2, int(os.cpu_count() or 8))
-    return max(2, cpu_log // 2) if cpu_log >= 4 else cpu_log
+    fisicos = _nucleos_fisicos()
+    return max(2, min(fisicos, cpu_log)) if cpu_log >= 4 else cpu_log
 
 
 def configurar_hardware_notebook() -> None:
@@ -239,20 +315,21 @@ def configurar_hardware_notebook() -> None:
     os.environ.setdefault("NUMEXPR_NUM_THREADS", str(n_phys))
     os.environ.setdefault("OMP_PROC_BIND", "true")
     os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
-    try:
-        cv2.setUseOptimized(True)
-    except Exception:
-        pass
-    try:
-        cv2.setNumThreads(n_phys)
-    except Exception:
-        pass
-    try:
-        # Nenhum módulo usa cv2.UMat; desligar OpenCL evita competição de VRAM/filas com Intel QSV
-        if cv2.ocl.haveOpenCL():
-            cv2.ocl.setUseOpenCL(False)
-    except Exception:
-        pass
+    if cv2 is not None:
+        try:
+            cv2.setUseOptimized(True)
+        except Exception:
+            pass
+        try:
+            cv2.setNumThreads(n_phys)
+        except Exception:
+            pass
+        try:
+            # Nenhum módulo usa cv2.UMat; desligar OpenCL evita competição de VRAM/filas com Intel QSV
+            if cv2.ocl.haveOpenCL():
+                cv2.ocl.setUseOpenCL(False)
+        except Exception:
+            pass
     if os.name == "nt":
         try:
             import ctypes
@@ -263,6 +340,28 @@ def configurar_hardware_notebook() -> None:
         except Exception:
             pass
     ativar_modo_alto_desempenho_windows()
+
+
+# zscale com colorspace de entrada/saída EXPLÍCITO (BT.709).
+# Motivo (Frente G, 05/12/2026): o pipe do projeto alimenta o FFmpeg com rawvideo,
+# cujos frames não carregam metadados de colorspace. Um `zscale=w=..:h=..:filter=lanczos`
+# sem parâmetros falha nesse caso com "no path between colorspaces" (erro 3074 do
+# zimg) e derruba o render 4K inteiro no fallback sem QSV. Com os parâmetros
+# explícitos o upscale funciona com qualquer entrada. O HDR10 usa o mesmo
+# zscale 709->709 e só marca BT.2020/HLG depois (format=p010le + setparams),
+# preservando o comportamento original do projeto.
+_ZSCALE_709 = (
+    "zscale=w={w}:h={h}:filter=lanczos"
+    ":matrixin=709:primariesin=709:transferin=709:rangein=tv"
+    ":matrix=709:primaries=709:transfer=709:range=tv"
+)
+
+
+def _vf_upscale_4k(out_w: int, out_h: int, hdr10: bool = False) -> str:
+    vf = f"unsharp=3:3:0.32:3:3:0.0,{_ZSCALE_709.format(w=out_w, h=out_h)}"
+    if hdr10:
+        vf += ",format=p010le,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc"
+    return vf
 
 
 def _probe_qsv_profile(ffmpeg_exe: str) -> str:
@@ -436,7 +535,7 @@ def _probe_qsv_vpp_4k(ffmpeg_exe: str, out_w: int = 3840, out_h: int = 2160) -> 
                     "-init_hw_device", "qsv=qs:hw,child_device_type=dxva2",
                     "-filter_hw_device", "qs",
                     "-f", "lavfi", "-i", f"color=c=black:s={in_w}x{in_h}:d=0.1:r=30,format=yuv420p",
-                    "-vf", f"format=nv12,hwupload=extra_hw_frames=32,vpp_qsv=w={out_w}:h={out_h}:scale_mode=hq:detail=25",
+                    "-vf", f"format=nv12,hwupload=extra_hw_frames=16,vpp_qsv=w={out_w}:h={out_h}:scale_mode=hq:detail=25",
                     "-c:v", "h264_qsv", "-preset", "veryfast", "-global_quality", "18",
                     "-async_depth", "6", "-look_ahead", "0",
                     "-f", "null", "-",
@@ -470,11 +569,16 @@ def _probe_hevc_qsv_hdr10(ffmpeg_exe: str) -> bool:
         creation = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
         ok = False
         try:
+            # IMPORTANTE: o probe usa EXATAMENTE a cadeia de filtros do comando real
+            # (unsharp + zscale com colorspace explícito + format=p010le + setparams).
+            # Antes usava `scale=`, então um FFmpeg sem libzimg — ou com o zscale
+            # quebrado por falta de metadados de colorspace — passava no probe
+            # e falhava no render HDR10.
             r = subprocess.run(
                 [
                     exe, "-y", "-loglevel", "error", "-f", "lavfi",
                     "-i", "color=c=black:s=1920x1080:d=0.1:r=30,format=bgr24",
-                    "-vf", "scale=3840:2160:flags=lanczos,format=p010le,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc",
+                    "-vf", _vf_upscale_4k(3840, 2160, hdr10=True),
                     "-c:v", "hevc_qsv", "-profile:v", "main10", "-preset", "veryfast",
                     "-global_quality", "18", "-pix_fmt", "p010le",
                     "-f", "null", "-",
@@ -584,10 +688,7 @@ def args_master_4k_hw(
             vf_args = [
                 "-filter_threads", str(filter_threads),
                 "-vf",
-                (
-                    f"unsharp=3:3:0.32:3:3:0.0,zscale=w={out_w}:h={out_h}:filter=lanczos,format=p010le,"
-                    "setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc"
-                ),
+                _vf_upscale_4k(out_w, out_h, hdr10=True),
             ]
             v_args = [
                 "-c:v", "hevc_qsv",
@@ -630,7 +731,7 @@ def args_master_4k_hw(
     vf_args = [
         "-filter_threads", str(filter_threads),
         "-vf",
-        f"unsharp=3:3:0.32:3:3:0.0,zscale=w={out_w}:h={out_h}:filter=lanczos",
+        _vf_upscale_4k(out_w, out_h),
     ]
     if _probe_qsv_4k(ffmpeg_exe):
         v_args = [
@@ -691,10 +792,7 @@ def args_master_4k(
         vf_args = [
             "-filter_threads", str(filter_threads),
             "-vf",
-            (
-                f"unsharp=3:3:0.32:3:3:0.0,zscale=w={out_w}:h={out_h}:filter=lanczos,format=p010le,"
-                "setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc"
-            ),
+            _vf_upscale_4k(out_w, out_h, hdr10=True),
         ]
         v_args = [
             "-c:v", "hevc_qsv",
@@ -714,7 +812,7 @@ def args_master_4k(
     vf_args = [
         "-filter_threads", str(filter_threads),
         "-vf",
-        f"unsharp=3:3:0.32:3:3:0.0,zscale=w={out_w}:h={out_h}:filter=lanczos",
+        _vf_upscale_4k(out_w, out_h),
     ]
     bt709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if _probe_qsv_4k(ffmpeg_exe):
@@ -759,18 +857,18 @@ def detectar_perfil_hardware(ffmpeg_exe: str = "") -> dict[str, Any]:
 
     configurar_hardware_notebook()
     cpu_log = max(1, int(os.cpu_count() or 8))
-    cpu_fis = max(2, cpu_log // 2)
+    cpu_fis = _nucleos_fisicos()
     gpu_nome = "Intel Iris Xe / CPU"
     gpu_cu = 0
     try:
-        if cv2.ocl.haveOpenCL():
+        if cv2 is not None and cv2.ocl.haveOpenCL():
             dev = cv2.ocl.Device.getDefault()
             gpu_nome = str(dev.name() or gpu_nome).strip()
             gpu_cu = int(dev.maxComputeUnits() or 0)
     except Exception:
         pass
 
-    ram_tot, ram_free = _ram_windows_gb()
+    ram_tot, ram_free = _ram_total_livre_gb()
     exe = str(ffmpeg_exe or "").strip()
     if not exe:
         try:
@@ -814,7 +912,12 @@ def detectar_perfil_hardware(ffmpeg_exe: str = "") -> dict[str, Any]:
 def resumo_telemetria_hardware(ffmpeg_exe: str = "") -> str:
     """Retorna resumo em 1 linha com CPU, GPU/QSV/VPP, Rust nativo e RAM para log do pipeline."""
     p = detectar_perfil_hardware(ffmpeg_exe)
-    ram_txt = f"{p['ram_livre_gb']:.1f}/{p['ram_total_gb']:.1f} GB RAM" if p["ram_total_gb"] > 0 else "RAM n/d"
+    if p["ram_total_gb"] > 0 and p["ram_livre_gb"] > 0:
+        ram_txt = f"{p['ram_livre_gb']:.1f}/{p['ram_total_gb']:.1f} GB RAM"
+    elif p["ram_total_gb"] > 0:
+        ram_txt = f"{p['ram_total_gb']:.1f} GB RAM total (livre n/d)"
+    else:
+        ram_txt = "RAM n/d"
     qsv_txt = (
         "QSV-VPP-4K GPU ON"
         if p.get("qsv_vpp_ok")
@@ -824,11 +927,42 @@ def resumo_telemetria_hardware(ffmpeg_exe: str = "") -> str:
     return f"HW: {p['cpu_fisicos']}C/{p['cpu_logicos']}T | {p['gpu_nome']} ({qsv_txt}{rs_txt}) | {ram_txt}"
 
 
+def _bgr_para_yuv420_numpy(arr_bgr: np.ndarray, slot: np.ndarray) -> None:
+    """Conversão BGR24 -> YUV420p (I420) em NumPy puro, BT.601 limited-range.
+
+    Fallback quando o OpenCV não está instalado (o caminho normal usa
+    cv2.COLOR_BGR2YUV_I420, com o mesmo padrão BT.601). Mais lento que o
+    AVX2 do OpenCV, mas correto — evita que o pipe quebre sem cv2.
+    `slot` tem shape ((h*3)//2, w); h e w devem ser pares.
+    """
+    h, w = arr_bgr.shape[:2]
+    b = arr_bgr[:, :, 0].astype(np.float32)
+    g = arr_bgr[:, :, 1].astype(np.float32)
+    r = arr_bgr[:, :, 2].astype(np.float32)
+    y = 16.0 + 0.257 * r + 0.504 * g + 0.098 * b
+    u_full = 128.0 - 0.148 * r - 0.291 * g + 0.439 * b
+    v_full = 128.0 + 0.439 * r - 0.368 * g - 0.071 * b
+    np.clip(y, 0, 255, out=y)
+    # Subamostragem 2x2 (média do bloco) para os planos de croma
+    u_sub = u_full.reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3))
+    v_sub = v_full.reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3))
+    np.clip(u_sub, 0, 255, out=u_sub)
+    np.clip(v_sub, 0, 255, out=v_sub)
+    # Layout I420 no buffer plano: Y (h*w) | U (h*w/4) | V (h*w/4).
+    # O slot 2D ((h*3)//2, w) é só uma vista desse buffer — os planos U/V
+    # NÃO ocupam linhas inteiras de largura w; vão por offsets planos.
+    flat = slot.reshape(-1)
+    flat[: h * w] = y.astype(np.uint8).reshape(-1)
+    flat[h * w : h * w + (h * w) // 4] = u_sub.astype(np.uint8).reshape(-1)
+    flat[h * w + (h * w) // 4 :] = v_sub.astype(np.uint8).reshape(-1)
+
+
 class AsyncPipeFeeder:
     """
     Escritor assíncrono não-bloqueante para `stdin` do FFmpeg com ring-buffer pré-alocado:
       - Zero alocações `tobytes()` por quadro (elimina GC churn de ~370 GB/vídeo).
-      - Quando `convert_yuv420=True`, converte BGR24 -> YUV420p (I420) via AVX2/Rust,
+      - Quando `convert_yuv420=True`, converte BGR24 -> YUV420p (I420) via AVX2
+        (OpenCV) ou via fallback NumPy puro quando o OpenCV não está instalado,
         reduzindo em 50% a largura de banda do pipe (3.11 MB vs 6.22 MB em 1080p).
       - Escreve em blocos de 4 MB alinhados ao cache L3, sobrepondo 100% CPU e QSV.
     """
@@ -936,12 +1070,22 @@ class AsyncPipeFeeder:
 
         if self._convert_yuv420 and arr.ndim == 3 and arr.shape[2] == 3:
             h, w = arr.shape[:2]
-            if (h & 1) == 0 and (w & 1) == 0:
-                yuv_shape = ((h * 3) // 2, w)
-                slot = self._acquire_slot(yuv_shape)
+            if (h & 1) or (w & 1):
+                # Dimensão ímpar não tem YUV420p válido: antes o código caía no
+                # ramo BGR e injetava bytes BGR num pipe yuv420p (vídeo corrompido
+                # sem erro). Falhar alto é melhor que corromper silenciosamente.
+                raise ValueError(
+                    f"AsyncPipeFeeder: frame {w}x{h} tem dimensão ímpar e não pode "
+                    "ser convertido para YUV420p; use dimensões pares ou convert_yuv420=False"
+                )
+            yuv_shape = ((h * 3) // 2, w)
+            slot = self._acquire_slot(yuv_shape)
+            if cv2 is not None:
                 cv2.cvtColor(arr, cv2.COLOR_BGR2YUV_I420, dst=slot)
-                self._enqueue(slot)
-                return
+            else:
+                _bgr_para_yuv420_numpy(arr, slot)
+            self._enqueue(slot)
+            return
 
         slot = self._acquire_slot(arr.shape)
         np.copyto(slot, arr)

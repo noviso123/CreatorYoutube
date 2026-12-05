@@ -5,11 +5,9 @@ Motor de Lip-Sync por Análise de Áudio & Gerador de Legendas Dinâmicas (Short
 - Gera legendas dinâmicas ASS estilo YouTube Shorts (destaque palavra por palavra).
 """
 
-import os
 import subprocess
 import struct
 import math
-import json
 
 
 def extrair_envelope_lipsync(audio_path: str, fps: int = 24) -> list[float]:

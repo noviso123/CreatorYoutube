@@ -17,7 +17,6 @@ const youtubeRobot = require('./robots/youtube.js')
 
 const credentialsDir = path.resolve(__dirname, 'credentials')
 const credentialsPath = path.resolve(credentialsDir, 'google-youtube.json')
-const savedTokensPath = path.resolve(credentialsDir, 'youtube-tokens-jhonatansatiro1.json')
 
 const GCP_PROJECT_ID = 'meta-shape-513011-v5'
 const GCP_PROJECT_NUMBER = '662290832760'
@@ -25,7 +24,22 @@ const USER_EMAIL = 'jhonatan.satiro1@gmail.com'
 const CHANNEL_ID = 'UC1nR6shitKTG9oK4K-14SRA'
 const ACTIVE_CHANNEL = process.env.VIDEO_MAKER_CHANNEL || 'jhonatansatiro1'
 const ACTIVE_HANDLE = process.env.VIDEO_MAKER_CHANNEL_HANDLE || '@jhonatansatiro1'
-const ACTIVE_TOKENS = process.env.VIDEO_MAKER_TOKENS || savedTokensPath
+// BUG CORRIGIDO (frente C, 05/12/2026): o token padrão era sempre o do jhonatansatiro1,
+// mesmo quando VIDEO_MAKER_CHANNEL era outro canal — conectar outro canal por aqui
+// sobrescreveria o token do jhonatansatiro1. O padrão agora segue o canal ativo
+// (ou o tokens_path declarado em content/canais.json, quando existir).
+function resolverTokensPadrao(canal) {
+  try {
+    const cj = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'content', 'canais.json'), 'utf-8'))
+    const bruto = cj.canais || {}
+    const ch = Array.isArray(bruto) ? bruto.find((c) => c && c.id === canal) : bruto[canal]
+    if (ch && ch.tokens_path) {
+      return path.isAbsolute(ch.tokens_path) ? ch.tokens_path : path.resolve(__dirname, ch.tokens_path)
+    }
+  } catch (_) {}
+  return path.resolve(credentialsDir, `youtube-tokens-${canal}.json`)
+}
+const ACTIVE_TOKENS = process.env.VIDEO_MAKER_TOKENS || resolverTokensPadrao(ACTIVE_CHANNEL)
 
 function tryAutoImportFromDownloads() {
   if (!fs.existsSync(credentialsDir)) {

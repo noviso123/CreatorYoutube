@@ -11,13 +11,14 @@ perfil pedido — nunca levanta exceção por falta de serviço externo.
 
 Perfis:
 - ``radar``         -> ``{"temas": [{tema, prefixo, gancho, angulo, fonte}]}``
-- ``roteiro_short`` -> ``{"blocos": [{fase, texto}]}`` (gancho/desenvolvimento/virada/cta)
+- ``roteiro_short`` -> ``{"blocos": [{fase, texto}]}`` (8 fases: gancho/contexto/evidencia_1/evidencia_2/contraponto/virada/consequencia/cta)
 - ``roteiro_longo`` -> ``{"title", "description", "tags", "headlineThumb", "sentences": [...]}``
 - ``visual``        -> ``{"cenas": [{indice, busca_visual, tipo_preferido, ...}]}``
 - ``padrao``        -> ``{"temas": [...], "cenas": [...], "queries": [...], "palavras_proibidas": [...]}``
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 
@@ -116,8 +117,41 @@ def _extrair_tema(prompt: str) -> str:
     return "Assunto em alta"
 
 
+def _fonte_de_secao(cabecalho: str) -> str:
+    """Fonte da seção ``[CABEÇALHO]`` de um prompt estilo radar_temas.py.
+
+    Ex.: "[YOUTUBE EM ALTA]" -> "YouTube"; "[GOOGLE TRENDS (BR)]" ->
+    "Google Trends"; "[X / TWITTER TRENDS (BR)]" -> "X".
+    """
+    h = (cabecalho or "").upper()
+    if "YOUTUBE" in h:
+        return "YouTube"
+    if "GOOGLE TRENDS" in h:
+        return "Google Trends"
+    if "REDDIT" in h:
+        return "Reddit"
+    if "GOOGLE NEWS" in h:
+        return "Google News"
+    if "TWITTER" in h or h.strip() == "X" or h.strip().startswith("X /"):
+        return "X"
+    return ""
+
+
 def _extrair_tendencias(prompt: str) -> list[dict[str, str]]:
-    """Extrai tendências citadas no prompt: [{tema, fonte}]."""
+    """Extrai tendências citadas no prompt: [{tema, fonte}].
+
+    Entende 3 formatos (todos usados por chamadores reais):
+    1. Linha "Tendências atuais: a, b, c" (AgenteRadar, app_gui);
+    2. Lista com marcadores "- [FONTE] tema" ou "- tema" (radar_temas.py);
+    3. Seções "[YOUTUBE EM ALTA] / [GOOGLE TRENDS (BR)] / ..." — os
+       itens da seção herdam a fonte do cabeçalho.
+
+    A coleta PARA na linha "Regras:" (o resto do prompt são instruções,
+    não tendências) e ignora placeholders "(vazio)" e linhas de esquema
+    JSON ('"tema": ...'). Sem isso, as regras do prompt de
+    radar_temas.py viravam "temas" e todas as fontes viravam
+    "Tendências" (bugs B1/B2, frente B, 2026-12-05).
+    """
     texto = str(prompt or "")
     tendencias: list[dict[str, str]] = []
 
@@ -127,24 +161,55 @@ def _extrair_tendencias(prompt: str) -> list[dict[str, str]]:
         if len(tema) >= 3 and all(t["tema"].lower() != tema.lower() for t in tendencias):
             tendencias.append({"tema": tema, "fonte": fonte})
 
+    def _eh_lixo(tema: str) -> bool:
+        t = (tema or "").strip()
+        if not t or t.lower().startswith("(vazio"):
+            return True
+        if "{" in t or "}" in t:
+            return True
+        if re.match(r'^"\w+"\s*:', t):  # linha de esquema JSON: "tema": ...
+            return True
+        if re.match(r"(?i)^principais assuntos em alta\b", t):
+            # Placeholder de "sem tendências" (AgenteRadar/app_gui) — não é tema.
+            return True
+        return False
+
     # 1) Linha "Tendências atuais: a, b, c" / "Tendências gerais atuais ...: a, b, c".
+    #    Só vale quando o conteúdo NÃO é uma lista com marcadores.
     m = re.search(r"Tendências[^:\n]*:\s*([^\n]+)", texto, flags=re.I)
     if m:
-        lista = m.group(1)
-        lista = re.sub(r"\s*(e retorne|selecione|transforme|gere)\b.*$", "", lista, flags=re.I)
-        for parte in re.split(r"\s*[,;]\s*", lista):
-            _adicionar(parte)
+        cabeca = m.group(1).strip()
+        if not cabeca.startswith(("-", "•", "*")) and not _eh_lixo(cabeca):
+            lista = re.sub(r"\s*(e retorne|selecione|transforme|gere)\b.*$", "", cabeca, flags=re.I)
+            for parte in re.split(r"\s*[,;]\s*", lista):
+                if not _eh_lixo(parte):
+                    _adicionar(parte)
 
-    # 2) Linhas de lista ("- [FONTE] tema" / "- tema" / "• tema").
+    # 2) Linhas de lista ("- [FONTE] tema" / "- tema" / "• tema"),
+    #    com fonte herdada do cabeçalho de seção quando houver.
+    fonte_secao = ""
     for linha in texto.splitlines():
-        m = re.match(r"\s*[-•*]\s*(?:\[([A-Z][A-Z ]+)\]\s*)?(.+)$", linha)
+        s = linha.strip()
+        if re.match(r"(?i)^regras\s*:", s):
+            break
+        m_sec = re.match(r"^\[([^\]]+)\]\s*$", s)
+        if m_sec:
+            fonte_secao = _fonte_de_secao(m_sec.group(1))
+            continue
+        m = re.match(r"\s*[-•*]\s*(?:\[([^\]]{1,40})\]\s*)?(.+)$", linha)
         if not m:
             continue
-        fonte_raw = (m.group(1) or "").strip().upper()
-        fonte = _FONTES_NOMES.get(fonte_raw, "Tendências")
-        _adicionar(m.group(2), fonte)
+        conteudo = (m.group(2) or "").strip()
+        if _eh_lixo(conteudo):
+            continue
+        fonte_raw = (m.group(1) or "").strip()
+        if fonte_raw:
+            fonte = _FONTES_NOMES.get(fonte_raw.upper(), fonte_raw)
+        else:
+            fonte = fonte_secao or "Tendências"
+        _adicionar(conteudo, fonte)
 
-    return tendencias[:12]
+    return tendencias[:60]
 
 
 def _extrair_cenas_prompt(prompt: str) -> list[dict]:
@@ -227,13 +292,56 @@ def _variacoes_tema(tema: str) -> list[str]:
         f"{tema}: o que tentaram esconder",
         f"{tema}: as evidências que mudam tudo",
         f"{tema}: o caso que continua sem resposta",
+        f"{tema}: o arquivo que faltava",
+        f"{tema}: o que os registros revelam",
+        f"{tema}: a versão que não te contaram",
+        f"{tema}: por que voltou a ser debatido",
+        f"{tema}: o detalhe que reabre o caso",
+        f"{tema}: a pergunta que ninguém respondeu",
     ]
+
+
+def _indice_base(tema: str, modulo: int) -> int:
+    """Índice base estável por tema (hash MD5), para rotacionar templates.
+
+    Temas diferentes usam templates diferentes; o mesmo tema sempre usa
+    os mesmos (determinístico, sem sorteio).
+    """
+    if modulo <= 1:
+        return 0
+    return int(hashlib.md5(str(tema or "").encode("utf-8")).hexdigest(), 16) % modulo
 
 
 def _gerar_radar(prompt: str, tema: str) -> dict:
     quantidade = _extrair_quantidade(prompt, 10)
     tendencias = _extrair_tendencias(prompt)
     angulos = listar_angulos()
+
+    # Round-robin por fonte (ordem estável de 1ª aparição): todas as
+    # fontes do prompt aparecem no resultado — antes, só a primeira
+    # seção era vista, porque a lista era cortada nos 12 primeiros.
+    por_fonte: dict[str, list[dict]] = {}
+    ordem_fontes: list[str] = []
+    for tend in tendencias:
+        fonte = str(tend.get("fonte") or "Tendências")
+        if fonte not in por_fonte:
+            por_fonte[fonte] = []
+            ordem_fontes.append(fonte)
+        por_fonte[fonte].append(tend)
+    ordenadas: list[dict] = []
+    rodada = 0
+    while len(ordenadas) < len(tendencias):
+        progrediu = False
+        for fonte in ordem_fontes:
+            lista_f = por_fonte[fonte]
+            if rodada < len(lista_f):
+                ordenadas.append(lista_f[rodada])
+                progrediu = True
+        if not progrediu:
+            break
+        rodada += 1
+    tendencias = ordenadas
+
     itens: list[dict] = []
 
     for i, tend in enumerate(tendencias):
@@ -251,9 +359,18 @@ def _gerar_radar(prompt: str, tema: str) -> dict:
             }
         )
 
-    for j, variacao in enumerate(_variacoes_tema(tema)):
+    # Variações só completam o que faltar — e a base é a 1ª tendência
+    # REAL (nunca o tema extraído do prompt, que pode ser o nome do
+    # canal e geraria variações sem sentido). Variações que repetem um
+    # tema já listado são puladas (a 1ª variação é o próprio tema).
+    tema_variacoes = tendencias[0]["tema"] if tendencias else tema
+    vistos = {str(it.get("tema") or "").lower() for it in itens}
+    for j, variacao in enumerate(_variacoes_tema(tema_variacoes)):
         if len(itens) >= quantidade:
             break
+        if variacao.lower() in vistos:
+            continue
+        vistos.add(variacao.lower())
         i = len(itens)
         angulo = angulos[i % len(angulos)]
         itens.append(
@@ -270,14 +387,16 @@ def _gerar_radar(prompt: str, tema: str) -> dict:
 
 
 def _gerar_roteiro_short(prompt: str, tema: str) -> dict:
+    base = _indice_base(tema, 3)
     blocos = [
-        {"fase": fase, "texto": bloco_short(fase, tema, i)}
+        {"fase": fase, "texto": bloco_short(fase, tema, base + i)}
         for i, fase in enumerate(FASES_SHORT)
     ]
     return {"blocos": blocos}
 
 
 def _gerar_roteiro_longo(prompt: str, tema: str) -> dict:
+    base = _indice_base(tema, 2)
     # Extensão de roteiro existente: só as cenas novas pedidas.
     if re.search(r"Acrescente exatamente \d+ cenas|Continue aprofundando", prompt, flags=re.I):
         quantidade = _extrair_quantidade(prompt, 4)
@@ -286,7 +405,7 @@ def _gerar_roteiro_longo(prompt: str, tema: str) -> dict:
             fase = FASES_LONGO[i % len(FASES_LONGO)]
             sentences.append(
                 {
-                    "text": cena_longa(fase, tema, i),
+                    "text": cena_longa(fase, tema, base + i),
                     "visual_query": traduzir_busca_visual(f"{tema} {fase}", 6),
                     "chapter": ATOS_LONGO[i % len(ATOS_LONGO)],
                 }
@@ -297,7 +416,7 @@ def _gerar_roteiro_longo(prompt: str, tema: str) -> dict:
     for i, fase in enumerate(FASES_LONGO):
         sentences.append(
             {
-                "text": cena_longa(fase, tema, i),
+                "text": cena_longa(fase, tema, base + i),
                 "visual_query": traduzir_busca_visual(f"{tema} {fase}", 6),
                 "chapter": ATOS_LONGO[i % len(ATOS_LONGO)],
             }
@@ -365,7 +484,7 @@ def _gerar_padrao(prompt: str, tema: str) -> dict:
     visual = _gerar_visual(prompt, tema)
     queries = [c["busca_visual"] for c in visual["cenas"]]
     return {
-        "temas": radar["temas"][:5],
+        "temas": radar["temas"],
         "cenas": visual["cenas"],
         "queries": queries,
         "palavras_proibidas": visual["palavras_proibidas"],

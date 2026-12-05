@@ -7,11 +7,35 @@ const credentialsDir = path.resolve(__dirname, '../credentials');
 let credPath = path.resolve(credentialsDir, 'google-youtube.json');
 let tokPath = path.resolve(credentialsDir, 'youtube-tokens.json');
 
+// BUG CORRIGIDO (frente C, 05/12/2026): para outro canal sem token próprio, o
+// código caía silenciosamente no token padrão (youtube-tokens.json, do canal
+// principal) e reportava "disponível" para o canal errado. Agora o token é
+// resolvido na ordem: channels/<canal>/youtube-tokens.json -> tokens_path
+// declarado em content/canais.json -> ERRO explícito (sem fallback).
+function resolverTokenCanal(canal) {
+    const pChan = path.resolve(credentialsDir, 'channels', canal, 'youtube-tokens.json');
+    if (fs.existsSync(pChan)) return pChan;
+    try {
+        const cj = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../content/canais.json'), 'utf8'));
+        const bruto = cj.canais || {};
+        const ch = Array.isArray(bruto) ? bruto.find((c) => c && c.id === canal) : bruto[canal];
+        if (ch && ch.tokens_path) {
+            const p = path.isAbsolute(ch.tokens_path) ? ch.tokens_path : path.resolve(__dirname, '..', ch.tokens_path);
+            if (fs.existsSync(p)) return p;
+        }
+    } catch (_) {}
+    return null;
+}
+
 if (channel && channel !== 'jhonatan-satiro') {
     const pCred = path.resolve(credentialsDir, 'channels', channel, 'google-youtube-' + channel + '.json');
-    const pTok = path.resolve(credentialsDir, 'channels', channel, 'youtube-tokens.json');
     if (fs.existsSync(pCred)) credPath = pCred;
-    if (fs.existsSync(pTok)) tokPath = pTok;
+    const pTok = resolverTokenCanal(channel);
+    if (!pTok) {
+        console.log(JSON.stringify({ disponivel: false, motivo: 'token_ausente', mensagem: `Sem token OAuth para o canal ${channel}: conecte-o antes de checar a cota.` }));
+        process.exit(0);
+    }
+    tokPath = pTok;
 }
 
 if (!fs.existsSync(credPath) || !fs.existsSync(tokPath)) {

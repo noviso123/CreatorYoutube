@@ -4,15 +4,40 @@ const fs = require('fs');
 const path = require('path');
 
 const canalId = process.argv[2];
-const credentialsDir = path.resolve('credentials');
+const credentialsDir = path.resolve(__dirname, '../credentials');
 let credPath = path.resolve(credentialsDir, 'google-youtube.json');
 let tokPath = path.resolve(credentialsDir, 'youtube-tokens.json');
 
+// BUG CORRIGIDO (frente C, 05/12/2026): (1) 'credentials' era resolvido a partir
+// do diretório de execução (CWD), não do projeto — rodar de outra pasta quebrava
+// o script; (2) para outro canal sem token próprio, caía silenciosamente no token
+// padrão do canal principal e auditava o canal errado. Agora o token é resolvido
+// em channels/<canal>/youtube-tokens.json ou no tokens_path de content/canais.json,
+// e a ausência é erro explícito.
+function resolverTokenCanal(canal) {
+    const pChan = path.resolve(credentialsDir, 'channels', canal, 'youtube-tokens.json');
+    if (fs.existsSync(pChan)) return pChan;
+    try {
+        const cj = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../content/canais.json'), 'utf8'));
+        const bruto = cj.canais || {};
+        const ch = Array.isArray(bruto) ? bruto.find((c) => c && c.id === canal) : bruto[canal];
+        if (ch && ch.tokens_path) {
+            const p = path.isAbsolute(ch.tokens_path) ? ch.tokens_path : path.resolve(__dirname, '..', ch.tokens_path);
+            if (fs.existsSync(p)) return p;
+        }
+    } catch (_) {}
+    return null;
+}
+
 if (canalId && canalId !== 'jhonatan-satiro') {
     const pCred = path.resolve(credentialsDir, 'channels', canalId, 'google-youtube-' + canalId + '.json');
-    const pTok = path.resolve(credentialsDir, 'channels', canalId, 'youtube-tokens.json');
     if (fs.existsSync(pCred)) credPath = pCred;
-    if (fs.existsSync(pTok)) tokPath = pTok;
+    const pTok = resolverTokenCanal(canalId);
+    if (!pTok) {
+        console.log(JSON.stringify({ canalId, erro: `token_ausente: sem token OAuth para o canal ${canalId}; conecte-o antes de auditar.` }));
+        process.exit(0);
+    }
+    tokPath = pTok;
 }
 
 try {

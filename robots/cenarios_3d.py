@@ -6,9 +6,7 @@ Renderiza cenários com:
 - Janelas e skylines com prédios iluminados e pôr do sol
 """
 
-import math
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 W, H = 1080, 1920
 

@@ -126,6 +126,50 @@ def pasta_realmente_publicada(pasta: Path) -> bool:
     return bool(vid) and ctrl.get("status") == "publicado" and ctrl.get("videoId") == vid
 
 
+def _tema_casa_pasta(tema: str, pasta: Path) -> bool:
+    """Casa um tema com uma pasta de trabalho sem falsos positivos de substring.
+
+    CORRIGIDO (frente C, 05/12/2026): o casamento antigo era `tema in nome_da_pasta`
+    — um tema curto (ou prefixo de outro tema) casava com qualquer pasta cujo nome
+    o contivesse e marcava a pasta como publicada. Agora exige que o slug do tema
+    seja prefixo do nome da pasta OU que o searchTerm do content.json da pasta
+    seja exatamente o tema.
+    """
+    t_norm = (tema or "").strip().lower().replace(" ", "-")
+    if not t_norm:
+        return False
+    nome = pasta.name.lower()
+    if nome.startswith(t_norm) or nome == t_norm:
+        return True
+    cf = pasta / "content.json"
+    if cf.exists():
+        try:
+            st = json.loads(cf.read_text(encoding="utf-8")).get("searchTerm") or ""
+            if st.strip().lower().replace(" ", "-") == t_norm:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def publicacao_confirmada(pasta: Path) -> bool:
+    """Publicação confirmada por recibo+controle casados OU pelo videoId do recibo
+    presente no histórico oficial. CORRIGIDO (frente C, 05/12/2026): antes, a etapa 1
+    de content/temas/ confiava só no youtube-publicado.json — e o próprio youtube.js
+    já documentou recibos copiados para a pasta do vídeo errado; uma pasta podia ser
+    apagada sem nunca ter sido publicada."""
+    if pasta_realmente_publicada(pasta):
+        return True
+    recibo = _ler_json(pasta / "youtube-publicado.json")
+    vid = recibo.get("videoId")
+    if not vid:
+        return False
+    try:
+        return any(h.get("videoId") == vid for h in carregar_historico())
+    except Exception:
+        return False
+
+
 def limpar_midia_da_pasta(pasta: Path, protegidos: set[str]) -> tuple[int, int]:
     """Apaga a mídia pesada de UMA pasta de vídeo já publicada (metadados, thumbnail e recibos ficam)."""
     liberado = removidos = 0
@@ -172,7 +216,9 @@ def limpar_tudo_pos_publicacao():
             if pub_file.exists():
                 try:
                     dados_pub = json.loads(pub_file.read_text(encoding="utf-8"))
-                    if dados_pub.get("videoId") or dados_pub.get("url"):
+                    # CORRIGIDO (frente C, 05/12/2026): recibo isolado não prova
+                    # publicação (recibos já foram copiados para pastas erradas).
+                    if publicacao_confirmada(item):
                         deve_apagar = True
                 except Exception:
                     pass
@@ -182,7 +228,7 @@ def limpar_tudo_pos_publicacao():
                     ult = json.loads(ULTIMO_UPLOAD_JSON.read_text(encoding="utf-8"))
                     if content_file.exists():
                         cf = json.loads(content_file.read_text(encoding="utf-8"))
-                        if cf.get("searchTerm") and (cf["searchTerm"].lower() in item.name.lower()):
+                        if cf.get("searchTerm") and _tema_casa_pasta(cf["searchTerm"], item):
                             dados_pub = ult
                             dados_pub["tema"] = cf["searchTerm"]
                             deve_apagar = True
@@ -193,7 +239,7 @@ def limpar_tudo_pos_publicacao():
                 historico = carregar_historico()
                 for h in historico:
                     t_norm = h.get("tema", "").lower().replace(" ", "-")
-                    if t_norm and t_norm in item.name.lower() and h.get("status") in ("public", "agendado"):
+                    if t_norm and _tema_casa_pasta(h.get("tema", ""), item) and h.get("status") in ("public", "agendado"):
                         deve_apagar = True
                         dados_pub = h
                         break
@@ -252,8 +298,13 @@ def limpar_tudo_pos_publicacao():
     if fila_rev.exists():
         try:
             d_rev = json.loads(fila_rev.read_text(encoding="utf-8"))
-            if d_rev.get("itens"):
-                tem_revisao_pendente = True
+            # CORRIGIDO (frente C, 05/12/2026): antes, QUALQUER item na fila (mesmo
+            # todos já publicados) bloqueava a limpeza para sempre. Só itens ainda
+            # não publicados contam como revisão pendente.
+            tem_revisao_pendente = any(
+                not (it.get("status") == "publicado" and it.get("url"))
+                for it in (d_rev.get("itens") or [])
+            )
         except Exception:
             pass
 

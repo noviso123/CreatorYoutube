@@ -60,10 +60,23 @@ com README explicando a decisão.
   **ainda ausente no disco em 2026-12-05 (HTTP 429)** — o piloto falha no
   import até o arquivo ser rebaixado. O caminho Three.js continua canônico,
   mas o piloto só volta a executar após a retentativa.
+  **Atualização (auditoria frente F, 2026-12-05, ~16:10 UTC):**
+  `validador_animacao_3d.py` **está presente** no disco e importa sem erro;
+  o piloto também importa sem erro após a correção dos caminhos fixos de
+  Windows (ver abaixo). A pendência de rebaixamento está resolvida; falta
+  apenas a validação de ponta a ponta (Playwright/Chromium + modelo GLB),
+  que não roda nesta VM.
 - `importador_modelos_3d.py` (dependência do caminho Blender) **foi
   recuperado** durante 2026-12-05 — não é mais um bloqueador do lado Blender;
   o bloqueador restante do caminho Blender continua sendo a ausência de
   Blender 5.3 instalado e o `bpy` em top-level.
+- **Caminhos fixos de Windows corrigidos (auditoria frente F, 2026-12-05):**
+  `render_threejs_mp4.py` e `gerar_episodio_piloto_threejs.py` usavam
+  `BASE_DIR = r"c:\Users\Jhonatan\Documents\Creator Youtube"` e imports
+  soltos (`from lipsync_audio_3d import ...`), que falhavam com
+  `ModuleNotFoundError` fora daquela pasta/máquina. Ambos agora calculam a
+  raiz a partir de `__file__` e importam via pacote `robots.*` (com fallback
+  para execução solta). Verificado: os dois módulos importam sem erro.
 - `novela_regras_3d.py` **não** é um renderizador e **não** foi arquivado: é o
   motor de regras/estilo 3D importado por `app_gui.py`, `roteiro_viral.py`,
   `gerar_tudo_1_clique.py`, `orquestrador_agentes.py` e `testar_regras.py`.

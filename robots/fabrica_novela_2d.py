@@ -14,8 +14,6 @@ import asyncio
 import hashlib
 import json
 import math
-import os
-import random
 import re
 import subprocess
 import sys
@@ -50,7 +48,43 @@ except Exception:
         "henrique": "pt-BR-AntonioNeural"
     }
 
-ASSETS = {}
+try:
+    from robots.roteiros_temporadas_1_2 import ASSETS_PRO as _ASSETS_PRO, obter_temporada_1 as _obter_temporada_1
+except Exception:
+    _ASSETS_PRO = None
+    _obter_temporada_1 = None
+
+# Assets 2D cartoon usados pela fábrica (mesmos 8 de robots.roteiros_temporadas_1_2).
+# Antes: ASSETS = {} — produzir_episodio_completo() quebrava com KeyError em
+# imgs_hr["confronto"] / imgs_hr[item["asset"]] mesmo se o roteiro existisse.
+ASSETS = dict(_ASSETS_PRO) if _ASSETS_PRO else {
+    "elevador": "assets/novela_2d_pro/prova_elevador_helena.png",
+    "beijo": "assets/novela_2d_pro/prova_casal_beijo.png",
+    "cama": "assets/novela_2d_pro/prova_quarto_flagrante.png",
+    "porta": "assets/novela_2d_pro/cena_porta_flagrante.png",
+    "confronto": "assets/novela_2d_pro/cena_confronto_quarto.png",
+    "carro": "assets/novela_2d_pro/cena_carro_chuva.png",
+    "acidente": "assets/novela_2d_pro/cena_acidente_estrada.png",
+    "hospital": "assets/novela_2d_pro/cena_hospital_quarto.png",
+}
+
+
+def obter_roteiro_ep01() -> list[dict]:
+    """Roteiro do EP 01 (T01, "O Salto Perdido"): as falas do primeiro
+    episódio de robots.roteiros_temporadas_1_2.obter_temporada_1().
+
+    Antes, produzir_episodio_completo() chamava obter_roteiro_ep01() mas a
+    função não existia em nenhum arquivo do projeto (NameError) — a
+    fábrica nunca chegou a rodar por esse entry point.
+    """
+    if _obter_temporada_1 is None:
+        raise RuntimeError(
+            "obter_roteiro_ep01 indisponível: robots.roteiros_temporadas_1_2 não pôde ser importado"
+        )
+    eps = _obter_temporada_1()
+    if not eps or not eps[0].get("falas"):
+        raise RuntimeError("obter_roteiro_ep01 indisponível: temporada 1 sem EP 01")
+    return list(eps[0]["falas"])
 GANCHO_FINAL = "CONTINUA NO PRÓXIMO EPISÓDIO..."
 TITULO_EPISODIO = "A VINGANÇA DE HELENA"
 TITULO_SERIE = "NOVELAS DRAMA SHORTS"
@@ -242,6 +276,8 @@ def montar_timeline_audio(roteiro: list[dict], wav_paths: list[Path], out_dir: P
     Concatena falas + pausas + SFX em trilha unica, computa envelope RMS por frame e mixa trilha de fundo.
     Retorna: (final_audio_wav, timeline_cenas, total_frames)
     """
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     chunks = []
     cursor_sample = 0
     if intro_sec > 0.0:

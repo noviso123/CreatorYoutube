@@ -118,7 +118,7 @@ def executar_gerar_tudo_1_clique(
         "roteiro": roteiro,
         "maquete_cenario": maquete,
         "audio_otimizado": audio_otimizado,
-        "gatilhos_visuais": [asdict(g) for g in gatilhos] if hasattr(gatilhos[0], "__dataclass_fields__") else gatilhos,
+        "gatilhos_visuais": [asdict(g) for g in gatilhos] if (gatilhos and hasattr(gatilhos[0], "__dataclass_fields__")) else gatilhos,
         "sonoplastia_ducking": sono,
         "enquadramento_big_face": big_face,
         "respiracao_continua": respiracao,

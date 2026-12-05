@@ -32,6 +32,7 @@ from robots.renderizador_filme_16x9 import (
     desenhar_personagem_completo,
     desenhar_ambiente_16x9,
     desenhar_legenda_karaoke_16x9,
+    desenhar_cartao_ato,
 )
 from robots.gerar_temporada_03_lote import sintetizar_sfx_se_necessario, extrair_rms_e_duracao
 from robots.roteiros_temporadas_1_2 import obter_temporada_1, obter_temporada_2

@@ -77,6 +77,9 @@ def executar_pipeline(
     informado) e cada agente registra ``"recuperado": true`` quando
     precisou completar a entrada. A saída traz ``resultados`` por
     agente e ``validacao`` item a item do pipeline todo.
+
+    ``entrada`` pode trazer ``"tendencias"`` (lista de str ou dicts
+    com tema/fonte): tendências reais que alimentam só a etapa radar.
     """
     base = dict(entrada or {})
     tema_informado = str(base.get("tema") or tema or "").strip()
@@ -101,6 +104,10 @@ def executar_pipeline(
     for nome in CADEIA_PIPELINE:
         cls = REGISTRO_AGENTES[nome]
         entrada_agente = dict(entrada_base)
+        # Radar recebe tendências reais quando o chamador as injeta
+        # (entrada["tendencias"]); sem elas, usa variações do tema.
+        if nome == "radar" and base.get("tendencias"):
+            entrada_agente["tendencias"] = base["tendencias"]
         # Encadeia saídas: roteiro alimenta visual/áudio; estratégia
         # alimenta thumbnail/publicação; radar alimenta roteiro.
         if nome == "roteiro" and isinstance(resultados.get("radar"), dict):

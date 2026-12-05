@@ -413,7 +413,46 @@ CTAS = [
     "Conta nos comentários se você conhecia essa história. E segue o canal!",
     "Segue o canal pra entender os assuntos do momento em menos de um minuto.",
     "E aí, já conhecia? Deixa o like e segue pra mais histórias assim.",
+    # Variantes determinísticas (escolha por semente do tema, sempre no bloco final):
+    "Comenta o que mais te surpreendeu aqui embaixo e segue o canal pra próxima revelação.",
+    "Se isso mudou o que você pensava, deixa o like e segue pra não perder o próximo.",
+    "Qual parte te deixou mais curioso? Conta nos comentários e segue o canal.",
+    "Você concorda ou discorda? Comenta e segue o canal pra mais fatos assim.",
+    "Salva esse vídeo e comenta o que você achou — segue o canal pra próxima história.",
+    "Isso é verdade ou exagero? Comenta sua opinião e segue o canal.",
 ]
+
+
+def _gancho_variado(termo: str, nome: str, cat: str, semente: str) -> str:
+    """Gancho de impacto (primeiros 5 s, sem saudação), variado por semente do tema.
+
+    Antes havia 1 único molde por categoria (todo tema não-pessoa abria com
+    "Você sabe o que é X de verdade?..."). A variação é determinística:
+    o mesmo tema sempre gera o mesmo gancho.
+    """
+    if cat == "lugar":
+        modelos = [
+            f"Você conhece {nome} de verdade? Tem coisa aqui que pouca gente sabe.",
+            f"Esse lugar esconde algo que quase ninguém percebe — e fica bem na sua frente.",
+            f"Parece um lugar comum, mas o que aconteceu aqui mudou tudo.",
+            f"Você passaria por {nome} sem desconfiar de nada — e é exatamente esse o ponto.",
+        ]
+    elif cat in ("empresa", "games", "cinema_tv", "musica"):
+        modelos = [
+            f"Você conhece a história {de_nome(termo, [])}? Ela é bem mais surpreendente do que parece.",
+            f"A história {de_nome(termo, [])} tem um detalhe que quase ninguém conta.",
+            f"Todo mundo conhece {nome}, mas quase ninguém sabe como tudo começou de verdade.",
+            f"O que aconteceu {de_nome(termo, [])} ninguém esperava — e mudou o jogo.",
+        ]
+    else:
+        modelos = [
+            f"Você sabe o que é {nome} de verdade? Em poucos segundos você vai saber.",
+            f"O que é {nome}? A resposta é mais estranha do que parece.",
+            f"Ninguém te contou o que é {nome} de verdade — até agora.",
+            f"Em poucos segundos você vai entender {nome} como nunca entendeu.",
+            f"Isso aqui muda tudo o que você achava que sabia sobre {nome}.",
+        ]
+    return _escolher(modelos, semente)
 
 
 def nome_com_artigo(termo: str, frases: list[str]) -> str:
@@ -460,12 +499,7 @@ def roteiro_short(termo: str, fatos: dict, pergunta: str = "", manchete: str = "
     else:
         nome = nome_com_artigo(termo, frases)
         cat = categoria(texto)[0]
-        if cat == "lugar":
-            gancho = f"Você conhece {nome} de verdade? Tem coisa aqui que pouca gente sabe."
-        elif cat in ("empresa", "games", "cinema_tv", "musica"):
-            gancho = f"Você conhece a história {de_nome(termo, frases)}? Ela é bem mais surpreendente do que parece."
-        else:
-            gancho = f"Você sabe o que é {nome} de verdade? Em poucos segundos você vai saber."
+        gancho = _gancho_variado(termo, nome, cat, semente)
         badge0 = "VOCÊ SABIA?"
     blocos = [{"tipo": "gancho", "badge": badge0, "texto": gancho}]
 
@@ -746,6 +780,30 @@ def _molde(titulo: str, termo: str) -> str:
     return " ".join(t.split()[:4])
 
 
+def _cortar_titulo_50(titulo: str) -> str:
+    """Corta um título de Short no limite do playbook (≤ 50 chars, sem hashtag).
+
+    Prefere cortar no fim de uma frase completa ("O que é X?" em vez de
+    "O que é X? Explicado em menos de 1"); sem frase completa dentro do
+    limite, corta na fronteira de palavra; se a primeira palavra já passar
+    de 50, corta seco.
+    """
+    t = re.sub(r"\s+", " ", str(titulo or "")).strip()
+    if len(t) <= 50:
+        return t
+    cortado = t[:50]
+    # Fim de frase dentro do limite e com tamanho razoável (>= 20 chars)?
+    _fim_frase = max(
+        (cortado.rfind(p) for p in ("?", "!", ".")),
+        default=-1,
+    )
+    if _fim_frase >= 19:
+        return cortado[: _fim_frase + 1].strip()
+    if " " in cortado:
+        cortado = cortado.rsplit(" ", 1)[0]
+    return cortado.rstrip(" ,;:-").strip()
+
+
 def titulo_short(termo: str, blocos: list[dict], fatos: dict, pergunta: str = "", manchete: str = "",
                  recentes: list[str] | None = None) -> str:
     texto = fatos.get("texto", "")
@@ -840,8 +898,15 @@ def titulo_short(termo: str, blocos: list[dict], fatos: dict, pergunta: str = ""
     proibido = re.compile(r"segredo revelado", re.I)
     lang_alvo = os.environ.get("VIDEO_MAKER_LANG", "pt-BR").strip() or "pt-BR"
     tag_tema, tag_nicho, _ = curar_hashtags_tema(termo, texto, idioma=lang_alvo)
-    escolhido = next((c for c in cands if _molde(c, termo) not in usados and not proibido.search(c)
-                      and len(c) <= 75), cands[0][:75])
+    # Playbook §5/§8: título de Short tem no máximo 50 caracteres. Prefere um
+    # candidato que já caiba; se nenhum couber, corta o escolhido na fronteira
+    # de palavra (antes aceitava até 75 e o genérico "O que é X? Explicado em
+    # menos de 1 minuto" estourava o limite na maioria dos temas).
+    _cands_ok = [c for c in cands if _molde(c, termo) not in usados and not proibido.search(c)]
+    escolhido = next((c for c in _cands_ok if len(c) <= 50), None)
+    if escolhido is None:
+        escolhido = next((c for c in _cands_ok if len(c) <= 75), cands[0])
+    escolhido = _cortar_titulo_50(escolhido)
     escolhido = escolhido[0].upper() + escolhido[1:]
     if lang_alvo != "pt-BR":
         try:
@@ -851,10 +916,12 @@ def titulo_short(termo: str, blocos: list[dict], fatos: dict, pergunta: str = ""
                 import canais as _CN
             base_sem_hash = re.sub(r"\s*#[A-Za-z0-9À-ÿ_]+", "", escolhido).strip()
             trad_base = _CN.traduzir_texto_livre(base_sem_hash, lang_alvo, "pt")
-            return formatar_titulo_com_hashtags(trad_base, tag_tema, tag_nicho, emoji=emoji, formato="shorts", idioma=lang_alvo)
+            # Sem emoji no título do Short: o playbook pede título limpo (≤ 50,
+            # sem hashtag, 1 palavra em caixa alta) e o emoji roubava caracteres.
+            return _cortar_titulo_50(formatar_titulo_com_hashtags(trad_base, tag_tema, tag_nicho, emoji="", formato="shorts", idioma=lang_alvo))
         except Exception:
             pass
-    return formatar_titulo_com_hashtags(escolhido, tag_tema, tag_nicho, emoji=emoji, formato="shorts", idioma=lang_alvo)
+    return _cortar_titulo_50(formatar_titulo_com_hashtags(escolhido, tag_tema, tag_nicho, emoji="", formato="shorts", idioma=lang_alvo))
 
 
 def descricao_short(termo: str, titulo: str, blocos: list[dict], fatos: dict, manchete: str = "",

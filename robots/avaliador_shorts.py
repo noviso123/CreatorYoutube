@@ -359,7 +359,6 @@ def avaliar_short(
     pasta_short: Path,
     enigma_ref_path: str | Path = "",
     reveal_ref_path: str | Path = "",
-    registrar_aprendizado: bool = True,
 ) -> dict[str, Any]:
     """Auditor científico rigoroso V6 (0..100 pts) sem leniência, com detecção de falhas críticas."""
     pasta = Path(pasta_short)

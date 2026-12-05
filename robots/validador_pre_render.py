@@ -58,7 +58,8 @@ _MARCADORES_IMPACTO = (
 )
 _CTA_RE = re.compile(
     r"\b(comenta|comente|curte|curta|deixa (?:o )?like|bate no like|"
-    r"inscrev\w*|se inscrev\w*|compartilh\w*|segue|siga|"
+    r"inscrev\w*|se inscrev\w*|compartilh\w*|"
+    r"me\s+segue|segue\s+(?:o\s+canal|para|pra|aqui|l[aá]|a\s+gente|o\s+perfil)|siga|"
     r"ativ\w*\s+o\s+sininh\w*|clica\w*\s+no\s+sininh\w*)\b",
     re.IGNORECASE,
 )

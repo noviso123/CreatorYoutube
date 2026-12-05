@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
  * Atualiza e otimiza em lote os vídeos de um canal no YouTube:
- * 1. Define localização geográfica oficial do país do canal (recordingDetails.locationDescription, latitude, longitude).
- * 2. Enriquece tags SEO se estiverem incompletas.
- * 3. Garante que idioma do áudio e idioma padrão estejam perfeitamente alinhados (snippet.defaultLanguage, snippet.defaultAudioLanguage).
+ * 1. Enriquece tags SEO se estiverem incompletas (máx. 30 caracteres por tag, 500 no total).
+ * 2. Garante que idioma do áudio e idioma padrão estejam perfeitamente alinhados (snippet.defaultLanguage, snippet.defaultAudioLanguage).
+ *
+ * NOTA: a localização geográfica (recordingDetails.locationDescription/lat/lng) NÃO
+ * é enviada: a YouTube Data API v3 ignora recordingDetails no videos.update — o
+ * cabeçalho antigo deste arquivo prometia isso por engano. Localização de vídeo só
+ * pode ser definida no YouTube Studio.
  */
 
 const { google } = require('googleapis');
@@ -16,20 +20,40 @@ const credentialsDir = path.resolve(__dirname, '../credentials');
 let credPath = path.resolve(credentialsDir, 'google-youtube.json');
 let tokPath = path.resolve(credentialsDir, 'youtube-tokens.json');
 
+// BUG CORRIGIDO (frente C, 05/12/2026): para outro canal sem token próprio, o
+// código caía silenciosamente no token padrão do canal principal e otimizava os
+// vídeos do canal errado. Agora o token é resolvido em channels/<canal>/ ou no
+// tokens_path de content/canais.json, e a ausência é erro explícito.
+function resolverTokenCanal(canal) {
+    const pChan = path.resolve(credentialsDir, 'channels', canal, 'youtube-tokens.json');
+    if (fs.existsSync(pChan)) return pChan;
+    try {
+        const cj = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../content/canais.json'), 'utf8'));
+        const bruto = cj.canais || {};
+        const ch = Array.isArray(bruto) ? bruto.find((c) => c && c.id === canal) : bruto[canal];
+        if (ch && ch.tokens_path) {
+            const p = path.isAbsolute(ch.tokens_path) ? ch.tokens_path : path.resolve(__dirname, '..', ch.tokens_path);
+            if (fs.existsSync(p)) return p;
+        }
+    } catch (_) {}
+    return null;
+}
+
 if (canalId && canalId !== 'jhonatan-satiro') {
     const pCred = path.resolve(credentialsDir, 'channels', canalId, 'google-youtube-' + canalId + '.json');
-    const pTok = path.resolve(credentialsDir, 'channels', canalId, 'youtube-tokens.json');
     if (fs.existsSync(pCred)) credPath = pCred;
-    if (fs.existsSync(pTok)) tokPath = pTok;
+    const pTok = resolverTokenCanal(canalId);
+    if (!pTok) {
+        console.error(`[${canalId}] token_ausente: sem token OAuth para este canal; conecte-o antes de otimizar.`);
+        process.exit(0);
+    }
+    tokPath = pTok;
 }
 
 const canaisJsonPath = path.resolve(__dirname, '../content/canais.json');
 const canais = JSON.parse(fs.readFileSync(canaisJsonPath, 'utf8')).canais;
 const canalCfg = canais[canalId] || {};
 
-const paisNome = (canalCfg.local_video && canalCfg.local_video.descricao) || (canalCfg.pais === 'US' ? 'United States' : (canalCfg.pais === 'AT' ? 'Österreich' : 'Brasil'));
-const lat = (canalCfg.local_video && canalCfg.local_video.latitude) || (canalCfg.pais === 'US' ? 37.0902 : (canalCfg.pais === 'AT' ? 47.5162 : -14.235));
-const lng = (canalCfg.local_video && canalCfg.local_video.longitude) || (canalCfg.pais === 'US' ? -95.7129 : (canalCfg.pais === 'AT' ? 14.5501 : -51.9253));
 const langAudio = canalCfg.idioma || 'pt-BR';
 const langCurto = langAudio.split('-')[0];
 
@@ -71,12 +95,19 @@ async function executarOtimizacao() {
             const limpas = [];
             let chars = 0;
             for (const raw of (lista || [])) {
-                const t = String(raw || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
-                if (!t || t.length > 60) continue;
+                let t = String(raw || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+                if (!t) continue;
+                // YouTube descarta tags com mais de 30 caracteres: corta na última palavra completa.
+                if (t.length > 30) {
+                    t = t.slice(0, 30).replace(/\s+\S*$/, '').trim();
+                    if (t.length < 4) continue;
+                }
                 if (limpas.includes(t)) continue;
-                if (chars + t.length + 1 > 460) break;
+                // Contagem igual à da API: vírgula entre tags + aspas em tags com espaço.
+                const custo = t.length + (t.includes(' ') ? 2 : 0) + (limpas.length ? 1 : 0);
+                if (chars + custo > 460) break;
                 limpas.push(t);
-                chars += t.length + 1;
+                chars += custo;
                 if (limpas.length >= 28) break;
             }
             return limpas;
@@ -125,7 +156,7 @@ async function executarOtimizacao() {
             }
         }
 
-        console.log(`\n✅ [${canalId}] Concluído: ${atualizados} vídeos otimizados com sucesso com Local e SEO.`);
+        console.log(`\n✅ [${canalId}] Concluído: ${atualizados} vídeos otimizados com sucesso (SEO e idioma).`);
     } catch (e) {
         console.error(`[${canalId}] Erro geral:`, e.message);
     }

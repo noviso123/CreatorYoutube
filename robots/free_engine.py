@@ -7263,7 +7263,7 @@ def build_global_unique_media_pool(
                     from robots import hw_accel as _HWA_BR
                     _enc_br = _HWA_BR.args_encoder_rapido(ffmpeg_exe, qualidade=20)
                 except Exception:
-                    _enc_br = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
+                    _enc_br = ["-c:v", "libx264", "-preset", "superfast", "-crf", "19", "-profile:v", "high", "-level", "4.2", "-g", "15", "-bf", "2", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
                 _dur_ext_vid = max(7.5, float(n_frames_target) / float(max(1, fps)) + 0.5)
                 _r_br = subprocess.run(
                     [
@@ -7276,9 +7276,9 @@ def build_global_unique_media_pool(
                         "-vf", f"scale={_out_w_ev}:{_out_h_ev}:force_original_aspect_ratio=increase,crop={_out_w_ev}:{_out_h_ev},fps={fps}",
                         *_enc_br,
                         "-c:a", "aac",
-                        "-ar", "44100",
+                        "-ar", "48000",
                         "-ac", "2",
-                        "-b:a", "128k",
+                        "-b:a", "192k",
                         str(dest_mp4),
                     ],
                     stdout=subprocess.DEVNULL,
@@ -7296,12 +7296,21 @@ def build_global_unique_media_pool(
                             "-map", "0:a:0?",
                             "-vf", f"scale={_out_w_ev}:{_out_h_ev}:force_original_aspect_ratio=increase,crop={_out_w_ev}:{_out_h_ev},fps={fps}",
                             "-c:v", "libx264",
-                            "-preset", "ultrafast",
+                            "-preset", "superfast",
+                            "-crf", "19",
+                            "-profile:v", "high",
+                            "-level", "4.2",
+                            "-g", "15",
+                            "-bf", "2",
                             "-pix_fmt", "yuv420p",
+                            "-color_primaries", "bt709",
+                            "-color_trc", "bt709",
+                            "-colorspace", "bt709",
+                            "-color_range", "tv",
                             "-c:a", "aac",
-                            "-ar", "44100",
+                            "-ar", "48000",
                             "-ac", "2",
-                            "-b:a", "128k",
+                            "-b:a", "192k",
                             str(dest_mp4),
                         ],
                         check=True,
@@ -7786,10 +7795,10 @@ class GravadorDeVideo:
             else:
                 usar_qsv = _qsv_h264_disponivel(ffmpeg_exe)
                 if usar_qsv:
-                    v_args = ["-c:v", "h264_qsv", "-preset", "veryfast", "-global_quality", "22", "-pix_fmt", "nv12"]
+                    v_args = ["-c:v", "h264_qsv", "-preset", "veryfast", "-global_quality", "17", "-profile:v", "high", "-level", "4.2", "-g", "15", "-bf", "2", "-pix_fmt", "nv12", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
                     print("> [video-robot] ⚡ Aceleração GPU Intel Quick Sync (h264_qsv) ativada!", flush=True)
                 else:
-                    v_args = ["-c:v", "libx264", "-preset", "superfast", "-crf", "20", "-threads", str(max(2, (os.cpu_count() or 8) // 2)), "-pix_fmt", "yuv420p"]
+                    v_args = ["-c:v", "libx264", "-preset", "superfast", "-crf", "16", "-profile:v", "high", "-level", "4.2", "-g", "15", "-bf", "2", "-flags", "+cgop", "-coder", "1", "-threads", str(max(2, (os.cpu_count() or 8) // 2)), "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
             _in_pix_fmt = "yuv420p" if (_HW_FE is not None and _yuv_pipe) else "bgr24"
             self.proc = subprocess.Popen(
                 [ffmpeg_exe, "-y", "-loglevel", "error", *_pre_4k, "-f", "rawvideo", "-pix_fmt", _in_pix_fmt,

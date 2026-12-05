@@ -293,6 +293,23 @@ def alinhar_consultas_com_roteiro(
     return alinhadas
 
 
+def _consultas_por_roteiro(termo: str, textos: list[str] | None, max_queries: int = 3) -> list[tuple[str, None]]:
+    """Consultas visuais extras, uma por bloco de roteiro (usado por shorts_maker.py
+    para alimentar as provas sociais). Devolve pares (consulta, None) no formato
+    esperado pelo chamador. Determinístico e local, sem rede nem API."""
+    txts = [str(t or "").strip() for t in (textos or []) if str(t or "").strip()]
+    if not txts:
+        return [(str(termo or "").strip() or "video", None)][:max_queries]
+    vistos: list[str] = []
+    for t in txts:
+        q = alinhar_consulta_visual_com_fala(t, termo, termo)
+        if q and q not in vistos:
+            vistos.append(q)
+        if len(vistos) >= max_queries:
+            break
+    return [(q, None) for q in vistos[:max_queries]]
+
+
 def _historico_midias_path() -> Path:
     cid = re.sub(r"[^a-z0-9\-]+", "_", str(os.environ.get("VIDEO_MAKER_CHANNEL") or "default").strip().lower()).strip("_") or "default"
     return Path(__file__).resolve().parent.parent / "content" / f"historico_midias_{cid}.json"
@@ -1465,78 +1482,8 @@ def coletar_clipes_leves(
             except Exception:
                 continue
 
-    # Fallback multimídia (Wikimedia Commons .webm/.mp4 + Internet Archive ampliado via free_engine) para garantir 2 a 3 clipes
-    if len(clipes) < n_clipes:
-        try:
-            try:
-                from robots import free_engine as _FE_CL
-            except ImportError:
-                import free_engine as _FE_CL  # type: ignore
-            if hasattr(_FE_CL, "fetch_video_clips_for_term"):
-                for q_fb in tentativas[:4]:
-                    if len(clipes) >= n_clipes:
-                        break
-                    cands_v = _FE_CL.fetch_video_clips_for_term(q_fb, max_results=6) or []
-                    for cv_it in cands_v:
-                        if len(clipes) >= n_clipes:
-                            break
-                        v_url = str(cv_it.get("url") or "").strip()
-                        if not v_url or v_url in vistos_id:
-                            continue
-                        vistos_id.add(v_url)
-                        v_tit = str(cv_it.get("title") or q_fb)
-                        if _versoes_termo and _marca_raiz and _marca_raiz in v_tit.lower():
-                            _nd = re.findall(r"\b\d{1,4}\b", v_tit.lower())
-                            if _nd and not any(v in _nd for v in _versoes_termo):
-                                continue
-                        try:
-                            ext_v = ".webm" if ".webm" in v_url.lower() else ".mp4"
-                            bruto = pasta / f"bruto_fb_{idx_global}{ext_v}"
-                            final = pasta / f"clipe_{idx_global:02d}.mp4"
-                            idx_global += 1
-                            req_v = urllib.request.Request(v_url, headers={"User-Agent": UA})
-                            with urllib.request.urlopen(req_v, timeout=8) as rv:
-                                data = rv.read(max_bytes_eff + 1)
-                            if len(data) > max_bytes_eff or len(data) < 40_000:
-                                continue
-                            bruto.write_bytes(data)
-                            try:
-                                from robots import hw_accel as _HWA_MAT3
-                                _enc_mat_fb = _HWA_MAT3.args_encoder_rapido(ffmpeg, qualidade=20)
-                            except Exception:
-                                _enc_mat_fb = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"]
-                            cmd = [
-                                ffmpeg, "-y", "-i", str(bruto), "-t", "8", "-an",
-                                "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
-                                *_enc_mat_fb,
-                                str(final),
-                            ]
-                            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=22)
-                            if not (final.exists() and final.stat().st_size > 20_000) and "h264_qsv" in _enc_mat_fb:
-                                cmd_cpu = [
-                                    ffmpeg, "-y", "-i", str(bruto), "-t", "8", "-an",
-                                    "-vf", "scale='trunc(min(1920,iw)/2)*2':-2:flags=lanczos,fps=30",
-                                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p",
-                                    str(final),
-                                ]
-                                subprocess.run(cmd_cpu, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, timeout=22)
-                            bruto.unlink(missing_ok=True)
-                            if final.exists() and final.stat().st_size > 20_000:
-                                clipes.append({
-                                    "arquivo": final,
-                                    "url": v_url,
-                                    "title": v_tit,
-                                    "legenda": v_tit,
-                                    "author": str(cv_it.get("source") or "Wikimedia/Archive"),
-                                    "license": "Public Domain / Open",
-                                    "source": v_url,
-                                    "has_audio": False,
-                                    "audio_mudo": True,
-                                })
-                        except Exception:
-                            continue
-        except Exception:
-            pass
+    # (Removido em 2026-12-05: fallback via free_engine.fetch_video_clips_for_term —
+    # a função não existe; o bloco era morto, protegido por hasattr sempre False.)
     try:
         if clipes:
             _meta_out = {

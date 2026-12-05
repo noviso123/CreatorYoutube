@@ -37,12 +37,41 @@ def _duracao_wav(wav_path: Path) -> float:
         return wf.getnframes() / float(sr)
 
 
-def _fallback_fonemas_acustico(wav_path: Path, fps: int = 30, n_frames: int | None = None) -> list[str]:
-    """Fallback acústico simples por amplitude RMS e taxa de cruzamento por zero."""
+def _ler_amostras_mono(wav_path: Path) -> tuple[np.ndarray, int]:
+    """Lê um WAV (8/16/24/32-bit, mono ou multi-canal) e retorna
+    (amostras float32 mono em [-1, 1], sample_rate).
+
+    Antes, o fallback acústico fazia ``np.frombuffer(raw, dtype=np.int16)``
+    sem olhar canais/sampwidth: num WAV estéreo, as amostras intercaladas
+    dobravam o comprimento aparente e cada frame cobria metade do tempo
+    real — a 2ª metade do áudio nunca era lida (todos os fonemas "X").
+    """
     with wave.open(str(wav_path), "rb") as wf:
+        n_channels = wf.getnchannels() or 1
+        sampwidth = wf.getsampwidth() or 2
         sr = wf.getframerate() or 44100
         raw = wf.readframes(wf.getnframes())
-    samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    if sampwidth == 1:
+        data = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    elif sampwidth == 2:
+        data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    elif sampwidth == 3:
+        arr = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 3).astype(np.int32)
+        vals = arr[:, 0] | (arr[:, 1] << 8) | (arr[:, 2] << 16)
+        vals = np.where(vals >= (1 << 23), vals - (1 << 24), vals)
+        data = vals.astype(np.float32) / float(1 << 23)
+    elif sampwidth == 4:
+        data = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
+    else:
+        raise ValueError(f"sampwidth não suportado: {sampwidth}")
+    if n_channels > 1:
+        data = data[: len(data) // n_channels * n_channels].reshape(-1, n_channels).mean(axis=1)
+    return np.ascontiguousarray(data, dtype=np.float32), sr
+
+
+def _fallback_fonemas_acustico(wav_path: Path, fps: int = 30, n_frames: int | None = None) -> list[str]:
+    """Fallback acústico simples por amplitude RMS e taxa de cruzamento por zero."""
+    samples, sr = _ler_amostras_mono(wav_path)
     total = n_frames or max(1, int(round((len(samples) / sr) * fps)))
     spf = max(1, sr // fps)
     rms_list = []

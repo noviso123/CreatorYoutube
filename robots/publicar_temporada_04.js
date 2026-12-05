@@ -41,66 +41,107 @@ async function main() {
   oauth2.setCredentials(tokens);
   const yt = google.youtube({ version: 'v3', auth: oauth2 });
 
-  // Cria a Playlist oficial da Temporada 4 (FINAL)
-  console.log('📋 Criando Playlist oficial da Temporada 4 (FINAL)...');
-  const plRes = await yt.playlists.insert({
-    part: ['snippet', 'status'],
-    requestBody: {
-      snippet: {
-        title: 'A Vingança de Helena | Temporada 4 (GRANDE FINAL) - Guerra em Tóquio',
-        description: 'Assista em ordem aos 10 episódios finais de A Vingança de Helena! O desfecho épico em Tóquio com Helena, Camille, Clara e os gêmeos.',
-        defaultLanguage: 'pt',
-      },
-      status: { privacyStatus: 'public' }
+  // Cria a Playlist oficial da Temporada 4 (FINAL) — ou reutiliza a existente.
+  // CORRIGIDO (frente C, 05/12/2026): a playlist era criada em TODA execução; um
+  // segundo run duplicava a playlist e os episódios iam para a cópia nova.
+  const TITULO_PLAYLIST_T04 = 'A Vingança de Helena | Temporada 4 (GRANDE FINAL) - Guerra em Tóquio';
+  let playlistId = '';
+  try {
+    const plsRes = await yt.playlists.list({ part: ['snippet'], mine: true, maxResults: 50 });
+    const existente = (plsRes.data.items || []).find(
+      (p) => (p.snippet && p.snippet.title || '').trim().toLowerCase() === TITULO_PLAYLIST_T04.toLowerCase()
+    );
+    if (existente) {
+      playlistId = existente.id;
+      console.log(`♻️ Reutilizando playlist existente: https://www.youtube.com/playlist?list=${playlistId}`);
     }
-  });
-  const playlistId = plRes.data.id;
-  console.log(`✅ Playlist criada: https://www.youtube.com/playlist?list=${playlistId}`);
+  } catch (errPl) {
+    console.warn(`Aviso ao listar playlists existentes: ${errPl.message}`);
+  }
+  if (!playlistId) {
+    console.log('📋 Criando Playlist oficial da Temporada 4 (FINAL)...');
+    const plRes = await yt.playlists.insert({
+      part: ['snippet', 'status'],
+      requestBody: {
+        snippet: {
+          title: TITULO_PLAYLIST_T04,
+          description: 'Assista em ordem aos 10 episódios finais de A Vingança de Helena! O desfecho épico em Tóquio com Helena, Camille, Clara e os gêmeos.',
+          defaultLanguage: 'pt',
+        },
+        status: { privacyStatus: 'public' }
+      }
+    });
+    playlistId = plRes.data.id;
+    console.log(`✅ Playlist criada: https://www.youtube.com/playlist?list=${playlistId}`);
+  }
 
+  let publicados = 0;
+  const falhas = [];
   for (let ep = 1; ep <= 10; ep++) {
     const epStr = String(ep).padStart(2, '0');
     const filePath = path.join(VIDEO_DIR, `novela_t04_ep${epStr}.mp4`);
     if (!fs.existsSync(filePath)) {
       console.error(`❌ Arquivo não encontrado: ${filePath}`);
+      falhas.push({ episodio: ep, erro: 'arquivo ausente' });
       continue;
     }
-    const meta = METADADOS_EPS[ep];
-    const nextMsg = ep === 10 ? `🔥 Grande Final! Deixe seu like e inscreva-se para a próxima novela!` : `👉 Próximo: ${meta.prox}`;
-    const descricao = `A Vingança de Helena — Temporada 4 (FINAL): Guerra em Tóquio (Episódio ${epStr}/10).\n\n${meta.desc_extra}\n\n${nextMsg}\n\n💬 O que você achou? Comente abaixo!\n\n#Shorts #Novela #Drama #Vingança #Toquio #DramaShortsPlay`;
+    // CORRIGIDO (frente C, 05/12/2026): uma falha abortava a temporada inteira.
+    // Agora cada episódio é isolado; o resumo final lista as falhas.
+    try {
+      const meta = METADADOS_EPS[ep];
+      const nextMsg = ep === 10 ? `🔥 Grande Final! Deixe seu like e inscreva-se para a próxima novela!` : `👉 Próximo: ${meta.prox}`;
+      const descricao = `A Vingança de Helena — Temporada 4 (FINAL): Guerra em Tóquio (Episódio ${epStr}/10).\n\n${meta.desc_extra}\n\n${nextMsg}\n\n💬 O que você achou? Comente abaixo!\n\n#Shorts #Novela #Drama #Vingança #Toquio #DramaShortsPlay`;
 
-    console.log(`\n📤 Enviando T04 EP ${epStr}/10: ${meta.titulo}`);
-    const uploadRes = await yt.videos.insert({
-      part: ['snippet', 'status', 'recordingDetails'],
-      requestBody: {
-        snippet: {
-          title: meta.titulo,
-          description: descricao,
-          tags: TAGS,
-          categoryId: '24',
-          defaultLanguage: 'pt',
-          defaultAudioLanguage: 'pt-BR',
+      console.log(`\n📤 Enviando T04 EP ${epStr}/10: ${meta.titulo}`);
+      const uploadRes = await yt.videos.insert({
+        part: ['snippet', 'status', 'recordingDetails'],
+        requestBody: {
+          snippet: {
+            title: meta.titulo,
+            description: descricao,
+            tags: TAGS,
+            categoryId: '24',
+            defaultLanguage: 'pt',
+            defaultAudioLanguage: 'pt-BR',
+          },
+          status: {
+            privacyStatus: 'public',
+            selfDeclaredMadeForKids: false,
+            containsSyntheticMedia: true,
+          },
+          // NOTA: recordingDetails.locationDescription é ignorado pela API v3;
+          // mantido por compatibilidade, sem efeito. Localização só via Studio.
+          recordingDetails: { locationDescription: 'Brasil' }
         },
-        status: {
-          privacyStatus: 'public',
-          selfDeclaredMadeForKids: false,
-          containsSyntheticMedia: true,
-        },
-        recordingDetails: { locationDescription: 'Brasil' }
-      },
-      media: { body: fs.createReadStream(filePath) },
-    });
-    const videoId = uploadRes.data.id;
-    console.log(`✅ Publicado: https://youtube.com/shorts/${videoId}`);
-    await yt.playlistItems.insert({
-      part: ['snippet'],
-      requestBody: {
-        snippet: {
-          playlistId: playlistId,
-          resourceId: { kind: 'youtube#video', videoId }
+        media: { body: fs.createReadStream(filePath) },
+      });
+      const videoId = uploadRes.data.id;
+      console.log(`✅ Publicado: https://youtube.com/shorts/${videoId}`);
+      await yt.playlistItems.insert({
+        part: ['snippet'],
+        requestBody: {
+          snippet: {
+            playlistId: playlistId,
+            resourceId: { kind: 'youtube#video', videoId }
+          }
         }
+      });
+      console.log(`📋 Adicionado à Playlist (EP ${epStr}/10)!`);
+      publicados++;
+    } catch (errEp) {
+      const msgEp = String((errEp && errEp.message) || errEp || '');
+      console.error(`❌ T04 EP ${epStr} FALHOU: ${msgEp}`);
+      falhas.push({ episodio: ep, erro: msgEp });
+      if (/quotaExceeded|dailyLimitExceeded|uploadLimitExceeded|exceeded the number of videos/i.test(msgEp)) {
+        console.error('⏳ Cota/limite do YouTube atingido: interrompendo a temporada.');
+        break;
       }
-    });
-    console.log(`📋 Adicionado à Playlist (EP ${epStr}/10)!`);
+    }
+  }
+  console.log(`\n🌟 Temporada 4: ${publicados}/10 episódio(s) publicado(s).`);
+  if (falhas.length) {
+    console.log(`Falhas (${falhas.length}): ${falhas.map((f) => `EP ${String(f.episodio).padStart(2, '0')} (${String(f.erro).slice(0, 120)})`).join(' | ')}`);
+    throw new Error(`${falhas.length} episódio(s) da Temporada 4 falharam na publicação.`);
   }
   console.log('\n🌟 TODOS OS 10 EPISÓDIOS DA TEMPORADA 4 FINAL FORAM PUBLICADOS!');
 }

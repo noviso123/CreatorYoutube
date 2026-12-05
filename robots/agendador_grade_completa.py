@@ -48,7 +48,23 @@ CANAIS_ORDEM = [
 # Canais bloqueados da automação em massa padrão (curadoria manual)
 CANAIS_BLOQUEADOS = {"drama-shorts-play"}
 
-# Horários em BRT (-03:00): jhonatansatiro1 com 2 Shorts/dia (09:00 e 18:00)
+# Horários em BRT (-03:00), por canal.
+# ATENÇÃO (auditoria frente D, 2026-12-05): estes horários NÃO têm respaldo em
+# dados do YouTube Analytics — não há no projeto nenhuma leitura de
+# analytics/audiência por horário. São escolhas fixas, diferenciadas por
+# nicho/ritmo a partir do que content/canais.json já sabe de cada canal:
+#   - jhonatansatiro1 (mistério/enigma, ritmo frenético): 09:00 e 18:00, 2/dia.
+#   - jhonatan-diaadia (vlog/rotina): 19:30, pós-trabalho, 1/dia.
+#   - spot-the-glitch (mercado US, en-US): 14:00 e 20:00 BRT = 12:00 e 18:00
+#     na costa leste dos EUA (ET, UTC-5 no inverno), 2/dia.
+#   - constelacao-sistemica-terapia (tom acolhedor, ritmo suave): 08:30, manhã, 1/dia.
+#   - drama-shorts-play (novela, consumo noturno): 21:00, 1/dia.
+# DIVERGÊNCIA CONHECIDA: content/canais.json tem um campo "horarios" em só 3
+# canais (jhonatansatiro1 "09:00,18:00" — igual; constelacao "09:00,12:00";
+# drama "12:00,18:00,21:00") e esse campo NÃO é lido por este agendador —
+# a cadência da grade é esta tabela. Não mudar os valores sem dados reais;
+# se um dia houver analytics, a fonte deve virar uma leitura dele, não outra
+# tabela fixa. jhonatan-diaadia e spot-the-glitch não têm "horarios" no JSON.
 HORARIOS_POR_CANAL = {
     "jhonatansatiro1": ["09:00:00", "18:00:00"],
     "jhonatan-diaadia": ["19:30:00"],
@@ -56,6 +72,15 @@ HORARIOS_POR_CANAL = {
     "constelacao-sistemica-terapia": ["08:30:00"],
     "drama-shorts-play": ["21:00:00"],
 }
+
+
+def horarios_canal(canal_id: str) -> list[str]:
+    """Horários de publicação (BRT) de um canal segundo a tabela acima.
+
+    Fallback "12:00:00" para canal desconhecido — é arbitrário e está
+    documentado como tal; prefira cadastrar o canal na tabela com justificativa.
+    """
+    return list(HORARIOS_POR_CANAL.get(canal_id, ["12:00:00"]))
 
 # Já agendados anteriormente (evita duplicação no mesmo slot)
 SLOTS_PRE_AGENDADOS = {
@@ -165,12 +190,23 @@ def _carregar_ou_criar_grade(canal_id: str, data_inicio: str, data_fim: str) -> 
     if gp.exists():
         try:
             grade_lida = json.loads(gp.read_text(encoding="utf-8"))
+            # BUG CORRIGIDO (auditoria frente D, 2026-12-05): reconstruir a grade
+            # com outro --inicio/--fim duplicava temas (o índice de temas
+            # recomeçava do zero) e derrubava slots fora da grade de horários
+            # (ex.: o pré-agendado 2026-11-27T18:15). Uma vez criada, a grade
+            # mantém o intervalo gravado; o CLI só cria o intervalo inicial.
+            if str(grade_lida.get("data_inicio") or "").strip():
+                data_inicio = str(grade_lida["data_inicio"])
+                grade["data_inicio"] = data_inicio
+            if str(grade_lida.get("data_fim") or "").strip():
+                data_fim = str(grade_lida["data_fim"])
+                grade["data_fim"] = data_fim
             for s in grade_lida.get("slots", []):
                 existentes[str(s.get("publish_at") or "")] = s
         except Exception:
             pass
 
-    horarios = HORARIOS_POR_CANAL.get(canal_id, ["12:00:00"])
+    horarios = horarios_canal(canal_id)
     temas = list(TEMAS_CANAL.get(canal_id, []))
     pre = SLOTS_PRE_AGENDADOS.get(canal_id, {})
 
@@ -220,6 +256,27 @@ def _carregar_ou_criar_grade(canal_id: str, data_inicio: str, data_fim: str) -> 
                     "video_id": "",
                     "video_path": "",
                 })
+        # Pré-agendados fora da grade de horários (ex.: 2026-11-27T18:15):
+        # o `if pub_at in pre` acima nunca os alcançava, porque pub_at só
+        # assume os horários da tabela. Sem isto, o registro era código morto
+        # e o slot sumia a cada reconstrução da grade.
+        _emitidos = {str(s.get("publish_at") or "") for s in novos_slots}
+        for pub_at_pre in sorted(pre):
+            if not pub_at_pre.startswith(ds) or pub_at_pre in _emitidos:
+                continue
+            p_info = pre[pub_at_pre]
+            _h_pre = pub_at_pre[11:16] if len(pub_at_pre) >= 16 else ""
+            novos_slots.append({
+                "slot": f"{ds}_{_h_pre.replace(':', '')}",
+                "data": ds,
+                "hora_brt": _h_pre,
+                "publish_at": pub_at_pre,
+                "tema": p_info["tema"],
+                "title": p_info.get("title", p_info["tema"]),
+                "status": "agendado",
+                "video_id": p_info["video_id"],
+                "video_path": p_info["video_path"],
+            })
         dt_cur += timedelta(days=1)
 
     grade["slots"] = novos_slots
@@ -364,6 +421,23 @@ def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
         return False, ""
 
 
+def _handle_canal(canal_id: str) -> str:
+    """Handle (@...) do canal lido de content/canais.json.
+
+    Antes, a descrição-padrão de publicação embutia "@jhonatansatiro1" para
+    TODOS os canais. O fallback é "@<canal_id>" quando o JSON não traz handle.
+    """
+    try:
+        reg = json.loads((CONTENT_DIR / "canais.json").read_text(encoding="utf-8"))
+        ch = (reg.get("canais") or {}).get(canal_id) or {}
+        h = str(ch.get("handle") or "").strip()
+        if h:
+            return h if h.startswith("@") else f"@{h}"
+    except Exception:
+        pass
+    return f"@{canal_id}"
+
+
 def _publicar_slot_agendado(canal_id: str, slot: dict) -> tuple[str, str]:
     mp4 = Path(str(slot.get("video_path") or ""))
     if not mp4.exists() or mp4.stat().st_size < 200_000:
@@ -377,10 +451,15 @@ def _publicar_slot_agendado(canal_id: str, slot: dict) -> tuple[str, str]:
         except Exception:
             meta_lida = {}
 
-    title = str(meta_lida.get("title") or slot.get("title") or slot["tema"])[:92]
-    if "#shorts" not in title.lower():
-        title = f"{title[:84].strip()} #shorts"
-    desc = str(meta_lida.get("description") or f"{slot['tema']}\n\n⏱️ Comente SIM ou NÃO!\n🔔 Inscreva-se em @jhonatansatiro1\n\n#shorts #misterios #curiosidades")
+    # Playbook §5: título de Short ≤ 50 caracteres e SEM hashtag no título
+    # (antes cortava em 92 e ainda acrescentava " #shorts", violando as duas
+    # regras; a hashtag fica só na descrição). Corte na fronteira de palavra.
+    title = re.sub(r"\s*#[^\s#]+", "", str(meta_lida.get("title") or slot.get("title") or slot["tema"])).replace("#", "").strip()
+    title = re.sub(r"\s+", " ", title).strip()
+    if len(title) > 50:
+        _corte_t = title[:50]
+        title = (_corte_t.rsplit(" ", 1)[0] if " " in _corte_t else _corte_t).rstrip(" ,;:-").strip()
+    desc = str(meta_lida.get("description") or f"{slot['tema']}\n\n⏱️ Comente SIM ou NÃO!\n🔔 Inscreva-se em {_handle_canal(canal_id)}\n\n#shorts #misterios #curiosidades")
     tags = list(meta_lida.get("tags") or ["shorts", "misterios", "curiosidades", "teste visual", "jhonatan satiro"])
 
     pub_at_str = str(slot.get("publish_at") or "").strip()

@@ -66,10 +66,8 @@ from robots.fabrica_novela_2d import (
     _blend_roi,
     _criar_card_tela,
     _criar_overlay_hud,
-    _criar_overlay_legenda,
     _estruturar_legenda_karaoke,
     _desenhar_onda_vocal,
-    _paginar_legenda,
     _recorte_camera_25d,
     _strip_accents_upper,
     montar_timeline_audio,
@@ -1637,7 +1635,7 @@ def render_episode(ep_num, scenes, out_video, bg_master=None, total_eps=10, cena
                                     roi_bg[:, :, c_idx] = (
                                         alpha_s * char_cor + (1.0 - alpha_s) * roi_bg[:, :, c_idx]
                                     ).astype(np.uint8)
-                            except Exception as _e_comp:
+                            except Exception:
                                 pass
 
                     # 2. Enquadramento cinematográfico 2.5D + ângulo de câmera de filme
@@ -1809,7 +1807,7 @@ def gerar_roteiro_novela(nome, tema, num_temporadas=1, eps_por_temporada=10):
             acao_padrao = "sitting" if cen_ep in ("sala_reuniao", "restaurante") else ("elevator" if cen_ep == "elevador" else None)
             if ep == 1:
                 falas = [
-                    (p2, p1, "shocked", "mansao", None, "walking", e1, "+5%", f"Você acha mesmo que pode mandar em tudo aqui? Esqueceu quem assina os cheques!", "Acha que pode MANDAR\nem tudo aqui?!", "MANDAR", False, False),
+                    (p2, p1, "shocked", "mansao", None, "walking", e1, "+5%", "Você acha mesmo que pode mandar em tudo aqui? Esqueceu quem assina os cheques!", "Acha que pode MANDAR\nem tudo aqui?!", "MANDAR", False, False),
                     (p1, p2, "smirk", "mansao", "vestido", None, e3, "+3%", f"Em {nome}, ninguém mais vai pisar em mim por causa de {tema}.", "Ninguém mais vai\nPISAR em mim!", "PISAR", False, True),
                     (p3, None, None, "mansao", None, None, e2, "+6%", f"Atenção! O conselho acabou de receber os documentos sobre {arco_t}!", "Receberam os documentos\nsobre a TRAIÇÃO!", "TRAIÇÃO!", True, True),
                     (p4, p1, "determined", "mansao", None, None, e4, "+2%", f"E isso é só o começo da temporada {t}. Vocês não fazem ideia do que vem agora.", "Isso é só o COMEÇO!\nPreparem-se.", "COMEÇO!", False, True),
@@ -1817,15 +1815,15 @@ def gerar_roteiro_novela(nome, tema, num_temporadas=1, eps_por_temporada=10):
             elif ep == eps_por_temporada:
                 falas = [
                     (p3, p1, "shocked", "tribunal", None, "sitting", "shocked", "+6%", f"O cofre foi aberto! A verdade inteira sobre {tema} está diante dos nossos olhos!", "O COFRE foi aberto!\nA verdade apareceu!", "COFRE", True, False),
-                    (p2, p3, "determined", "tribunal", None, None, "angry", "+7%", f"Isso é uma armadilha! Vocês destruíram tudo o que construí!", "Isso é uma ARMADILHA!\nVocês destruíram tudo!", "ARMADILHA!", True, True),
+                    (p2, p3, "determined", "tribunal", None, None, "angry", "+7%", "Isso é uma armadilha! Vocês destruíram tudo o que construí!", "Isso é uma ARMADILHA!\nVocês destruíram tudo!", "ARMADILHA!", True, True),
                     (p1, p2, "shocked", "tribunal", "vestido", None, "determined", "+3%", f"O capítulo {ep} encerra este ciclo em {nome}, mas o verdadeiro dono acabou de chegar.", "O verdadeiro DONO\nacabou de chegar!", "DONO", False, True),
-                    (p4, None, None, "tribunal", None, "walking", "smirk", "+2%", f"Abram as portas! O que vai acontecer na próxima temporada vai mudar tudo para sempre.", "A próxima temporada\nvai MUDAR TUDO!", "MUDAR TUDO!", True, True),
+                    (p4, None, None, "tribunal", None, "walking", "smirk", "+2%", "Abram as portas! O que vai acontecer na próxima temporada vai mudar tudo para sempre.", "A próxima temporada\nvai MUDAR TUDO!", "MUDAR TUDO!", True, True),
                 ]
             else:
                 outfit_ep = "vestido" if cen_ep in ("mansao", "provador", "restaurante") else ("jaleco" if cen_ep == "hospital" else ("cirurgiao" if cen_ep == "cirurgia" else None))
                 falas = [
                     (p1, p2, "angry", cen_ep, outfit_ep, acao_padrao or "walking", e1, "+4%", f"No episódio {ep}, não há mais espaço para mentiras sobre {tema}.", f"Episódio {ep}: sem espaço\npara MENTIRAS!", "MENTIRAS!", sh, False),
-                    (p2, p1, "determined", cen_ep, None, acao_padrao, e2, "+6%", f"Como você descobriu isso?! Ninguém tinha acesso a esses arquivos secretos!", "Como DESCOBRIU\nos arquivos secretos?!", "DESCOBRIU", True, fl),
+                    (p2, p1, "determined", cen_ep, None, acao_padrao, e2, "+6%", "Como você descobriu isso?! Ninguém tinha acesso a esses arquivos secretos!", "Como DESCOBRIU\nos arquivos secretos?!", "DESCOBRIU", True, fl),
                     (p3, None, None, cen_ep, outfit_ep, acao_padrao, e3, "+4%", f"A gravação já está nas mãos certas. Agora {arco_t} vai aparecer ao vivo!", "A GRAVAÇÃO está\nnas mãos certas!", "GRAVAÇÃO", False, True),
                     (p4, p1, "shocked", cen_ep, None, acao_padrao, e4, "+2%", f"Fiquem atentos! O próximo passo em {nome} vai derrubar quem estava no topo.", "O próximo passo vai\nDERRUBAR o topo!", "DERRUBAR", sh, True),
                 ]

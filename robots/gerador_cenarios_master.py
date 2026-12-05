@@ -13,11 +13,11 @@ Garante que NENHUMA cena fique sem cenário de fundo completo.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
+
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 _ROOT_DIR = Path(__file__).resolve().parent.parent
 _CACHE_CENARIOS_DIR = _ROOT_DIR / "saida" / "cenarios_completos_hd"
@@ -155,7 +155,6 @@ def _renderizar_cenario_nativo(cen_key: str) -> Image.Image:
     try:
         from robots.renderizador_2d_canonico import (
             desenhar_cenario_cobertura,
-            desenhar_cenario_hospital_procedural,
             desenhar_cenario_diretoria,
             desenhar_cenario_cofre,
             desenhar_cenario_paris_noturno,
@@ -223,7 +222,7 @@ def pre_renderizar_todos_os_cenarios() -> dict[str, Path]:
     resultados = {}
     for idx, cen_nome in enumerate(CATALOGO_CENARIOS, 1):
         print(f"  [{idx:02d}/{len(CATALOGO_CENARIOS):02d}] Renderizando cenário: '{cen_nome}'...", end=" ", flush=True)
-        bgr = obter_cenario_completo(cen_nome, forcar_novo=False)
+        obter_cenario_completo(cen_nome, forcar_novo=False)
         out_p = _CACHE_CENARIOS_DIR / f"cenario_{cen_nome}.png"
         resultados[cen_nome] = out_p
         print(f"✅ OK ({out_p.stat().st_size / 1024:.1f} KB)")

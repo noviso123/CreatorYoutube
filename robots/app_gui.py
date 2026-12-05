@@ -32,6 +32,8 @@ CONTENT_DIR = ROOT_DIR / "content"
 VIDEOS_DIR = ROOT_DIR / "videos"
 APP_CONFIG = CONTENT_DIR / "app-config.json"
 RADAR_JSON = CONTENT_DIR / "radar-temas.json"
+# Coleta do radar (buscar_temas) — arquivo próprio, sem sobrescrever as pautas curadas.
+RADAR_COLETA_JSON = CONTENT_DIR / "radar-temas-coleta.json"
 HISTORICO_JSON = CONTENT_DIR / "historico-temas.json"
 INTEGRACAO_JSON = CONTENT_DIR / "integracao-status.json"
 FILA_JSON = CONTENT_DIR / "fila-revisao.json"
@@ -1431,9 +1433,9 @@ class CreatorApp(tk.Tk):
                 rv_cand = pasta / "enigma_revelacao_tema.png"
                 en_p = str(en_cand) if en_cand.exists() else None
                 rv_p = str(rv_cand) if rv_cand.exists() else None
-                av = _AV_MANUAL.avaliar_short(pasta, enigma_ref_path=en_p, reveal_ref_path=rv_p, registrar_aprendizado=True)
+                av = _AV_MANUAL.avaliar_short(pasta, enigma_ref_path=en_p, reveal_ref_path=rv_p)
                 (pasta / "avaliacao_qualidade.json").write_text(json.dumps(av, ensure_ascii=False, indent=2), encoding="utf-8")
-                self.after(0, lambda: (self._atualizar_lista_videos(), self._atualizar_aba_aprendizado()))
+                self.after(0, lambda: self._atualizar_lista_videos())
                 if not self._test_mode:
                     messagebox.showinfo(
                         "Auditoria Concluída",
@@ -3621,13 +3623,21 @@ class CreatorApp(tk.Tk):
     # RADAR & PESQUISA LIVRE
     # ==========================================================================
     def _carregar_radar_salvo(self) -> None:
-        if not RADAR_JSON.exists():
-            return
-        try:
-            dados = json.loads(RADAR_JSON.read_text(encoding="utf-8"))
-            self._preencher_tree_radar(dados)
-        except Exception:
-            pass
+        # A coleta (buscar_temas) vai para radar-temas-coleta.json; as pautas
+        # curadas ficam em radar-temas.json. A aba mostra a coleta quando há
+        # uma válida; senão, tenta o arquivo de pautas (que pode ter o esquema
+        # antigo de coleta). A pauta curada não tem "temas" e deixa a aba vazia.
+        for caminho in (RADAR_COLETA_JSON, RADAR_JSON):
+            if not caminho.exists():
+                continue
+            try:
+                dados = json.loads(caminho.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if isinstance(dados, dict) and isinstance(dados.get("temas"), list):
+                self._preencher_tree_radar(dados)
+                return
+        return
 
     def _preencher_tree_radar(self, dados: dict) -> None:
         for item in self.tree_radar.get_children():

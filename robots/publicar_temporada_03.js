@@ -10,10 +10,17 @@ const path = require('path');
 const { google } = require('googleapis');
 
 const ROOT = path.resolve(__dirname, '..');
-const CRED_PATH = path.join(ROOT, 'credentials', 'channels', 'constelacao-sistemica-terapia', 'google-youtube-constelacao-sistemica-terapia.json');
+// CORRIGIDO (frente C, 05/12/2026): a credencial apontava para o canal
+// constelacao-sistemica-terapia, mas os uploads são do drama-shorts-play.
+const CRED_PATH = path.join(ROOT, 'credentials', 'channels', 'drama-shorts-play', 'google-youtube-drama-shorts-play.json');
 const TOKEN_PATH = path.join(ROOT, 'credentials', 'youtube-tokens-drama-shorts-play.json');
 const VIDEO_DIR = path.join(ROOT, 'saida', 'temporada_03_animada');
 const PLAYLIST_ID = 'PLbBXXUX3xR-w';
+// Data-base do agendamento (env T03_DATA, formato YYYY-MM-DD). A data original
+// 2026-11-26 já passou: se o publishAt calculado estiver no passado, o episódio
+// sobe como privado sem agendamento (a API rejeita publishAt passado) e o
+// agendamento deve ser feito no YouTube Studio.
+const DATA_BASE = (process.env.T03_DATA || '2026-11-26').trim();
 
 const METADADOS_EPS = {
   1: {
@@ -95,6 +102,8 @@ async function main() {
   oauth2.setCredentials(tokens);
   const yt = google.youtube({ version: 'v3', auth: oauth2 });
 
+  let publicados = 0;
+  const falhas = [];
   for (let ep = 1; ep <= 10; ep++) {
     const epStr = String(ep).padStart(2, '0');
     const fileName = `novela_t03_ep${epStr}.mp4`;
@@ -102,64 +111,93 @@ async function main() {
 
     if (!fs.existsSync(filePath)) {
       console.error(`❌ Arquivo não encontrado: ${filePath}`);
+      falhas.push({ episodio: ep, arquivo: fileName, erro: 'arquivo ausente' });
       continue;
     }
 
-    const meta = METADADOS_EPS[ep];
-    const tituloFinal = `${meta.titulo}`;
-    const nextMsg = ep === 10 ? `🔥 Continua na Temporada 4! Inscreva-se para não perder!` : `👉 Próximo: ${meta.prox} (Assista em ordem na playlist!)`;
-    const descricao = `A Vingança de Helena — Temporada 3: Segredos em Paris (Episódio ${epStr}/10).\n\n${meta.desc_extra}\n\n${nextMsg}\n\n📺 Playlist da Temporada 3: https://www.youtube.com/playlist?list=${PLAYLIST_ID}\n\n💬 O que você achou dessa reviravolta? Comente abaixo!\n\n#Shorts #Novela #Drama #Vingança #Paris #DramaShortsPlay`;
+    // CORRIGIDO (frente C, 05/12/2026): uma falha abortava a temporada inteira
+    // (o catch externo encerrava o processo). Agora cada episódio é isolado.
+    try {
+      const meta = METADADOS_EPS[ep];
+      const tituloFinal = `${meta.titulo}`;
+      const nextMsg = ep === 10 ? `🔥 Continua na Temporada 4! Inscreva-se para não perder!` : `👉 Próximo: ${meta.prox} (Assista em ordem na playlist!)`;
+      const descricao = `A Vingança de Helena — Temporada 3: Segredos em Paris (Episódio ${epStr}/10).\n\n${meta.desc_extra}\n\n${nextMsg}\n\n📺 Playlist da Temporada 3: https://www.youtube.com/playlist?list=${PLAYLIST_ID}\n\n💬 O que você achou dessa reviravolta? Comente abaixo!\n\n#Shorts #Novela #Drama #Vingança #Paris #DramaShortsPlay`;
 
-    console.log(`\n-----------------------------------------------------------`);
-    console.log(`📤 Enviando EP ${epStr}/10: ${tituloFinal}`);
-    console.log(`-----------------------------------------------------------`);
+      console.log(`\n-----------------------------------------------------------`);
+      console.log(`📤 Enviando EP ${epStr}/10: ${tituloFinal}`);
+      console.log(`-----------------------------------------------------------`);
 
-    const uploadRes = await yt.videos.insert({
-      part: ['snippet', 'status', 'recordingDetails'],
-      requestBody: {
-        snippet: {
-          title: tituloFinal,
-          description: descricao,
-          tags: TAGS,
-          categoryId: '24', // Entretenimento
-          defaultLanguage: 'pt',
-          defaultAudioLanguage: 'pt-BR',
+      const publishAtAlvo = `${DATA_BASE}T12:${String((ep - 1) * 2).padStart(2, '0')}:00-03:00`;
+      // publishAt no passado é rejeitado pela API: sobe privado sem agendamento.
+      const agendamentoValido = Date.parse(publishAtAlvo) > Date.now() + 60 * 1000;
+      if (!agendamentoValido) {
+        console.log(`> [t03] ⚠️ Data de agendamento ${publishAtAlvo} já passou — EP ${epStr} subirá como privado (agende no YouTube Studio).`);
+      }
+      const statusObj = {
+        privacyStatus: 'private',
+        ...(agendamentoValido ? { publishAt: publishAtAlvo } : {}),
+        selfDeclaredMadeForKids: false,
+        containsSyntheticMedia: true,
+      };
+
+      const uploadRes = await yt.videos.insert({
+        part: ['snippet', 'status', 'recordingDetails'],
+        requestBody: {
+          snippet: {
+            title: tituloFinal,
+            description: descricao,
+            tags: TAGS,
+            categoryId: '24', // Entretenimento
+            defaultLanguage: 'pt',
+            defaultAudioLanguage: 'pt-BR',
+          },
+          status: statusObj,
+          // NOTA: recordingDetails.locationDescription é ignorado pela API v3;
+          // mantido por compatibilidade, sem efeito. Localização só via Studio.
+          recordingDetails: {
+            locationDescription: 'Brasil',
+          }
         },
-        status: {
-          privacyStatus: 'private',
-          publishAt: `2026-11-26T12:${String((ep - 1) * 2).padStart(2, '0')}:00-03:00`,
-          selfDeclaredMadeForKids: false,
-          containsSyntheticMedia: true,
+        media: {
+          body: fs.createReadStream(filePath),
         },
-        recordingDetails: {
-          locationDescription: 'Brasil',
-        }
-      },
-      media: {
-        body: fs.createReadStream(filePath),
-      },
-    });
+      });
 
-    const videoId = uploadRes.data.id;
-    console.log(`✅ Upload concluído: https://youtube.com/shorts/${videoId}`);
+      const videoId = uploadRes.data.id;
+      console.log(`✅ Upload concluído: https://youtube.com/shorts/${videoId}`);
 
-    console.log(`📋 Adicionando à Playlist da Temporada 3...`);
-    await yt.playlistItems.insert({
-      part: ['snippet'],
-      requestBody: {
-        snippet: {
-          playlistId: PLAYLIST_ID,
-          resourceId: {
-            kind: 'youtube#video',
-            videoId: videoId,
+      console.log(`📋 Adicionando à Playlist da Temporada 3...`);
+      await yt.playlistItems.insert({
+        part: ['snippet'],
+        requestBody: {
+          snippet: {
+            playlistId: PLAYLIST_ID,
+            resourceId: {
+              kind: 'youtube#video',
+              videoId: videoId,
+            },
           },
         },
-      },
-    });
+      });
 
-    console.log(`🎉 EP ${epStr} adicionado com sucesso na Playlist!`);
+      console.log(`🎉 EP ${epStr} adicionado com sucesso na Playlist!`);
+      publicados++;
+    } catch (errEp) {
+      const msgEp = String((errEp && errEp.message) || errEp || '');
+      console.error(`❌ EP ${epStr} FALHOU: ${msgEp}`);
+      falhas.push({ episodio: ep, arquivo: fileName, erro: msgEp });
+      if (/quotaExceeded|dailyLimitExceeded|uploadLimitExceeded|exceeded the number of videos/i.test(msgEp)) {
+        console.error('⏳ Cota/limite do YouTube atingido: interrompendo a temporada.');
+        break;
+      }
+    }
   }
 
+  console.log(`\n🌟 Temporada 3: ${publicados}/10 episódio(s) publicado(s).`);
+  if (falhas.length) {
+    console.log(`Falhas (${falhas.length}): ${falhas.map((f) => `EP ${String(f.episodio).padStart(2, '0')} (${String(f.erro).slice(0, 120)})`).join(' | ')}`);
+    throw new Error(`${falhas.length} episódio(s) da Temporada 3 falharam na publicação.`);
+  }
   console.log('\n🌟 TODOS OS 10 EPISÓDIOS DA TEMPORADA 3 FORAM PUBLICADOS COM SUCESSO!');
 }
 

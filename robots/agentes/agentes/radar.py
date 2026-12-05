@@ -59,6 +59,28 @@ _ANGULOS = [
 ]
 
 
+# Rótulos de fonte usados no prompt do compat (formato "- [Fonte] tema").
+_FONTE_EXIBICAO = {
+    "tendencias_entrada": "Tendências",
+    "tema_entrada": "Tema",
+    "tema_padrao": "Tema padrão",
+}
+
+
+def _linha_tendencia(item: Any) -> str:
+    """Uma tendência como linha "- [Fonte] tema" para o prompt do compat.
+
+    Antes, o agente juntava os dicts com ``str(t)`` e o compat recebia
+    o repr de Python ("{'tema': 'X', 'fonte': ...}") — as chaves do
+    repr viravam "temas" (bug B3, frente B, 2026-12-05).
+    """
+    tema, fonte = _normalizar_tendencia(item)
+    if not tema:
+        return ""
+    rotulo = _FONTE_EXIBICAO.get(fonte, fonte.replace("_", " ").strip()) or "Tendências"
+    return f"- [{rotulo}] {tema}"
+
+
 def _indice_estavel(texto: str, modulo: int) -> int:
     """Índice determinístico (hash estável entre execuções)."""
     return int(hashlib.md5(texto.encode("utf-8")).hexdigest(), 16) % modulo
@@ -132,11 +154,20 @@ class AgenteRadar(AgenteBase):
             tema_base = TEMA_PADRAO
 
         # 1) Template determinístico via compat (perfil "radar"), se disponível.
-        if chamar_agente_json is not None:
+        #    Só vale quando há entrada real (tendências ou tema): sem nada,
+        #    o gerador local usa o tema padrão — antes, o placeholder
+        #    "principais assuntos em alta hoje" virava um "tema" e o
+        #    roteiro herdava esse texto como assunto do vídeo.
+        tem_entrada_real = bool(tendencias) or bool(tema_base)
+        if chamar_agente_json is not None and tem_entrada_real:
             try:
-                lista = ", ".join(str(t) for t in tendencias[:24]) or "principais assuntos em alta hoje"
+                linhas = [_linha_tendencia(t) for t in tendencias[:24]]
+                linhas = [ln for ln in linhas if ln]
+                cabecalho_tend = (
+                    "Tendências atuais:\n" + "\n".join(linhas) + "\n" if linhas else ""
+                )
                 resp = chamar_agente_json(
-                    f"Tendências atuais: {lista}\n"
+                    f"{cabecalho_tend}"
                     f"Tema de interesse: {tema_base or '(geral)'}\n"
                     f"Selecione os {quantidade} melhores temas para vídeo, "
                     "aderentes ao canal. Retorne APENAS JSON: "

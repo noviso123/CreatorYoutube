@@ -165,3 +165,48 @@ conflitava com o ideal antigo de 16–24s do formato enigma); saudação no
 gancho, R2/R3, CTA no meio, tema repetido, thumbnail ausente, clipe repetido
 e >1 print são erros; título, tags, B-roll duplicado e ponte de loop têm
 auto-correção quando `auto_corrigir=True`.
+
+## 9. Auditoria frente D — 2026-12-05 (crescimento, viralização, calendário)
+
+Medido com código real, não com o que o prompt promete:
+
+- **Duração (bug aberto, causa fora desta frente):** `gerar_roteiro_short`
+  (`robots/roteiro.py`) pede 8–10 blocos / 199–318 palavras, mas o agente
+  determinístico devolve 4 blocos fixos (~68–76 palavras, ~21–23 s) porque o
+  gerador por perfil ignora o texto do prompt
+  (`robots/agentes/compat.py`, `_gerar_roteiro_short`). O motor autônomo
+  local também devolve só 5 blocos (~65 palavras, ~20 s). Só
+  `roteiro_short` (`robots/shorts_regras.py`, com fatos-fonte) cumpre a
+  faixa: 249–259 palavras, ~77–80 s medidos. `gerar_roteiro_short` agora
+  expõe `palavras_totais`, `duracao_estimada_s` e `abaixo_da_faixa_playbook`
+  e imprime aviso alto; não virou erro para não parar toda a produção de
+  Shorts — a correção de fundo é expandir os bancos de agentes (outra frente).
+  O longo já falha alto no mesmo caso (`gerar_roteiro_longo`: 135 palavras
+  vs mínimo ~4929, `RuntimeError`).
+- **Título de Short ≤ 50 (corrigido):** `titulo_short` aceitava até 75 e o
+  molde genérico "O que é X? Explicado em menos de 1 minuto" estourava o
+  limite em 5 de 8 temas testados; agora prefere candidatos ≤ 50 e corta na
+  fronteira de frase/palavra, sem emoji. `_montar_seo_final` (Short) e a
+  publicação da grade também cortam em 50 e não acrescentam mais `#shorts`
+  ao título. Títulos longos seguem ≤ 100.
+- **Variação (corrigido):** ganchos de `roteiro_short` eram 1 molde por
+  categoria (8/8 temas iguais); agora são 4–5 moldes por categoria, por
+  semente (8/8 distintos nos testes). `CTAS` foi de 4 para 10 variantes
+  (sempre no bloco final). `gerar_roteiro_viral` tinha 1 gancho e 1 título
+  para todos os temas, com "de o ..." e "SEGREDO de SEGREDO"; agora tem 4
+  moldes de cada, por semente, e o CTA usa 17 palavras-âncora (antes 4).
+- **Loop vs "SEM LOOP" (divergência registrada, sem mudança):** o playbook
+  (§3/§10) pede ponte de loop no último bloco, mas `roteiro.py`
+  (`_obter_nicho_canal`, jhonatansatiro1) manda "SEM LOOP" e o código remove
+  frases de loop do final. Não alterado sem decisão do Jhonatan.
+- **Horários (sem base em dados):** nenhum horário tem respaldo em YouTube
+  Analytics — não existe leitura de analytics no projeto. A tabela
+  (`robots/agendador_grade_completa.py`, `horarios_canal()`) é fixa e
+  diferenciada por nicho/ritmo a partir de `content/canais.json`; o campo
+  `horarios` do JSON (só 3 canais) não é lido pelo agendador e diverge dele
+  (constelação 09:00,12:00 vs 08:30; drama 12:00,18:00,21:00 vs 21:00).
+- **Grade (bug corrigido):** reconstruir a grade com outro `--inicio`
+  duplicava temas e derrubava o slot pré-agendado 2026-11-27T18:15 (código
+  morto). A grade agora preserva o intervalo gravado e os pré-agendados
+  fora da tabela entram como slots. Dry-run testado: 26 slots, 9 agendados,
+  17 pendentes, 0 temas duplicados; longos: 7 slots, 1 agendado, 6 pendentes.

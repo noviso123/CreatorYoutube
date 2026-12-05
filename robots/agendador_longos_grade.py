@@ -42,10 +42,14 @@ except Exception:
 try:
     from robots.agendador_grade_completa import (
         _cooldown_path,
+        _handle_canal,
         _registrar_cooldown_upload,
         _verificar_cooldown_upload,
     )
 except Exception:
+    def _handle_canal(canal_id: str) -> str:
+        return f"@{canal_id}"
+
     def _cooldown_path(canal_id: str) -> Path:
         return CONTENT_DIR / f".upload_cooldown_{canal_id}.json"
 
@@ -260,7 +264,7 @@ def _publicar_longo_agendado(canal_id: str, slot: dict) -> tuple[str, str]:
             meta_lida = {}
 
     title = str(meta_lida.get("title") or slot.get("title") or slot["tema"])[:95]
-    desc = str(meta_lida.get("description") or f"{slot['tema']}\n\n👁️ Comente sua opinião!\n🔔 Inscreva-se em @jhonatansatiro1\n\n#Misterios #TecnologiaProibida #ArquivosSecretos")
+    desc = str(meta_lida.get("description") or f"{slot['tema']}\n\n👁️ Comente sua opinião!\n🔔 Inscreva-se em {_handle_canal(canal_id)}\n\n#Misterios #TecnologiaProibida #ArquivosSecretos")
     tags = list(meta_lida.get("tags") or ["misterios", "arquivos secretos", "tecnologia proibida", "jhonatan satiro", "documentario"])
 
     payload = {

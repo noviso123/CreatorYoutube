@@ -17,7 +17,6 @@ Além das 3 Regras de Ouro de Roteiro:
 """
 from __future__ import annotations
 
-import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -180,11 +179,14 @@ class MotorNovelaVisual3D:
             w_raw = item.get("word") or item.get("text") or ""
             w_clean = "".join(ch for ch in w_raw.lower() if ch.isalnum())
             
-            # Converter para ms
+            # Converter para ms: valores < 1000 são segundos (float ou int,
+            # ex.: WordBoundary do edge-tts e otimizar_pausas_audio); valores
+            # >= 1000 já estão em ms. Antes, int era tratado sempre como ms,
+            # então {"start": 2, "end": 3} (2s) virava 2ms/3ms.
             start_val = item.get("start", 0.0)
             end_val = item.get("end", start_val + 0.3)
-            start_ms = int(start_val * 1000) if isinstance(start_val, float) and start_val < 1000 else int(start_val)
-            end_ms = int(end_val * 1000) if isinstance(end_val, float) and end_val < 1000 else int(end_val)
+            start_ms = int(round(float(start_val) * 1000)) if float(start_val) < 1000 else int(start_val)
+            end_ms = int(round(float(end_val) * 1000)) if float(end_val) < 1000 else int(end_val)
 
             expr = None
             extra = None
@@ -375,7 +377,7 @@ def otimizar_pausas_audio(segmentos_palavras: List[Dict[str, Any]], limite_pausa
 def configurar_sonoplastia_ducking(volume_master_lufs: float = -14.0, ducking_db: float = -18.0) -> Dict[str, Any]:
     """Define as regras de sonoplastia com ducking dinâmico (-14 LUFS e redução da trilha durante a fala)."""
     try:
-        from robots.catalogo_master_midias import obter_catalogo_resumo, SFX_CATALOGO_COMPLETO, AMBIENCIAS_CATALOGO, MUSICAS_ROYALTY_FREE
+        from robots.catalogo_master_midias import obter_catalogo_resumo, SFX_CATALOGO_COMPLETO, MUSICAS_ROYALTY_FREE
         res = obter_catalogo_resumo()
         sfx_total = res["total_sfx_procedurais"]
         amb_total = res["total_ambiencias_fundo"]
@@ -383,9 +385,12 @@ def configurar_sonoplastia_ducking(volume_master_lufs: float = -14.0, ducking_db
         sfx_chaves = list(SFX_CATALOGO_COMPLETO.keys())
         moods_lista = sorted(list(set(m["mood"] for m in MUSICAS_ROYALTY_FREE.values())))
     except Exception:
-        sfx_total = 35
-        amb_total = 20
-        mus_total = 11
+        # Fallback = totais reais do catálogo em 2026-12-05 (verificado em
+        # robots/catalogo_master_midias.py: obter_catalogo_resumo()).
+        # Antes eram 35/20/11, valores defasados do catálogo antigo.
+        sfx_total = 105
+        amb_total = 105
+        mus_total = 105
         sfx_chaves = []
         moods_lista = []
 
@@ -481,6 +486,7 @@ def executar_5_checagens_revisao_automatica(cenas: List[Any], palavras_audio: Li
     chk5_cenario_habitado = True  # Bloqueio de chão cinza vazio ativo em REGRAS_ESTILO_3D
 
     aprovado = chk1_sincronia and chk2_safe_area and chk3_colisao_fisica and chk4_info_objeto and chk5_cenario_habitado
+    total_passados = sum([chk1_sincronia, chk2_safe_area, chk3_colisao_fisica, chk4_info_objeto, chk5_cenario_habitado])
 
     return {
         "status": "aprovado" if aprovado else "requer_ajuste",
@@ -489,7 +495,7 @@ def executar_5_checagens_revisao_automatica(cenas: List[Any], palavras_audio: Li
         "3_colisao_e_fisica": chk3_colisao_fisica,
         "4_info_em_objeto_fisico": chk4_info_objeto,
         "5_cenario_habitado_sem_vazio": chk5_cenario_habitado,
-        "total_testes_passados": 5 if aprovado else 4
+        "total_testes_passados": total_passados
     }
 
 

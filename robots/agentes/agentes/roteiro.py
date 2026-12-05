@@ -13,6 +13,8 @@ registra ``"recuperado": true``.
 """
 from __future__ import annotations
 
+import hashlib
+
 from .base import AgenteBase, TEMA_PADRAO
 
 try:  # interface nova (núcleo reescrito em paralelo)
@@ -27,7 +29,8 @@ except Exception:  # pragma: no cover - compat antiga / outro layout
             chamar_agente_json = None  # type: ignore
 
 # Banco real (outro worker já criou robots/agentes/bancos/):
-# FASES_SHORT = ["gancho", "desenvolvimento", "virada", "cta"] e
+# FASES_SHORT = ["gancho", "contexto", "evidencia_1", "evidencia_2",
+# "contraponto", "virada", "consequencia", "cta"] e
 # FASES_LONGO com ATOS_LONGO. Fallback inline mínimo caso o banco
 # ainda não exista quando este arquivo rodar.
 try:
@@ -51,12 +54,18 @@ except Exception:
         _cena_longa_banco = None  # type: ignore
 
 # (fase, modelo de texto — {tema} é substituído pelo tema do vídeo)
+# Estrutura de 8 fases (mesma do banco real): gancho curto com gatilho
+# de 2ª pessoa + progressão contexto/evidências/contraponto/virada/
+# consequência + CTA final sem o tema literal (ver bancos/fases_roteiro.py).
 _FASES_SHORT_FALLBACK: list[tuple[str, str]] = [
-    ("gancho", "Você sabia que {tema} esconde um segredo que quase ninguém conhece? Fica até o fim."),
-    ("contexto", "Tudo começa com {tema}. Por trás desse assunto existe uma história que pouca gente conta."),
-    ("revelacao_1", "O primeiro detalhe muda tudo: em {tema}, o que parecia coincidência tem uma explicação real."),
-    ("revelacao_2", "E tem mais: o segundo detalhe de {tema} é ainda mais surpreendente — e está documentado."),
-    ("fechamento", "Agora me conta nos comentários: você já conhecia esse lado de {tema}? Se inscreve para não perder o próximo."),
+    ("gancho", "Você conhece {tema}?"),
+    ("contexto", "Tudo começa com {tema}. Os registros oficiais contam uma versão, mas os documentos que vieram à tona depois mostram detalhes que ficaram de fora da história contada até aqui, e é justamente nesses detalhes que tudo muda de figura."),
+    ("evidencia_1", "A primeira pista sobre {tema} está nos documentos. Um registro esquecido mostra uma sequência de fatos que não bate com a versão oficial, e quem comparou as datas percebeu que a história contada escondia uma parte importante do que aconteceu."),
+    ("evidencia_2", "A segunda evidência de {tema} veio de outro lugar. Um relato independente confirma os mesmos detalhes do primeiro documento, e quando duas fontes que não se conhecem contam a mesma história, fica difícil tratar tudo como coincidência."),
+    ("contraponto", "Mas nem tudo é tão simples em {tema}. Existe uma leitura diferente, que diz que parte desses registros pode ter outra explicação, e é preciso ouvir esse outro lado antes de fechar qualquer conclusão sobre o caso."),
+    ("virada", "E é aqui que tudo vira em {tema}. Um registro esquecido, que quase ninguém tinha notado, liga fatos que pareciam isolados, e quando essa peça entra no lugar, a história inteira passa a fazer sentido de um jeito novo."),
+    ("consequencia", "Depois dessa virada, {tema} nunca mais foi o mesmo. O caso voltou a ser debatido, novos documentos foram pedidos e a pergunta que ficou é simples: se isso estava nos arquivos, por que ninguém tinha olhado para eles antes?"),
+    ("cta", "Agora me conta nos comentários: qual detalhe mais te surpreendeu? Deixa o like e se inscreva para não perder o próximo arquivo."),
 ]
 
 _FASES_LONGO_FALLBACK: list[tuple[str, str, str]] = [
@@ -69,14 +78,22 @@ _FASES_LONGO_FALLBACK: list[tuple[str, str, str]] = [
 ]
 
 
+def _indice_base(tema: str, modulo: int) -> int:
+    """Índice base estável por tema (mesma regra de robots/agentes/compat.py)."""
+    if modulo <= 1:
+        return 0
+    return int(hashlib.md5(str(tema or "").encode("utf-8")).hexdigest(), 16) % modulo
+
+
 def _fases_short(tema: str) -> list[tuple[str, str]]:
     # Banco real: lista de nomes de fase + bloco_short(fase, tema, i).
     if (
         isinstance(_FASES_SHORT_BANCO, (list, tuple)) and _FASES_SHORT_BANCO
         and callable(_bloco_short_banco)
     ):
+        base = _indice_base(tema, 3)
         return [
-            (str(fase), str(_bloco_short_banco(str(fase), tema, i)))
+            (str(fase), str(_bloco_short_banco(str(fase), tema, base + i)))
             for i, fase in enumerate(_FASES_SHORT_BANCO)
         ]
     return [(fase, modelo.format(tema=tema)) for fase, modelo in _FASES_SHORT_FALLBACK]
@@ -89,10 +106,11 @@ def _fases_longo(tema: str) -> list[tuple[str, str, str]]:
         and callable(_cena_longa_banco)
     ):
         atos = list(_ATOS_LONGO_BANCO) if isinstance(_ATOS_LONGO_BANCO, (list, tuple)) else []
+        base = _indice_base(tema, 2)
         return [
             (
                 atos[i % len(atos)] if atos else str(fase),
-                str(_cena_longa_banco(str(fase), tema, i)),
+                str(_cena_longa_banco(str(fase), tema, base + i)),
                 str(fase),
             )
             for i, fase in enumerate(_FASES_LONGO_BANCO)

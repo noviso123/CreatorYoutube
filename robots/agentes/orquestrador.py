@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from .agentes import REGISTRO_AGENTES
@@ -134,6 +134,99 @@ def _tem_token_canal(canal_id: str) -> bool:
         ROOT / "credentials" / f"youtube-tokens-{seguro}.json",
     )
     return any(os.path.exists(p) for p in candidatos)
+
+
+def _normalizar_tendencias(brutas) -> list[dict]:
+    """Normaliza tendências (str ou dict) para [{"tema", "fonte"}]."""
+    if not brutas:
+        return []
+    if isinstance(brutas, (str, dict)):
+        brutas = [brutas]
+    out: list[dict] = []
+    for item in brutas:
+        if isinstance(item, dict):
+            tema = str(item.get("tema") or item.get("titulo") or item.get("assunto") or "").strip()
+            fonte = str(
+                item.get("fonte") or item.get("origem") or item.get("categoria") or "Tendências"
+            ).strip() or "Tendências"
+        else:
+            tema, fonte = str(item or "").strip(), "Tendências"
+        if tema and all(t["tema"].lower() != tema.lower() for t in out):
+            out.append({"tema": tema, "fonte": fonte})
+    return out
+
+
+# Tendências reais de radar_temas.buscar_temas() valem por no máximo 7 dias.
+_TENDENCIAS_MAX_IDADE_DIAS = 7
+
+
+def _coleta_valida(dados: dict | None) -> tuple[list[dict], str] | None:
+    """Temas de uma coleta buscar_temas(), só se atualizada há <= 7 dias."""
+    if not isinstance(dados, dict) or not isinstance(dados.get("temas"), list):
+        return None
+    atualizado = str(dados.get("atualizadoEm") or "")
+    if atualizado:
+        try:
+            data = datetime.fromisoformat(atualizado)
+            if datetime.now() - data > timedelta(days=_TENDENCIAS_MAX_IDADE_DIAS):
+                return None
+        except ValueError:
+            pass
+    return _normalizar_tendencias(dados.get("temas")), atualizado
+
+
+def _carregar_tendencias_locais(canal_id: str) -> tuple[list[dict], str, str]:
+    """Lê tendências REAIS de ``content/radar-temas-coleta.json`` (saída de
+    ``robots/radar_temas.py``) ou de ``content/radar-temas.json`` (pautas
+    curadas por canal). Só leitura.
+
+    A camada de agentes continua 100% determinística e sem rede: estes
+    arquivos são DADOS locais. Dois esquemas são aceitos:
+    - saída de buscar_temas() em radar-temas-coleta.json:
+      {"atualizadoEm": ISO, "temas": [...]}; usada só se atualizada há
+      no máximo 7 dias (depois, cai para as pautas curadas);
+    - pautas curadas em radar-temas.json:
+      {"<canal>": {"pautas_validadas": [...]}}; sem data de validade
+      (curadoria humana), vale o canal do orquestrador.
+    A coleta fica em arquivo próprio para que buscar_temas() nunca
+    sobrescreva as pautas curadas. Por compatibilidade, um
+    radar-temas.json antigo no esquema de coleta também é lido (mesma
+    validade de 7 dias). Devolve (tendencias, fonte, atualizado_em);
+    sem arquivo ou sem dados válidos, ([], "nenhuma", "").
+    """
+    coleta_p = ROOT / "content" / "radar-temas-coleta.json"
+    if coleta_p.exists():
+        try:
+            dados_c = json.loads(coleta_p.read_text(encoding="utf-8"))
+        except Exception:
+            dados_c = None
+        valida = _coleta_valida(dados_c)
+        if valida is not None:
+            temas_c, atualizado_c = valida
+            return temas_c, "radar-temas-coleta.json (buscar_temas)", atualizado_c
+    radar_p = ROOT / "content" / "radar-temas.json"
+    if not radar_p.exists():
+        return [], "nenhuma", ""
+    try:
+        dados = json.loads(radar_p.read_text(encoding="utf-8"))
+    except Exception:
+        return [], "nenhuma", ""
+    if not isinstance(dados, dict):
+        return [], "nenhuma", ""
+    if isinstance(dados.get("temas"), list):
+        valida = _coleta_valida(dados)
+        if valida is None:
+            return [], "nenhuma", str(dados.get("atualizadoEm") or "")
+        temas_r, atualizado_r = valida
+        return temas_r, "radar-temas.json (buscar_temas)", atualizado_r
+    entrada_canal = dados.get(canal_id)
+    if isinstance(entrada_canal, dict) and isinstance(entrada_canal.get("pautas_validadas"), list):
+        return (
+            _normalizar_tendencias(entrada_canal["pautas_validadas"]),
+            "radar-temas.json (pautas_validadas)",
+            "",
+        )
+    return [], "nenhuma", ""
 
 
 # ---------------------------------------------------------------------------
@@ -296,8 +389,13 @@ class OrquestradorCentral:
         logger.info(mensagem)
 
     # -- plano ------------------------------------------------------------
-    def preparar_plano_producao(self, tema: str, tipo: str = "short") -> dict:
-        """Gera plano integrado de produção para o tema solicitado."""
+    def preparar_plano_producao(self, tema: str, tipo: str = "short", tendencias: list | None = None) -> dict:
+        """Gera plano integrado de produção para o tema solicitado.
+
+        ``tendencias`` (opcional): lista de tendências reais (str ou
+        dict com tema/fonte) injetada pelo chamador — alimenta só a
+        etapa de radar. Sem ela, o radar usa variações do tema.
+        """
         cadeia = CADEIAS.get(tipo, CADEIAS["short"])
         plano = {
             "canal_id": self.canal_id,
@@ -308,6 +406,10 @@ class OrquestradorCentral:
             "cadeia": cadeia,
             "duracao_alvo": 90 if tipo == "short" else (85 if tipo == "novela" else 1920),
         }
+        lista_tend = _normalizar_tendencias(tendencias)
+        if lista_tend:
+            plano["tendencias"] = lista_tend
+            plano["tendencias_fonte"] = "parametro"
         if tipo in {"novela", "novela_3d", "drama"}:
             try:
                 from robots.novela_regras_3d import REGRAS_ESTILO_3D
@@ -386,16 +488,27 @@ class OrquestradorCentral:
         """Executa a cadeia de agentes do plano e devolve o relatório."""
         self._logs = []
         cadeia = plano.get("cadeia") or CADEIAS.get(plano.get("tipo", "short"), CADEIAS["short"])
+        tendencias = _normalizar_tendencias(plano.get("tendencias"))
         entrada_base = {
             "tema": plano.get("tema", ""),
             "tipo": plano.get("tipo", "short"),
             "canal_id": plano.get("canal_id", self.canal_id),
         }
-        entrada_base.update({k: v for k, v in plano.items() if k not in ("cadeia", "agentes_envolvidos")})
+        entrada_base.update({k: v for k, v in plano.items() if k not in ("cadeia", "agentes_envolvidos", "tendencias", "tendencias_fonte")})
         self._log(f"pipeline iniciado: tema={entrada_base['tema']!r} tipo={entrada_base['tipo']} cadeia={cadeia}")
+        if tendencias:
+            self._log(f"tendências reais: {len(tendencias)} item(ns) via {plano.get('tendencias_fonte') or 'plano'}")
         resultados: dict[str, dict] = {}
         for nome in cadeia:
             entrada = dict(entrada_base)
+            # Radar recebe as tendências reais (só ele as consome).
+            if nome == "radar" and tendencias:
+                entrada["tendencias"] = tendencias
+            # Roteiro usa o 1º tema do radar quando nenhum tema foi dado.
+            if nome == "roteiro" and not str(entrada.get("tema") or "").strip():
+                temas_radar = (resultados.get("radar") or {}).get("temas") or []
+                if temas_radar and isinstance(temas_radar[0], dict) and temas_radar[0].get("tema"):
+                    entrada["tema"] = str(temas_radar[0]["tema"])
             # Encadeia saídas: roteiro alimenta visual/áudio/thumbnail.
             if nome == "visual" and isinstance(resultados.get("roteiro"), dict):
                 rot = resultados["roteiro"].get("roteiro") or {}
@@ -452,17 +565,34 @@ class OrquestradorCentral:
             itens.append(item)
         return {"status_geral": relatorio.get("status"), "itens": itens}
 
-    def executar_pipeline_harmonizado(self, tema: str, tipo: str = "short") -> dict:
+    def executar_pipeline_harmonizado(self, tema: str, tipo: str = "short", tendencias: list | None = None) -> dict:
         """Atalho: preparar plano + executar + validar.
 
         Retorna dict com ``status`` ("concluido" quando todas as etapas
         rodam) e ``etapas`` com roteiro/visual/thumbnail. Antes de rodar,
         checa anti-repetição no histórico local (só leitura).
+
+        ``tendencias`` (opcional): tendências reais injetadas pelo
+        chamador (ex.: saída de ``radar_temas.buscar_temas``). Sem ela,
+        o orquestrador tenta ``content/radar-temas-coleta.json`` (coleta)
+        ou ``content/radar-temas.json`` (pautas curadas) (só leitura,
+        ver ``_carregar_tendencias_locais``); sem arquivo válido, o
+        radar usa variações do tema. A origem fica registrada em
+        ``tendencias_fonte`` / ``tendencias_qtd`` /
+        ``tendencias_atualizado_em`` no relatório.
         """
         usados = carregar_usados()
         tema_repetido = ja_usado(tema, usados=usados)
         sugestao = sugerir_variacao(tema, usados=usados) if tema_repetido else None
-        plano = self.preparar_plano_producao(tema, tipo)
+        if tendencias is not None:
+            lista_tend = _normalizar_tendencias(tendencias)
+            fonte_tend = "parametro"
+            atualizado_tend = ""
+        else:
+            lista_tend, fonte_tend, atualizado_tend = _carregar_tendencias_locais(self.canal_id)
+        plano = self.preparar_plano_producao(tema, tipo, tendencias=lista_tend or None)
+        if lista_tend and fonte_tend != "parametro":
+            plano["tendencias_fonte"] = fonte_tend
         relatorio = self.executar_plano(plano)
         relatorio["validacao"] = self.validar_entrega_item_a_item(relatorio)
         resultados = relatorio.get("resultados") or {}
@@ -472,6 +602,9 @@ class OrquestradorCentral:
         }
         relatorio["tema_repetido"] = tema_repetido
         relatorio["sugestao_variacao"] = sugestao
+        relatorio["tendencias_fonte"] = fonte_tend
+        relatorio["tendencias_qtd"] = len(lista_tend)
+        relatorio["tendencias_atualizado_em"] = atualizado_tend
         if tema_repetido:
             self._log(f"anti-repetição: tema já usado no histórico; sugestão={sugestao!r}")
             relatorio["logs"] = list(self._logs)
