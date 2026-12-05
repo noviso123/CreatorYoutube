@@ -142,7 +142,7 @@
       "cor_primaria": "#06B6D4",
       "cor_secundaria": "#F59E0B",
       "avatar": "assets/jhonatan-avatar-preparado.png",
-      "tokens_path": "credentials/youtube-tokens-jhonatansatiro1.json",
+      "tokens_path": "credentials/channels/jhonatansatiro1/youtube-tokens.json",
       "credentials_path": "credentials/google-youtube.json",
       "horarios": "09:00,18:00",
       "privacidade_padrao": "public",
