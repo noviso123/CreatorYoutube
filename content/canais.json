@@ -133,7 +133,7 @@
         "categoria_id": "24",
         "playlist_padrao_longo": "Arquivos Ocultos & Tecnologias Proibidas",
         "playlist_padrao_shorts": "Mistérios & Curiosidades em 60s",
-        "privacidade": "unlisted",
+        "privacidade": "public",
         "auto_publicar_direto": false
       },
       "foto_perfil_path": "assets/jhonatan-avatar-preparado.png",
@@ -145,7 +145,7 @@
       "tokens_path": "credentials/youtube-tokens-jhonatansatiro1.json",
       "credentials_path": "credentials/google-youtube.json",
       "horarios": "09:00,18:00",
-      "privacidade_padrao": "unlisted",
+      "privacidade_padrao": "public",
       "politica_seguranca_algoritmo": {
         "proibido": [
           "nudez",
@@ -159,7 +159,7 @@
           "idade_apropriada_sem_restricao",
           "auditoria_visual_ia"
         ],
-        "upload_modo": "agendado_ou_nao_listado"
+        "upload_modo": "agendado_ou_publico"
       },
       "efeitos_producao_gta_gamification": {
         "som_dinheiro_cash": true,
@@ -195,7 +195,7 @@
         "audio_lufs": -14.0,
         "loop_infinito_ativo": true,
         "gancho_milissegundo_zero": true,
-        "upload_modo": "unlisted_ou_scheduled"
+        "upload_modo": "public_ou_scheduled"
       },
       "categoria_id": "24",
       "categoria_nome": "Entertainment",
@@ -226,7 +226,7 @@
       "pais": "BR",
       "categoria_id": "22",
       "categoria_nome": "People & Blogs",
-      "privacidade_padrao": "unlisted",
+      "privacidade_padrao": "public",
       "contains_synthetic_media": true,
       "foto_perfil_path": "assets/jhonatan-avatar-preparado.png",
       "banner_path": "assets/banner-jhonatansatiro1-2560x1440.jpg",
@@ -281,7 +281,7 @@
       "pais": "US",
       "categoria_id": "24",
       "categoria_nome": "Entertainment",
-      "privacidade_padrao": "unlisted",
+      "privacidade_padrao": "public",
       "tema_visual": "dark_cyber_glitch",
       "bgm_mood": "glitch_matrix_tension",
       "ritmo_edicao": "frenetico",
@@ -411,7 +411,7 @@
       "email_parceria": "JTSATIRO@HOTMAIL.COM",
       "visualTheme": "constelacao-sistemica-terapia",
       "email_conta": "JTaoslove2014@gmail.com",
-      "privacidade_padrao": "unlisted",
+      "privacidade_padrao": "public",
       "categoria_id": "27",
       "categoria_nome": "Education",
       "ativo": true
@@ -570,7 +570,7 @@
         }
       },
       "categoria_id": "24",
-      "privacidade_padrao": "unlisted",
+      "privacidade_padrao": "public",
       "email_conta": "JTaoslove2014@gmail.com",
       "categoria_nome": "Entertainment",
       "ativo": true

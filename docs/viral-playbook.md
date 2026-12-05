@@ -198,14 +198,14 @@ Medido com código real, não com o que o prompt promete:
 - **Loop vs "SEM LOOP" (RESOLVIDO em 2026-12-05, decisão do Jhonatan):** o Short
   USA ponte de loop — `roteiro.py` (:108, :124, :693) atualizado para "COM PONTE
   DE LOOP" e o final do roteiro termina suspenso (vírgula), conforme §3/§10.
-- **Horários (DECISÃO 2026-12-05):** a fonte dos horários passa a ser o Analytics
-  via aprendizado — `robots/aprendizado_roteiro.py` já gera `horarios_sugeridos`
-  por canal em `content/aprendizado-canais.json`; falta ligar a leitura pelo
-  agendador (hoje ele usa só a tabela fixa abaixo como fallback). Nenhum valor
-  da tabela foi mudado. A tabela (`robots/agendador_grade_completa.py`,
-  `horarios_canal()`) é fixa e diferenciada por nicho/ritmo; o campo `horarios`
-  do JSON (só 3 canais) não é lido pelo agendador e diverge dele (constelação
-  09:00,12:00 vs 08:30; drama 12:00,18:00,21:00 vs 21:00).
+- **Horários (DECISÃO 2026-12-05, LIGADO em 2026-12-05):** a fonte dos horários
+  é o Analytics via aprendizado — `robots/aprendizado_roteiro.py` gera
+  `horarios_sugeridos` por canal em `content/aprendizado-canais.json` (a partir
+  do campo `horarios` de `content/canais.json`, formato string `"09:00,18:00"`)
+  e o agendador (`robots/agendador_grade_completa.py`, `horarios_canal()`) lê o
+  aprendizado quando houver, com a tabela fixa abaixo como fallback. Nenhum valor
+  da tabela foi mudado. A tabela é fixa e diferenciada por nicho/ritmo; os dias
+  também vêm do aprendizado (`melhores_dias_semana`, dado real do Analytics).
 - **Grade (bug corrigido):** reconstruir a grade com outro `--inicio`
   duplicava temas e derrubava o slot pré-agendado 2026-11-27T18:15 (código
   morto). A grade agora preserva o intervalo gravado e os pré-agendados

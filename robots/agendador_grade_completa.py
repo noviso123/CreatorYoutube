@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -48,11 +49,21 @@ CANAIS_ORDEM = [
 # Canais bloqueados da automação em massa padrão (curadoria manual)
 CANAIS_BLOQUEADOS = {"drama-shorts-play"}
 
-# Horários em BRT (-03:00), por canal.
-# ATENÇÃO (auditoria frente D, 2026-12-05): estes horários NÃO têm respaldo em
-# dados do YouTube Analytics — não há no projeto nenhuma leitura de
-# analytics/audiência por horário. São escolhas fixas, diferenciadas por
-# nicho/ritmo a partir do que content/canais.json já sabe de cada canal:
+# Horários em BRT (-03:00), por canal — TABELA DE FALLBACK.
+# A fonte dos horários/dias (decisão 2026-12-05, auditoria item 5) é o
+# aprendizado: content/aprendizado-canais.json, gerado pelo agente de
+# métricas a partir do YouTube Analytics. horarios_canal()/dias_canal()
+# leem esse JSON e só usam esta tabela quando ele não tem dados para o
+# canal (arquivo ausente, canal sem métricas, lista vazia). Ligação
+# implementada em 2026-12-05. Nenhum valor desta tabela foi mudado.
+# Estado real do aprendizado: "melhores_dias_semana" é dado real do
+# Analytics (dias com mais views na série diária); "horarios_sugeridos"
+# hoje só espelha o campo "horarios" de content/canais.json — e vem vazio
+# porque aquele campo é string ("09:00,18:00") e o gerador
+# (robots/aprendizado_roteiro.py:_horarios_canal) só aceita lista/dict.
+# A normalização aqui aceita string/lista/dict, então os horários passam
+# a valer assim que o JSON for regenerado com horários.
+# Justificativa original da tabela (escolhas fixas por nicho/ritmo):
 #   - jhonatansatiro1 (mistério/enigma, ritmo frenético): 09:00 e 18:00, 2/dia.
 #   - jhonatan-diaadia (vlog/rotina): 19:30, pós-trabalho, 1/dia.
 #   - spot-the-glitch (mercado US, en-US): 14:00 e 20:00 BRT = 12:00 e 18:00
@@ -62,14 +73,8 @@ CANAIS_BLOQUEADOS = {"drama-shorts-play"}
 # DIVERGÊNCIA CONHECIDA: content/canais.json tem um campo "horarios" em só 3
 # canais (jhonatansatiro1 "09:00,18:00" — igual; constelacao "09:00,12:00";
 # drama "12:00,18:00,21:00") e esse campo NÃO é lido por este agendador —
-# a cadência da grade é esta tabela. Não mudar os valores sem dados reais;
-# se um dia houver analytics, a fonte deve virar uma leitura dele, não outra
-# tabela fixa. jhonatan-diaadia e spot-the-glitch não têm "horarios" no JSON.
-# DECISÃO (Jhonatan, 2026-12-05): a fonte dos horários passa a ser o Analytics
-# via aprendizado — robots/aprendizado_roteiro.py já gera horarios_sugeridos
-# por canal em content/aprendizado-canais.json; esta tabela segue como
-# fallback. Nenhum valor mudado. A ligação da leitura pelo agendador segue
-# pendente (trabalho do agente de métricas).
+# a cadência da grade é esta tabela ou o aprendizado, quando houver.
+# jhonatan-diaadia e spot-the-glitch não têm "horarios" no JSON.
 HORARIOS_POR_CANAL = {
     "jhonatansatiro1": ["09:00:00", "18:00:00"],
     "jhonatan-diaadia": ["19:30:00"],
@@ -79,13 +84,130 @@ HORARIOS_POR_CANAL = {
 }
 
 
-def horarios_canal(canal_id: str) -> list[str]:
-    """Horários de publicação (BRT) de um canal segundo a tabela acima.
+# Leitura do aprendizado (Analytics) — este agendador só o CONSOME, nunca
+# o escreve. O arquivo é gerado pelo agente de métricas
+# (robots/aprendizado_roteiro.py -> content/aprendizado-canais.json).
+APRENDIZADO_PATH = CONTENT_DIR / "aprendizado-canais.json"
 
+# Nomes de dias (pt-BR, sem acento) -> weekday() (0=segunda..6=domingo).
+_DIAS_PT = {
+    "segunda": 0, "seg": 0,
+    "terca": 1, "ter": 1,
+    "quarta": 2, "qua": 2,
+    "quinta": 3, "qui": 3,
+    "sexta": 4, "sex": 4,
+    "sabado": 5, "sab": 5,
+    "domingo": 6, "dom": 6,
+}
+
+
+def _sem_acento(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", str(texto or ""))
+        if not unicodedata.combining(c)
+    ).lower().strip()
+
+
+def _carregar_aprendizado(caminho: Path | None = None) -> dict:
+    """Canais do aprendizado (best-effort): {} se o arquivo não existir,
+    estiver inválido ou fora do formato esperado. Nunca levanta exceção —
+    a ausência do aprendizado só desliga a fonte Analytics (fallback)."""
+    caminho = caminho or APRENDIZADO_PATH
+    try:
+        dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(dados, dict):
+        return {}
+    canais = dados.get("canais")
+    return canais if isinstance(canais, dict) else {}
+
+
+def _horarios_de_aprendizado(entrada: dict | None) -> list[str]:
+    """Horários do aprendizado de UM canal, normalizados (ou [] sem dados)."""
+    if not isinstance(entrada, dict):
+        return []
+    return _normalizar_horarios(entrada.get("horarios_sugeridos"))
+
+
+def _normalizar_horarios(valores) -> list[str]:
+    """Normaliza horários do aprendizado para "HH:MM:SS" (ordenados, únicos).
+
+    Aceita string ("09:00", "09:00:00" ou "09:00,18:00"), lista e dict
+    (valores string/lista). Valores fora de 00:00–23:59 são descartados.
+    """
+    brutos: list[str] = []
+    if isinstance(valores, str):
+        brutos = valores.replace(";", ",").split(",")
+    elif isinstance(valores, list):
+        brutos = [str(v) for v in valores]
+    elif isinstance(valores, dict):
+        for v in valores.values():
+            if isinstance(v, list):
+                brutos.extend(str(x) for x in v)
+            else:
+                brutos.append(str(v))
+    normalizados: set[str] = set()
+    for bruto in brutos:
+        texto = str(bruto).strip()
+        if not texto:
+            continue
+        partes = texto.split(":")
+        try:
+            h = int(partes[0])
+            m = int(partes[1]) if len(partes) > 1 else 0
+            s = int(partes[2]) if len(partes) > 2 else 0
+        except ValueError:
+            continue
+        if 0 <= h <= 23 and 0 <= m <= 59 and 0 <= s <= 59:
+            normalizados.add(f"{h:02d}:{m:02d}:{s:02d}")
+    return sorted(normalizados)
+
+
+def _dias_para_weekdays(nomes) -> set[int] | None:
+    """Nomes de dias (pt-BR) -> set de weekday() (0=segunda..6=domingo).
+
+    Retorna None quando não há nenhum dia válido (sem dados no aprendizado):
+    o chamador usa todos os dias (comportamento atual).
+    """
+    if not isinstance(nomes, list):
+        return None
+    dias: set[int] = set()
+    for nome in nomes:
+        chave = _sem_acento(nome)
+        if chave in _DIAS_PT:
+            dias.add(_DIAS_PT[chave])
+    return dias or None
+
+
+def horarios_canal(canal_id: str, caminho_aprendizado: Path | None = None) -> list[str]:
+    """Horários de publicação (BRT) de um canal.
+
+    Fonte 1 (decisão 2026-12-05): o aprendizado — "horarios_sugeridos" de
+    content/aprendizado-canais.json, quando existir e tiver valores válidos.
+    Fonte 2 (fallback): a tabela HORARIOS_POR_CANAL abaixo (valores intactos).
     Fallback "12:00:00" para canal desconhecido — é arbitrário e está
     documentado como tal; prefira cadastrar o canal na tabela com justificativa.
     """
+    aprendizado = _carregar_aprendizado(caminho_aprendizado)
+    do_aprendizado = _horarios_de_aprendizado(aprendizado.get(canal_id))
+    if do_aprendizado:
+        return do_aprendizado
     return list(HORARIOS_POR_CANAL.get(canal_id, ["12:00:00"]))
+
+
+def dias_canal(canal_id: str, caminho_aprendizado: Path | None = None) -> set[int] | None:
+    """Dias da semana (weekday(): 0=segunda..6=domingo) em que o canal publica.
+
+    Fonte: "melhores_dias_semana" do aprendizado (dado real do Analytics).
+    Retorna None quando o JSON não tem dias para o canal — o chamador usa
+    todos os dias (comportamento atual).
+    """
+    aprendizado = _carregar_aprendizado(caminho_aprendizado)
+    entrada = aprendizado.get(canal_id)
+    if isinstance(entrada, dict):
+        return _dias_para_weekdays(entrada.get("melhores_dias_semana"))
+    return None
 
 # Já agendados anteriormente (evita duplicação no mesmo slot)
 SLOTS_PRE_AGENDADOS = {
@@ -212,17 +334,45 @@ def _carregar_ou_criar_grade(canal_id: str, data_inicio: str, data_fim: str) -> 
             pass
 
     horarios = horarios_canal(canal_id)
+    dias_validos = dias_canal(canal_id)
+    entrada_apr = _carregar_aprendizado().get(canal_id)
     temas = list(TEMAS_CANAL.get(canal_id, []))
     pre = SLOTS_PRE_AGENDADOS.get(canal_id, {})
 
     dt_cur = datetime.strptime(data_inicio, "%Y-%m-%d")
     dt_end = datetime.strptime(data_fim, "%Y-%m-%d")
     novos_slots = []
+    # Dias do aprendizado só valem se houver ao menos um dia do intervalo
+    # entre eles; senão a grade ficaria vazia e vale o comportamento atual
+    # (todos os dias).
+    if dias_validos:
+        _d = dt_cur
+        while _d <= dt_end and _d.weekday() not in dias_validos:
+            _d += timedelta(days=1)
+        if _d > dt_end:
+            dias_validos = None
+    grade["fonte_horarios"] = (
+        "aprendizado" if _horarios_de_aprendizado(entrada_apr) else "tabela"
+    )
+    grade["horarios_usados"] = list(horarios)
+    grade["fonte_dias"] = "aprendizado" if dias_validos else "todos"
+    grade["melhores_dias_semana"] = (
+        list(entrada_apr.get("melhores_dias_semana"))
+        if isinstance(entrada_apr, dict)
+        and isinstance(entrada_apr.get("melhores_dias_semana"), list)
+        and entrada_apr.get("melhores_dias_semana")
+        and dias_validos
+        else None
+    )
     idx_tema = 0
 
     while dt_cur <= dt_end:
         ds = dt_cur.strftime("%Y-%m-%d")
-        for h in horarios:
+        # Fora dos melhores dias do aprendizado, o dia não gera slots novos
+        # (os pré-agendados abaixo seguem preservados). Sem dias no
+        # aprendizado, todos os dias geram slots (comportamento atual).
+        gerar_hoje = dias_validos is None or dt_cur.weekday() in dias_validos
+        for h in (horarios if gerar_hoje else []):
             pub_at = f"{ds}T{h}-03:00"
             if pub_at in pre:
                 p_info = pre[pub_at]
@@ -363,7 +513,7 @@ def _gerar_short_slot(canal_id: str, slot: dict) -> tuple[bool, str]:
         "--term", slot["tema"],
         "--forcar",
         "--no-publish",
-        "--privacy", "unlisted",
+        "--privacy", "public",
         "--min-duration", "75",
         "--max-duration", "120",
         "--nota-minima", "95",

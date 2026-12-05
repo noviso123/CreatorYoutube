@@ -886,9 +886,10 @@ async function robot(options = {}) {
   // Publicação imediata vs agendamento:
   // - Se '--privacy public' (ou 'unlisted') for solicitado explicitamente sem flag de agendamento, publica imediatamente.
   // - Se houver agendamento explícito (publishAt / YOUTUBE_PUBLISH_AT / YOUTUBE_ESTREIA_MINUTOS) ou privacidade não especificada, agenda ou mantém privado conforme configuração.
-  // BUG CORRIGIDO (frente C, 05/12/2026): 'privacidade_padrao' é a chave canônica
-  // (unlisted em todos os canais); 'privacidade' só existe em constelacao com o
-  // valor conflitante 'Público' e fazia o canal publicar direto como público.
+  // DECISÃO DO USUÁRIO (05/12/2026): publicar como PÚBLICO por padrão.
+  // 'privacidade_padrao' é a chave canônica (public em todos os canais);
+  // 'privacidade' só existe em jhonatansatiro1 (padrao_publicacao).
+  // Com 'public' e sem agendamento explícito, publica imediatamente.
   const reqPriv = String(options.privacyStatus || options.privacy || content.privacyStatus || process.env.YOUTUBE_PRIVACY || canalCfgAtual.privacidade_padrao || canalCfgAtual.privacidade || '').trim().toLowerCase()
   const reqPrivNorm = reqPriv === 'não listado' || reqPriv === 'nao listado' ? 'unlisted' : (reqPriv === 'público' || reqPriv === 'publico' ? 'public' : (reqPriv === 'privado' ? 'private' : reqPriv))
   const hasExplicitSchedule = Boolean(options.publishAt || process.env.YOUTUBE_PUBLISH_AT || process.env.YOUTUBE_ESTREIA_MINUTOS)

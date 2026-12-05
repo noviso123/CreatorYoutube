@@ -16,7 +16,7 @@
       "agente_5_render": "Shorts 9:16 com enigma em tela cheia no Frame 0 e Vídeo Longo 16:9 linear (fotos estáticas, clipes sem vai-e-volta, zero borda animada externa) + HUD GTA cirúrgico (Dinheiro verde + Estrelas 1..6★ apenas na janela da fala)",
       "agente_6_thumbnail": "Capas 16:9 e 9:16 de alto CTR fiéis ao tema central: destaque visual real, badge de contraste forte, headline <= 22 chars e zero poluição",
       "agente_7_qa_compliance": "Validação estrita anti-homônimos, anti-loop no final, sem rosto coberto em telas cheias de enigma e checks limpos",
-      "agente_8_publicador": "Upload inicial sempre 'unlisted' ou agendado com publishAt"
+      "agente_8_publicador": "Upload inicial sempre 'public' ou agendado com publishAt"
     }
   },
   "jhonatan-diaadia": {
@@ -35,7 +35,7 @@
       "agente_5_render": "Cortes lineares limpos (zero ping-pong), fotos estáticas em 16:9, zero borda animada externa",
       "agente_6_thumbnail": "Miniaturas expressivas com cena real do bastidor e headline curta legível em celular",
       "agente_7_qa_compliance": "Revisão de qualidade, áudio limpo e conformidade",
-      "agente_8_publicador": "Upload 'unlisted' ou agendado"
+      "agente_8_publicador": "Upload 'public' ou agendado"
     }
   },
   "spot-the-glitch": {
@@ -54,7 +54,7 @@
       "agente_5_render": "9:16 vertical full-screen puzzle at Frame 0, high-contrast captions, clean GTA stars/money HUD when context matches (hidden on full-screen puzzles)",
       "agente_6_thumbnail": "High-CTR 9:16 / 16:9 visual anomaly cover with sharp contrast circle/arrow directly on the glitch subject",
       "agente_7_qa_compliance": "Anti-NSFW, anti-homonym and YouTube US Community Guidelines check",
-      "agente_8_publicador": "Unlisted or scheduled US peak hours (18:00-21:00 EST)"
+      "agente_8_publicador": "Public or scheduled US peak hours (18:00-21:00 EST)"
     }
   },
   "constelacao-sistemica-terapia": {
@@ -73,7 +73,7 @@
       "agente_5_render": "Edição calma, transições suaves, zero bordas animadas, sem HUD de dinheiro/estrelas",
       "agente_6_thumbnail": "Thumbnails acolhedoras e elegantes alinhadas ao tema emocional central",
       "agente_7_qa_compliance": "Validador de empatia e diretrizes de saúde mental e bem-estar",
-      "agente_8_publicador": "Upload 'unlisted' ou agendado"
+      "agente_8_publicador": "Upload 'public' ou agendado"
     }
   },
   "drama-shorts-play": {
@@ -92,7 +92,7 @@
       "agente_5_render": "Edição dinâmica linear (zero ping-pong), legendas de alto contraste e ritmo enxuto de retenção",
       "agente_6_thumbnail": "Capa dramática fiel ao clímax da história com headline de choque <= 22 caracteres",
       "agente_7_qa_compliance": "Checagem anti-NSFW, respeito às políticas de conteúdo e fidelidade narrativa",
-      "agente_8_publicador": "Upload 'unlisted' ou agendado"
+      "agente_8_publicador": "Upload 'public' ou agendado"
     }
   },
   "gerado_em": "2026-11-27T06:50:00",

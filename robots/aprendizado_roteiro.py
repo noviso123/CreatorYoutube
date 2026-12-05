@@ -167,6 +167,9 @@ def _horarios_canal(canais_cfg: dict, canal_id: str) -> list[str]:
     if not isinstance(entrada, dict):
         return []
     horarios = entrada.get("horarios")
+    if isinstance(horarios, str):
+        # Formato real em content/canais.json: string "09:00,18:00".
+        return [h.strip() for h in horarios.split(",") if h.strip()]
     if isinstance(horarios, list):
         return [str(h) for h in horarios if str(h).strip()]
     if isinstance(horarios, dict):

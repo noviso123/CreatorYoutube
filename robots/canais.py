@@ -1100,7 +1100,7 @@ def adicionar_ou_atualizar_canal(
             else f"credentials/channels/{cid}/google-youtube-{cid}.json"
         ),
         "horarios": horarios or existente.get("horarios", "09:00,12:00"),
-        "privacidade": privacidade or existente.get("privacidade", "Não listado"),
+        "privacidade": privacidade or existente.get("privacidade", "Público"),
         "ativo_auto": bool(ativo_auto),
         "email_parceria": str(existente.get("email_parceria") or EMAIL_PARCERIA_PADRAO).strip() or EMAIL_PARCERIA_PADRAO,
     }
@@ -1248,11 +1248,11 @@ def perfil_agentes_canal(canal: dict | str | None = None) -> dict:
         },
         7: {
             "duracao_longo_min_s": 1860, "duracao_longo_max_s": 2760, "duracao_short_min_s": 75, "duracao_short_max_s": 120, "duracao_serie_min_s": 85,
-            "politica_idioma": icfg["codigo"], "privacidade": c.get("privacidade", "Não listado"),
+            "politica_idioma": icfg["codigo"], "privacidade": c.get("privacidade", "Público"),
         },
         8: {
             "credencial": _rel(cred), "tokens": _rel(tok), "youtube_channel_id": c.get("youtube_channel_id", ""),
-            "horarios": c.get("horarios", "09:00,12:00"), "privacidade": c.get("privacidade", "Não listado"),
+            "horarios": c.get("horarios", "09:00,12:00"), "privacidade": c.get("privacidade", "Público"),
             "idioma": icfg["codigo"], "palavras_chave": c.get("palavras_chave_canal", ""),
             "descricao_canal": c.get("descricao_canal", ""),
             "pasta_videos": _rel(pasta_videos_canal(c)),
