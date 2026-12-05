@@ -5,6 +5,7 @@ credentials/
 
 # Mídias geradas e caches pesados
 videos/
+saida/
 __pycache__/
 *.pyc
 *.pyo
@@ -13,7 +14,16 @@ __pycache__/
 *.wav
 *.tmp
 *.log
+*.exe
+*.dll
 node_modules/
+native_rs/target/
+native_orchestrator/target/
+
+# Estado gerado em content/ (histórico, filas, caches de execução).
+# content/canais.json é configuração e CONTINUA versionado.
+content/*.json
+!content/canais.json
 
 # Locks e arquivos temporários de execução
 content/.agendador_grade.lock
