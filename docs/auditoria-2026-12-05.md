@@ -7,7 +7,7 @@ consolidação do coordenador. Tudo foi subido num único commit na `main`.
 
 - **Data:** 2026-12-05
 - **Commit:** `audit: auditoria completa 2026-12-05 — correções, otimizações e validação`
-- **Regras respeitadas:** nenhuma API nova, nenhuma IA, nada de `free_claude`;
+- **Regras respeitadas:** nenhuma API nova, nenhuma IA local;
   `credentials/` nunca vai ao GitHub; nada de promessa sem teste.
 
 ## 1. Correções aplicadas (arquivo + motivo + teste)
