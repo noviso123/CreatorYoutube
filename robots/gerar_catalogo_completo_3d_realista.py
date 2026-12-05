@@ -1,44 +1,18 @@
 """
-Fábrica de Geração em Massa do Catálogo 100% 3D Realista
-Gera:
-1. Personagens 3D Realistas (Avatares em corpo inteiro e meio-corpo, poses emotivas, com recorte alfa transparente)
+Catálogo 100% 3D Realista — DADOS do catálogo (referência)
+Contém:
+1. Personagens 3D Realistas (Avatares em corpo inteiro e meio-corpo, poses emotivas)
 2. Cenários 3D Realistas (1080x1920 vertical para YouTube Shorts)
-3. Objetos & Props 3D Realistas (Itens de cena isolados com fundo transparente)
+3. Objetos & Props 3D Realistas (Itens de cena isolados)
+
+HISTÓRICO: este arquivo gerava as imagens via API da Cloudflare (Workers AI /
+FLUX-1-Schnell). A integração foi REMOVIDA em 05/12/2026 por decisão do
+Jhonatan: o projeto não usa API nem IA. Não existe mais nenhuma chamada de
+rede, credencial ou variável de ambiente aqui. As imagens do catálogo passam
+a vir do pipeline 3D local (Three.js + Playwright, ver docs/consolidacao-3d.md).
 """
 
-import urllib.request
-import json
-import base64
-import os
-import sys
-from pathlib import Path
 from PIL import Image
-import io
-import rembg
-
-# Credenciais da Cloudflare (Workers AI / FLUX) — NUNCA embutir valores aqui.
-# O token anterior foi revogado pela Cloudflare em 05/12/2026 (exposição no
-# GitHub) e nenhum valor pode voltar para o código. Fontes, nesta ordem:
-#   1. variáveis de ambiente CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN;
-#   2. arquivo credentials/cloudflare.json (NUNCA versionado — ver .gitignore):
-#      {"account_id": "...", "api_token": "..."}
-# Sem credencial, chamar_flux() aborta com mensagem clara (sem expor valores).
-def _carregar_credencial_cloudflare():
-    account_id = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
-    token = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
-    if not account_id or not token:
-        try:
-            base = Path(__file__).resolve().parent.parent / "credentials" / "cloudflare.json"
-            dados = json.loads(base.read_text(encoding="utf-8"))
-            account_id = account_id or str(dados.get("account_id") or "").strip()
-            token = token or str(dados.get("api_token") or "").strip()
-        except Exception:
-            pass
-    return account_id, token
-
-
-ACCOUNT_ID, TOKEN = _carregar_credencial_cloudflare()
-API_URL = f'https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell'
 
 # --- 1. PERSONAGENS 3D REALISTAS (Avatares da Novela) ---
 PERSONAGENS_3D = [
@@ -142,27 +116,6 @@ CENARIOS_3D_NOVOS = [
     }
 ]
 
-def chamar_flux(prompt):
-    """Executa a geração de imagem via FLUX-1-Schnell."""
-    if not ACCOUNT_ID or not TOKEN:
-        raise RuntimeError(
-            "Credencial da Cloudflare ausente: defina CLOUDFLARE_ACCOUNT_ID e "
-            "CLOUDFLARE_API_TOKEN no ambiente ou crie credentials/cloudflare.json "
-            "com account_id e api_token. O token antigo foi revogado em 05/12/2026."
-        )
-    req = urllib.request.Request(
-        API_URL,
-        data=json.dumps({'prompt': prompt}).encode(),
-        headers={
-            'Authorization': f'Bearer {TOKEN}',
-            'Content-Type': 'application/json'
-        }
-    )
-    with urllib.request.urlopen(req) as resp:
-        data = json.loads(resp.read().decode())
-        img_bytes = base64.b64decode(data['result']['image'])
-        return Image.open(io.BytesIO(img_bytes))
-
 def formatar_vertical(img, target_w=1080, target_h=1920):
     """Enquadra e escala imagem para formato vertical 9:16."""
     ratio = max(target_w / img.width, target_h / img.height)
@@ -174,75 +127,20 @@ def formatar_vertical(img, target_w=1080, target_h=1920):
     return img_high.crop((left, top, left + target_w, top + target_h))
 
 def processar_catalogo():
-    base_dir = r"assets\catalogo_3d_realista"
-    p_dir = os.path.join(base_dir, "personagens")
-    p_alpha_dir = os.path.join(base_dir, "personagens_transparente")
-    o_dir = os.path.join(base_dir, "objetos")
-    c_dir = os.path.join(base_dir, "cenarios")
+    """Geração do catálogo DESATIVADA (05/12/2026, decisão do usuário).
 
-    print("=== INICIANDO FÁBRICA DO CATÁLOGO 100% 3D REALISTA ===")
+    A geração das imagens usava a API da Cloudflare (Workers AI / FLUX), que
+    foi removida do projeto: não usamos API nem IA. Este arquivo mantém
+    apenas os dados do catálogo (PERSONAGENS_3D, OBJETOS_3D,
+    CENARIOS_3D_NOVOS) como referência para o pipeline 3D local
+    (Three.js + Playwright — ver docs/consolidacao-3d.md).
+    """
+    print("=== CATÁLOGO 100% 3D REALISTA — GERAÇÃO DESATIVADA ===")
+    print("A geração via API da Cloudflare (FLUX) foi removida em 05/12/2026")
+    print("(projeto sem API e sem IA). Use o pipeline 3D local (Three.js).")
+    print(f"Dados mantidos neste arquivo: {len(PERSONAGENS_3D)} personagens, "
+          f"{len(OBJETOS_3D)} objetos, {len(CENARIOS_3D_NOVOS)} cenários.")
 
-    # 1. Gerar Personagens 3D Realistas
-    print("\n--- 1. Gerando Personagens 3D Realistas ---")
-    for i, p in enumerate(PERSONAGENS_3D, 1):
-        nome_arq = f"{p['id']}.png"
-        out_jpg = os.path.join(p_dir, nome_arq)
-        out_png_alpha = os.path.join(p_alpha_dir, f"{p['id']}_transparente.png")
-        
-        if os.path.exists(out_png_alpha) and os.path.getsize(out_png_alpha) > 100000:
-            print(f"[{i}/{len(PERSONAGENS_3D)}] Já existe: {p['nome']}")
-            continue
-
-        print(f"[{i}/{len(PERSONAGENS_3D)}] Gerando: {p['nome']}...")
-        img = chamar_flux(p['prompt'])
-        img.save(out_jpg, quality=95)
-        
-        # Recortar fundo com rembg para gerar PNG com canal Alpha transparente
-        print(f"   -> Removendo fundo e gerando transparência 3D...")
-        with open(out_jpg, 'rb') as f:
-            input_bytes = f.read()
-            output_bytes = rembg.remove(input_bytes)
-            with open(out_png_alpha, 'wb') as out_f:
-                out_f.write(output_bytes)
-        print(f"   [OK] Personagem Transparente: {out_png_alpha}")
-
-    # 2. Gerar Objetos 3D Realistas Isolados
-    print("\n--- 2. Gerando Objetos / Props 3D Realistas ---")
-    for i, o in enumerate(OBJETOS_3D, 1):
-        out_obj = os.path.join(o_dir, f"{o['id']}.png")
-        if os.path.exists(out_obj) and os.path.getsize(out_obj) > 100000:
-            print(f"[{i}/{len(OBJETOS_3D)}] Já existe: {o['nome']}")
-            continue
-
-        print(f"[{i}/{len(OBJETOS_3D)}] Gerando: {o['nome']}...")
-        img = chamar_flux(o['prompt'])
-        temp_jpg = os.path.join(o_dir, f"temp_{o['id']}.png")
-        img.save(temp_jpg, quality=95)
-        
-        # Recortar com transparência
-        with open(temp_jpg, 'rb') as f:
-            out_bytes = rembg.remove(f.read())
-            with open(out_obj, 'wb') as out_f:
-                out_f.write(out_bytes)
-        if os.path.exists(temp_jpg):
-            os.remove(temp_jpg)
-        print(f"   [OK] Objeto 3D Transparente: {out_obj}")
-
-    # 3. Gerar Cenários 3D Realistas Verticais
-    print("\n--- 3. Gerando Cenários 3D Realistas Verticais (1080x1920) ---")
-    for i, c in enumerate(CENARIOS_3D_NOVOS, 1):
-        out_cen = os.path.join(c_dir, f"{c['id']}.png")
-        if os.path.exists(out_cen) and os.path.getsize(out_cen) > 100000:
-            print(f"[{i}/{len(CENARIOS_3D_NOVOS)}] Já existe: {c['nome']}")
-            continue
-
-        print(f"[{i}/{len(CENARIOS_3D_NOVOS)}] Gerando: {c['nome']}...")
-        img = chamar_flux(c['prompt'])
-        img_vert = formatar_vertical(img, 1080, 1920)
-        img_vert.save(out_cen, quality=95)
-        print(f"   [OK] Cenário Vertical 3D: {out_cen}")
-
-    print("\n=== CATÁLOGO 100% 3D REALISTA CONCLUÍDO COM SUCESSO ===")
 
 if __name__ == '__main__':
     processar_catalogo()

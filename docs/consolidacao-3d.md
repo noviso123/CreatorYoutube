@@ -71,10 +71,11 @@ com README explicando a decisão.
   `gerar_catalogo_completo_3d_realista.py` ficaram **fora desta consolidação**:
   não são motores de render — compõem vídeos a partir de um catálogo de PNGs
   pré-renderizados (`assets/catalogo_3d_realista/`). Não foram movidos nem
-  avaliados como caminho de render. Observação de segurança registrada
-  (sem reproduzir valores): `gerar_catalogo_completo_3d_realista.py` contém
-  uma credencial de API embutida no código — deve ser migrada para variável
-  de ambiente/`credentials/` antes de qualquer uso.
+  avaliados como caminho de render. Atualização (05/12/2026):
+  `gerar_catalogo_completo_3d_realista.py` gerava as imagens via API da
+  Cloudflare (FLUX) com uma credencial embutida no código — a integração
+  foi REMOVIDA por completo (decisão: sem API e sem IA); o arquivo mantém
+  apenas os dados do catálogo como referência.
 
 ## 2. Catálogo de cenários — decisão: `gerador_cenarios_master.py` (canônico)
 
