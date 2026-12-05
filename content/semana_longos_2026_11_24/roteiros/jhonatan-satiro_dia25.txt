@@ -14,7 +14,7 @@ Foi exatamente para resolver isso que explodiu o movimento dos modelos abertos e
 
 O segredo técnico por trás desse milagre chama-se quantização. Em vez de guardar cada número interno da rede neural em precisão gigante de dezesseis ou trinta e dois bits, os engenheiros comprimem esses pesos para quatro bits sem perder quase nada da inteligência prática.
 
-Na prática, um modelo que antes exigia servidores caríssimos de data center passa a caber tranquilamente na memória de um computador de mesa ou notebook moderno, usando ferramentas gratuitas como Ollama ou LM Studio com apenas dois cliques.
+Na prática, um modelo que antes exigia servidores caríssimos de data center passa a caber tranquilamente na memória de um computador de mesa ou notebook moderno, usando ferramentas gratuitas como IA local ou LM Studio com apenas dois cliques.
 
 E o impacto disso vai muito além da economia. Quando a inteligência artificial roda localmente, ela se integra direto aos seus arquivos no disco, lê seus PDFs, analisa planilhas confidenciais e responde em milissegundos sem nada sair da sua casa ou do seu escritório.
 
