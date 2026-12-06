@@ -114,15 +114,31 @@ def _inferir_formato(midias: dict | None) -> tuple[str, bool]:
     return formato, em_serie
 
 
-def _faixa_duracao(formato: str, em_serie: bool, tipo_esperado: str | None) -> tuple[float, float, str] | None:
-    """Faixa de duração do viral-playbook §8. None = formato enigma (regras próprias)."""
+def _faixa_duracao(formato: str, em_serie: bool, tipo_esperado: str | None, midias: dict | None = None) -> tuple[float, float, str] | None:
+    """Faixa de duração do viral-playbook §8 (decisão C2: faixa por formato).
+    None = formato enigma (regras próprias)."""
     if tipo_esperado is not None:
         return None
     if formato == "longo":
         return (1860.0, 2760.0, "longo 1860–2760s")
+    m = midias or {}
+    fx = m.get("faixa_duracao")
+    if isinstance(fx, (list, tuple)) and len(fx) == 2:
+        try:
+            return (float(fx[0]), float(fx[1]), f"Short {float(fx[0]):.0f}–{float(fx[1]):.0f}s (faixa do formato)")
+        except (TypeError, ValueError):
+            pass
+    try:
+        from robots.shorts_regras import FAIXAS_DURACAO_FORMATO as _FX
+        _fn = str(m.get("formato") or "").strip().lower()
+        if _fn in _FX:
+            lo, hi = _FX[_fn]
+            return (float(lo), float(hi), f"Short {float(lo):.0f}–{float(hi):.0f}s (formato {_fn})")
+    except Exception:
+        pass
     if em_serie:
         return (85.0, 120.0, "Short em série 85–120s")
-    return (75.0, 120.0, "Short 75–120s")
+    return (47.0, 120.0, "Short 47–120s (faixa ampla por formato)")
 
 
 def _chave_tema_local(s: str) -> str:
@@ -243,8 +259,15 @@ def _checks_playbook_minimos(
     midias: dict | None,
     auto_corrigir: bool,
     tipo_esperado: str | None,
+    cenas_animadas: int = 0,
 ) -> tuple[list[str], list[str], list[str], list[dict]]:
-    """Checks mínimos do viral-playbook §8. Retorna (erros, avisos, correcoes, checks)."""
+    """Checks mínimos do viral-playbook §8. Retorna (erros, avisos, correcoes, checks).
+
+    cenas_animadas>0 (motor 2D ativo): o vídeo não usa fotos/prints — o
+    material são as cenas animadas do plano. Os checks de mídia legada
+    (8: prints; 11: variedade) passam a contar as cenas animadas como
+    material distinto; os checks de texto/roteiro não mudam.
+    """
     erros: list[str] = []
     avisos: list[str] = []
     correcoes: list[str] = []
@@ -358,10 +381,10 @@ def _checks_playbook_minimos(
             avisos.append("Check 4 (CTA): sem CTA no final do roteiro; os gatilhos serão injetados antes do render.")
             _reg(4, "CTA", "aviso", "sem CTA final")
 
-    # -- Check 5: duração na faixa (Shorts 75–120s; série 85–120s; longo 1860–2760s) --
+    # -- Check 5: duração na faixa por formato (decisão C2) --
     pal_totais = sum(len(f.split()) for f in frases)
     dur_est = round(pal_totais / _PALAVRAS_POR_SEGUNDO, 1)
-    faixa = _faixa_duracao(formato, em_serie, tipo_esperado)
+    faixa = _faixa_duracao(formato, em_serie, tipo_esperado, midias)
     if faixa is None:
         _reg(5, "duração", "ignorado", "formato enigma: vale a faixa 16–24s da seção 3")
     else:
@@ -437,7 +460,7 @@ def _checks_playbook_minimos(
             st8 = "erro"
             det8 = "clipe repetido"
     n_prints = len(list(midias.get("prints_x") or [])) + len(list(midias.get("prints_reddit") or []))
-    if n_prints > 1:
+    if n_prints > 1 and not cenas_animadas:
         erros.append(f"Check 8 (prova social): {n_prints} prints no Short; no máximo 1 prova social por Short.")
         st8 = "erro"
         det8 = f"{n_prints} prints"
@@ -516,6 +539,79 @@ def _checks_playbook_minimos(
     else:
         _reg(10, "ponte de loop", "ok", ultimo_texto[-40:])
 
+    # -- Check 11: variedade visual mínima (2026-12-06) — card único REPROVADO --
+    _distintos_v: set[str] = set()
+    for _chave_m in ("fotos", "clipes", "cartoes", "imagens", "fotos_extras"):
+        for _it_m in (midias.get(_chave_m) or []):
+            _arq_m = _it_m.get("arquivo") if isinstance(_it_m, dict) else _it_m
+            _arq_m = _it_m.get("path") if isinstance(_it_m, dict) and not _arq_m else _arq_m
+            if _arq_m:
+                _distintos_v.add(str(_arq_m))
+    if cenas_animadas:
+        # Caminho animado 2D: cada cena animada é 1 material visual distinto.
+        _distintos_v |= {f"animacao2d_cena_{i}" for i in range(int(cenas_animadas))}
+    _cenas_nec_v = max(len(blocos), int(dur_est / 4.0) + 1)
+    if len(_distintos_v) < 4:
+        erros.append(f"Check 11 (variedade visual): só {len(_distintos_v)} material(is) distinto(s) — Short de card único é reprovado (mínimo 4).")
+        _reg(11, "variedade visual", "erro", f"{len(_distintos_v)} distintos")
+    elif len(_distintos_v) < _cenas_nec_v:
+        erros.append(f"Check 11 (variedade visual): {len(_distintos_v)} material(is) distinto(s) para {_cenas_nec_v} cena(s) necessárias (faltou_material).")
+        _reg(11, "variedade visual", "erro", f"{len(_distintos_v)}/{_cenas_nec_v}")
+    else:
+        _reg(11, "variedade visual", "ok", f"{len(_distintos_v)} distintos / {_cenas_nec_v} cenas")
+
+    # -- Check 12: nenhum trecho parado >3 s (heurística pré-render) --
+    # Trecho parado ≈ duração média por material distinto. Drama/vlog usam
+    # planos longos com push-in (movimento, não estático) — teto de 30 s.
+    _formato_nicho = str(midias.get("formato") or "").strip().lower()
+    _media_por_material = dur_est / max(1, len(_distintos_v))
+    _teto_parado = 30.0 if _formato_nicho in ("drama", "vlog") else 3.0
+    if _media_por_material > _teto_parado:
+        erros.append(f"Check 12 (trecho parado): ~{_media_por_material:.1f}s por material distinto (teto {_teto_parado:.0f}s); cada material precisa trocar antes disso.")
+        _reg(12, "trecho parado", "erro", f"~{_media_por_material:.1f}s/material")
+    else:
+        _reg(12, "trecho parado", "ok", f"~{_media_por_material:.1f}s/material")
+
+    # -- Check 13: enigma ≤5 s (constante do renderizador + enigma é 1 batida) --
+    try:
+        from robots.shorts_regras import ENIGMA_MAX_S as _ENIGMA_MAX
+        if float(_ENIGMA_MAX) > 5.0:
+            erros.append(f"Check 13 (enigma): ENIGMA_MAX_S={_ENIGMA_MAX}s (máximo 5 s).")
+            _reg(13, "enigma ≤5s", "erro", f"ENIGMA_MAX_S={_ENIGMA_MAX}")
+        elif tipo_esperado is not None and len(blocos) < 4:
+            erros.append("Check 13 (enigma): enigma com menos de 4 blocos — o enigma é 1 batida de até 5 s, nunca o vídeo inteiro.")
+            _reg(13, "enigma ≤5s", "erro", f"{len(blocos)} blocos")
+        else:
+            _reg(13, "enigma ≤5s", "ok", f"ENIGMA_MAX_S={_ENIGMA_MAX}s")
+    except ImportError:
+        _reg(13, "enigma ≤5s", "aviso", "constante não verificada")
+
+    # -- Check 15: interatividade (2026-12-06, docs/padroes-virais.md) --
+    # Comentários vêm de debate/cliffhanger, não de pedido genérico: o roteiro
+    # precisa conter o gatilho de interatividade do seu formato. É AVISO (a
+    # seção 3 injeta o CTA antes do render); vira erro só se nem a injeção
+    # existir. O validador não bloqueia por falta de gatilho — registra.
+    try:
+        from robots.roteiro_nicho import interacao_para_formato as _int_nc
+        _int_fmt = _int_nc(str(midias.get("formato") or "narracao"))
+        _gatilho_int = str(_int_fmt.get("gatilho") or "").strip().lower()
+        _txt_all_int = " ".join(frases).lower()
+        _tem_gatilho = bool(_gatilho_int) and _gatilho_int in _txt_all_int
+        _tem_generico = any(
+            g in _txt_all_int
+            for g in ("comenta", "parte 2", "sim ou não", "real or trick", "real ou truque", "?")
+        )
+        if _tem_gatilho or _tem_generico:
+            _reg(15, "interatividade", "ok", _int_fmt.get("tipo", ""))
+        else:
+            avisos.append(
+                f"Check 15 (interatividade): roteiro sem o gatilho de debate/cliffhanger "
+                f"do formato ('{_int_fmt.get('gatilho')}'); o CTA será injetado antes do render."
+            )
+            _reg(15, "interatividade", "aviso", f"falta '{_int_fmt.get('gatilho')}'")
+    except ImportError:
+        _reg(15, "interatividade", "aviso", "não verificado")
+
     return erros, avisos, correcoes, checks
 
 
@@ -562,7 +658,12 @@ def detectar_tipo_enigma_esperado(termo: str, texto_roteiro: str) -> str | None:
 
     base = f"{termo} {texto_roteiro}".lower()
     for chave, tipo_enigma in _MAPA_SEMANTICO_ENIGMA.items():
-        if chave in base:
+        # Palavra-chave só vale no INÍCIO de palavra (2026-12-06): o match
+        # por substring casava "porta" dentro de "importante" e transformava
+        # qualquer roteiro de drama com "reunião importante" num enigma
+        # "portas_bunker" — o que gerava PNGs de enigma e colocava o
+        # avaliador em modo-enigma (frame 0 comparado com o enigma).
+        if re.search(r"(?<![a-zà-ÿ])" + re.escape(chave), base):
             # Trava para o canal jhonatansatiro1: nunca inferir radar_tatico se não foi explicitamente solicitado
             if tipo_enigma == "radar_tatico" and os.environ.get("VIDEO_MAKER_CHANNEL") == "jhonatansatiro1":
                 continue
@@ -610,10 +711,18 @@ def validar_material_pre_render(
     pasta_trabalho: Path,
     midias: dict | None = None,
     auto_corrigir: bool = True,
+    cenas_animadas: int = 0,
+    duracao_real_s: float | None = None,
 ) -> dict[str, Any]:
     """
     Executa auditoria completa do material ANTES de iniciar a renderização do vídeo.
     Retorna {"aprovado": bool, "erros": list[str], "avisos": list[str], "correcoes": list[str]}.
+
+    cenas_animadas>0 (motor 2D ativo): os checks de mídia legada (prints,
+    variedade de fotos) contam as cenas animadas como material — ver
+    `_checks_playbook_minimos`.
+    duracao_real_s: duração real da narração (o TTS já rodou); quando
+    informada, substitui a estimativa por palavras na nota prevista.
     """
     erros: list[str] = []
     avisos: list[str] = []
@@ -724,10 +833,24 @@ def validar_material_pre_render(
         avisos.append(f"Poucas fotos válidas coletadas ({fotos_validas}).")
 
     # 2.5. Checks mínimos do viral-playbook (§8) — validam o roteiro autoral
-    _e6, _a6, _c6, _checks6 = _checks_playbook_minimos(termo, blocos, midias, auto_corrigir, tipo_esperado)
+    _e6, _a6, _c6, _checks6 = _checks_playbook_minimos(termo, blocos, midias, auto_corrigir, tipo_esperado,
+                                                       cenas_animadas=cenas_animadas)
     erros.extend(_e6)
     avisos.extend(_a6)
     correcoes.extend(_c6)
+
+    # 2.6. Suficiência de material (2026-12-06): se o suficiencia.json já
+    # existe e marca faltou_material, o pré-render REPROVA — nunca renderizar
+    # um Short sabendo que falta material.
+    try:
+        _suf_pre = json.loads((pasta_trabalho / "materiais" / "suficiencia.json").read_text(encoding="utf-8"))
+        if _suf_pre.get("faltou_material") is True:
+            erros.append(
+                f"Suficiência de material: faltou_material=true "
+                f"({_suf_pre.get('midias_disponiveis')} distinta(s) para {_suf_pre.get('cenas_necessarias')} cena(s))."
+            )
+    except Exception:
+        pass
 
     # 3. Auditoria de Qualidade & Simulação de Nota Pré-Render (0 a 100)
     nota_prevista = 100.0
@@ -788,17 +911,24 @@ def validar_material_pre_render(
         # Checagem de duração estimada (faixa do viral-playbook §8; o formato
         # enigma mantém o ideal antigo de 16–24s, tratado aqui pela faixa None)
         pal_totais = sum(len(str(b.get("texto") or "").split()) for b in blocos)
-        dur_est = round(pal_totais / 3.4, 1)
+        # Duração REAL da narração (o TTS já rodou antes do validador): a
+        # estimativa por palavras (3,4 p/s) erra ~11 s no drama (Kokoro com
+        # pausas de 0,5 s ≈ 2,5 p/s) e derrubava a nota prevista para 94.
+        dur_est = round(float(duracao_real_s), 1) if duracao_real_s else round(pal_totais / 3.4, 1)
         _formato3, _serie3 = _inferir_formato(midias)
-        _faixa3 = _faixa_duracao(_formato3, _serie3, tipo_esperado)
+        _faixa3 = _faixa_duracao(_formato3, _serie3, tipo_esperado, midias)
         if _faixa3 is not None:
             _dmin3, _dmax3, _ddesc3 = _faixa3
             if dur_est < _dmin3 or dur_est > _dmax3:
                 nota_prevista -= 6.0
                 avisos.append(f"Duração estimada ({dur_est}s) fora da faixa {_ddesc3}.")
         elif dur_est > 32.0:
-            nota_prevista -= 6.0
-            avisos.append(f"Duração estimada longa ({dur_est}s); ideal para retenção máxima é 16s-24s.")
+            # Formato sem faixa (enigma): o ideal antigo era 16-24s, mas o
+            # Short atual do playbook usa a faixa por formato (47–120s) — só
+            # penaliza fora disso.
+            if dur_est < 47.0 or dur_est > 120.0:
+                nota_prevista -= 6.0
+                avisos.append(f"Duração estimada ({dur_est}s) fora da faixa do Short (47-120s).")
 
     # 4. Checklist Cirúrgico de Ativos de Áudio, Legendas, Thumbnail e Trilha Sonora
     voz_path = pasta_trabalho / "shorts-voice.mp3"

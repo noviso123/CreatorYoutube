@@ -6,9 +6,15 @@ Regras dos YouTube Shorts (100% sem IA) — usado por robots/shorts_maker.py
 Corrige os pontos levantados na análise dos Shorts publicados:
   1. Tema repetido ........ histórico único (lê os 2 formatos antigos) + bloqueio de 60 dias
   2. Títulos .............. específicos, tirados do fato principal, sem repetir o mesmo molde
-  3. Ritmo ................ troca de foto/enquadramento a cada 2,2–3,0 s
-  4. Duração .............. 75–120 s (85–120 s em série; texto manual nunca é reescrito)
-  5. Legendas ............. 2–3 palavras inteiras, sincronizadas com a voz, palavra-chave colorida
+  3. Ritmo ................ dois regimes (regra 9/19 de docs/padroes-virais.md):
+     narração/tutorial/glitch 17–46 cortes/min (cena 1,3–3,4 s); drama/vlog/
+     entrevista 2–12 cortes/min (planos longos 20–30 s com push-in lento)
+  4. Duração .............. POR FORMATO (decisão C2, 2026-12-06; ver
+     FAIXAS_DURACAO_FORMATO): narração/tutorial 47–62 s; drama 48–62 s;
+     mistério 60–120 s; vlog 60–120 s. Fim da faixa única 75–120 s.
+  5. Legendas ............. 2–3 palavras inteiras, sincronizadas com a voz, palavra-chave colorida —
+     SÓ com narração (decisão C3): drama/gag sem legenda grande; mistério sem
+     legenda queimada; vlog legenda pequena; constelação amarela; glitch gigante ou nenhuma
   6. Foto em tela cheia ... recorte vertical 9:16 centrado no rosto/assunto + Ken Burns suave
   7. Avatar ............... maior, fora da área coberta pelos botões do YouTube, boca mais aberta
   9. Imagens seguras ...... Wikimedia primeiro; agências/sites oficiais/redes sociais bloqueados
@@ -42,6 +48,268 @@ HIST = CONTENT / "historico-temas.json"
 FUSO = dt.timezone(dt.timedelta(hours=-3))
 UA = "video-maker-shorts/3.0 (https://github.com/filipedeschamps/video-maker; jhonatan.satiro youtube)"
 CANAL = "@jhonatan.satiro"
+
+
+# ==============================================================================
+# FAIXAS DE DURAÇÃO POR FORMATO (decisão C2, 2026-12-06 — docs/padroes-virais.md
+# regra 9; fim da faixa única 75–120 s). Fonte única: shorts_maker, validador
+# pré-render, roteiro e suficiencia.json leem daqui.
+# ==============================================================================
+FAIXAS_DURACAO_FORMATO: dict[str, tuple[float, float]] = {
+    "narracao": (47.0, 62.0),
+    "tutorial": (47.0, 62.0),
+    "glitch": (47.0, 62.0),
+    "constelacao": (47.0, 62.0),
+    "drama": (48.0, 62.0),
+    "misterio": (60.0, 120.0),
+    "vlog": (60.0, 120.0),
+    "enigma": (47.0, 62.0),
+    "short": (47.0, 120.0),
+}
+
+CANAL_FORMATO: dict[str, str] = {
+    "jhonatansatiro1": "misterio",
+    "jhonatan-diaadia": "vlog",
+    "spot-the-glitch": "glitch",
+    "constelacao-sistemica-terapia": "constelacao",
+    "drama-shorts-play": "drama",
+}
+
+
+def formato_para_canal(canal_id: str | None = None) -> str:
+    """Formato viral do canal (para faixa de duração, ritmo e legenda)."""
+    cid = (canal_id or os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip()
+    return CANAL_FORMATO.get(cid, "narracao")
+
+
+def faixa_duracao_para_formato(formato: str | None = None) -> tuple[float, float]:
+    return FAIXAS_DURACAO_FORMATO.get((formato or "").strip().lower(), FAIXAS_DURACAO_FORMATO["short"])
+
+
+def faixa_duracao_para_canal(canal_id: str | None = None) -> tuple[float, float]:
+    return faixa_duracao_para_formato(formato_para_canal(canal_id))
+
+
+# Enigma/teste visual: tela cheia por NO MÁXIMO 5 s (docs/avaliacao-shorts-2026-12-06.md
+# §2.2 — o bloco inteiro parado de 16–19 s era o ponto de maior abandono).
+ENIGMA_MAX_S = 5.0
+
+
+def duracao_enigma_fs(inicio_bloco: float, fim_bloco: float) -> float:
+    """Duração efetiva da tela cheia do enigma: o bloco, limitada a ENIGMA_MAX_S."""
+    return round(min(ENIGMA_MAX_S, max(0.0, float(fim_bloco) - float(inicio_bloco))), 3)
+
+
+# Palavras que nunca podem fechar um gancho nem um título (frase cortada no meio).
+_STOPWORDS_FIM = {
+    "da", "do", "de", "na", "no", "em", "para", "com", "por", "a", "o", "e", "que",
+    "um", "uma", "das", "dos", "the", "of", "in", "on", "at", "to", "for", "an",
+    "e", "ou", "mas", "se", "até", "ate", "sem", "sobre", "não", "nao",
+}
+
+_VERBOS_CONFLITO = (
+    "humilha", "humilhou", "trai", "traiu", "expõe", "expoe", "expôs", "revela", "revelou",
+    "descobre", "descobriu", "esconde", "escondeu", "rouba", "roubou", "mente", "mentiu",
+    "ameaça", "ameaca", "ameaçou", "demite", "demitiu", "expulsa", "expulsou", "engana",
+    "enganou", "choca", "chocou", "surpreende", "surpreendeu", "finalmente", "segredo",
+    "erro", "glitch", "mistério", "misterio", "caught", "humiliates", "exposes", "reveals",
+    "secret", "shocking", "banned", "hidden", "real", "verdade", "proibido", "proibida",
+)
+
+_RE_PT_MARKERS = re.compile(
+    r"[ãõçáéíóúâêôà]|(?:\b(?:não|você|para|sobre|como|mais|também|entre|história|verdade|"
+    r"neste|nesse|momento|assunto|aparece|alta|plataformas|mesmo|tempo|agora|ainda|isso|isto|"
+    r"esse|essa|esta|este|aquele|aquela|com|sem|por|dos|das|nos|nas|aos|pelo|pela|uma|uns|umas|"
+    r"que|onde|quando|porque|muito|pouco|antes|depois|sempre|nunca|pode|fazer|tudo|cada|"
+    r"últimas|novidades)\b)",
+    re.I,
+)
+
+
+def contem_portugues(texto: str) -> bool:
+    """Detecta resto de português num texto que deveria estar em outro idioma."""
+    return bool(_RE_PT_MARKERS.search(str(texto or "")))
+
+
+def verificar_sem_portugues(blocos: list[dict], lang: str) -> None:
+    """Trava de idioma (spot-the-glitch): blocos + SRT + título em en-US antes do TTS.
+
+    Levanta ValueError com os blocos ofensores se restar português. Canais
+    pt-BR passam direto (nada a verificar).
+    """
+    lang = (lang or "pt-BR").strip()
+    if lang.lower().startswith("pt"):
+        return
+    ofensores: list[str] = []
+    for i, b in enumerate(blocos or []):
+        for campo in ("texto", "badge", "destaque"):
+            val = str(b.get(campo) or "").strip()
+            if val and contem_portugues(val):
+                ofensores.append(f"bloco {i} [{campo}]: '{val[:80]}'")
+    if ofensores:
+        raise ValueError(
+            f"TRADUÇÃO INCOMPLETA para {lang}: restou português em {len(ofensores)} campo(s) — "
+            + "; ".join(ofensores[:5])
+            + ". Traduza os blocos antes do TTS (o spot é en-US)."
+        )
+
+
+def gancho_frase_completa(texto: str, max_palavras: int = 9) -> str:
+    """Reescreve o gancho como frase COMPLETA e curta (decisão 2026-12-06).
+
+    Substitui o corte seco em 9 palavras do quality gate (que deixava o bloco 0
+    terminado no meio da frase, ex. 'Mistérios não'). Acumula frases completas
+    até o limite; se a primeira frase já passar do limite, usa a primeira
+    oração (antes da vírgula); nunca devolve frase terminada em preposição ou
+    stopword, e nunca corta no meio de uma frase — prefere o gancho inteiro
+    (mesmo com 10–12 palavras) a um gancho quebrado.
+    """
+    t = re.sub(r"\s+", " ", str(texto or "")).strip()
+    if not t:
+        return t
+
+    def _limpa_fim(frase: str) -> str:
+        palavras = frase.strip().split()
+        while len(palavras) > 4 and palavras[-1].lower().strip(",.;:!?") in _STOPWORDS_FIM:
+            palavras.pop()
+        return " ".join(palavras).strip().rstrip(",;:")
+
+    sentencas = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", t) if s.strip()]
+    candidata = ""
+    for s in sentencas:
+        teste = (candidata + " " + s).strip() if candidata else s
+        if len(teste.split()) > max_palavras:
+            break
+        candidata = teste
+    if candidata and len(candidata.split()) >= 4:
+        return _limpa_fim(candidata)
+    # Primeira frase longa demais: tenta a primeira oração (antes da vírgula).
+    primeira = sentencas[0] if sentencas else t
+    oracao = re.split(r"[,;:—–]", primeira)[0].strip()
+    op = oracao.split()
+    if 5 <= len(op) <= max_palavras:
+        return _limpa_fim(oracao)
+    if len(op) > max_palavras:
+        cortadas = op[:max_palavras]
+        while len(cortadas) > 4 and cortadas[-1].lower().strip(",.;:!?") in _STOPWORDS_FIM:
+            cortadas.pop()
+        if len(cortadas) >= 5:
+            return " ".join(cortadas)
+    # Último recurso: a primeira frase inteira — longa, mas completa.
+    return _limpa_fim(primeira)
+
+
+def titulo_escrito_para_video(termo: str, blocos: list[dict] | None = None, fatos: dict | None = None) -> str:
+    """Gera um título ESCRITO para o vídeo (≤50 chars, frase completa, verbo de
+    conflito ou número) — nunca o tema cortado em 50 caracteres.
+
+    Ordem: gancho (frase completa) → primeira frase de fato com número/conflito
+    → tema encurtado na fronteira de frase. Sempre termina com palavra de
+    conteúdo e tem 1 palavra em caixa alta (regra do playbook §5).
+    """
+    blocos = blocos or []
+    candidatos: list[str] = []
+    if blocos and str(blocos[0].get("texto") or "").strip():
+        g = gancho_frase_completa(str(blocos[0]["texto"]), max_palavras=12)
+        if 12 <= len(g) <= 50:
+            candidatos.append(g)
+    for b in (blocos[1:4] if len(blocos) > 1 else []):
+        txt = str(b.get("texto") or "").strip()
+        if not txt:
+            continue
+        primeira = re.split(r"[.!?…]", txt)[0].strip()
+        oracao = re.split(r"[,;:—–]", primeira)[0].strip()
+        if 15 <= len(oracao) <= 50 and (
+            re.search(r"\d", oracao) or any(v in oracao.lower() for v in _VERBOS_CONFLITO)
+        ):
+            candidatos.append(oracao)
+    tema = str(termo or "").strip()
+    if tema:
+        primeira_frase = re.split(r"[.!?…]", tema)[0].strip()
+        if len(primeira_frase) <= 50:
+            candidatos.append(primeira_frase)
+    for cand in candidatos:
+        c = re.sub(r"\s+", " ", cand).strip().rstrip(",;:")
+        palavras = c.split()
+        while len(palavras) > 3 and palavras[-1].lower().strip(",.;:!?") in _STOPWORDS_FIM:
+            palavras.pop()
+        c = " ".join(palavras)
+        if 10 <= len(c) <= 50:
+            # 1 palavra em caixa alta (a mais forte, ≥4 letras).
+            destaque = next(
+                (p for p in palavras if len(p.strip(",.;:!?")) >= 4 and p.lower() not in ("para", "sobre", "como", "onde", "quando")),
+                None,
+            )
+            if destaque:
+                c = re.sub(rf"\b{re.escape(destaque.strip(',.;:!?'))}\b", destaque.strip(",.;:!?").upper(), c, count=1, flags=re.I)
+            return c[0].upper() + c[1:] if c else c
+    return _cortar_titulo_50(tema or "Short")
+
+
+def embutir_legenda_mov_text(mp4: Path, srt: Path, ffmpeg: str, lang: str = "pt-BR") -> bool:
+    """Embute a faixa de legenda (mov_text) no MP4, além da legenda queimada.
+
+    O .srt avulso não é importado sozinho pelo YouTube; sem a faixa embutida
+    o espectador só recebe as legendas automáticas. Não re-encoda vídeo/áudio.
+    """
+    try:
+        mp4 = Path(mp4)
+        srt = Path(srt)
+        if not mp4.exists() or mp4.stat().st_size < 1000:
+            return False
+        if not srt.exists() or srt.stat().st_size < 10:
+            print(f"> [legendas] SRT ausente/pequeno ({srt.name}); faixa mov_text não embutida.")
+            return False
+        tmp = mp4.with_suffix(".cc.mp4")
+        lang2 = (lang or "pt-BR").split("-")[0].lower() or "pt"
+        creation = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        r = subprocess.run(
+            [ffmpeg, "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(srt),
+             "-map", "0:v", "-map", "0:a", "-map", "1:0",
+             "-c:v", "copy", "-c:a", "copy", "-c:s", "mov_text",
+             "-metadata:s:s:0", f"language={lang2}",
+             "-metadata:s:s:0", "title=Legendas",
+             "-movflags", "+faststart", str(tmp)],
+            capture_output=True, text=True, timeout=120, creationflags=creation,
+        )
+        if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 1000:
+            os.replace(tmp, mp4)
+            print(f"> [legendas] Faixa mov_text embutida em {mp4.name} ({lang2}).")
+            return True
+        tmp.unlink(missing_ok=True)
+        print(f"> [legendas] Aviso: falha ao embutir mov_text ({(r.stderr or '').strip()[-160:]}).")
+        return False
+    except Exception as e:
+        print(f"> [legendas] Aviso ao embutir mov_text: {e}")
+        return False
+
+
+def _normalizar_loudness_16db(ffmpeg: str, audio_path: Path) -> bool:
+    """Normaliza a narração para −16 LUFS (±2 dB, regra 4 de docs/padroes-virais.md).
+
+    Não muda a duração (os timings de palavra continuam válidos). Falha
+    silenciosa (aviso) se o loudnorm não rodar — nunca trava a geração.
+    """
+    try:
+        audio_path = Path(audio_path)
+        if not audio_path.exists() or audio_path.stat().st_size < 1000:
+            return False
+        tmp = audio_path.with_suffix(".ln.mp3" if audio_path.suffix.lower() != ".wav" else ".ln.wav")
+        codec = ["-c:a", "pcm_s16le"] if audio_path.suffix.lower() == ".wav" else ["-c:a", "libmp3lame", "-b:a", "192k"]
+        creation = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        r = subprocess.run(
+            [ffmpeg, "-y", "-loglevel", "error", "-i", str(audio_path),
+             "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", *codec, "-ar", "48000", str(tmp)],
+            capture_output=True, text=True, timeout=60, creationflags=creation,
+        )
+        if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 1000:
+            os.replace(tmp, audio_path)
+            return True
+        tmp.unlink(missing_ok=True)
+        return False
+    except Exception:
+        return False
+
 
 
 def _obter_orquestrador():
@@ -799,9 +1067,17 @@ def _cortar_titulo_50(titulo: str) -> str:
     )
     if _fim_frase >= 19:
         return cortado[: _fim_frase + 1].strip()
+    # Fronteira de oração (vírgula) antes da fronteira de palavra.
+    _fim_oracao = cortado.rfind(",")
+    if _fim_oracao >= 19:
+        return cortado[:_fim_oracao].strip()
     if " " in cortado:
         cortado = cortado.rsplit(" ", 1)[0]
-    return cortado.rstrip(" ,;:-").strip()
+    # Nunca terminar em preposição/stopword ("...reais da", "...até 60" sem "segundos").
+    _palavras = cortado.split()
+    while len(_palavras) > 3 and _palavras[-1].lower().strip(",.;:!?") in _STOPWORDS_FIM:
+        _palavras.pop()
+    return " ".join(_palavras).rstrip(" ,;:-").strip()
 
 
 def titulo_short(termo: str, blocos: list[dict], fatos: dict, pergunta: str = "", manchete: str = "",
@@ -905,8 +1181,12 @@ def titulo_short(termo: str, blocos: list[dict], fatos: dict, pergunta: str = ""
     _cands_ok = [c for c in cands if _molde(c, termo) not in usados and not proibido.search(c)]
     escolhido = next((c for c in _cands_ok if len(c) <= 50), None)
     if escolhido is None:
+        # Nunca cortar o tema em 50 chars: escreve um título para o vídeo
+        # (frase completa ≤50, verbo de conflito ou número).
+        escolhido = titulo_escrito_para_video(termo, blocos, fatos)
+    if escolhido is None or len(escolhido) > 50:
         escolhido = next((c for c in _cands_ok if len(c) <= 75), cands[0])
-    escolhido = _cortar_titulo_50(escolhido)
+        escolhido = _cortar_titulo_50(escolhido)
     escolhido = escolhido[0].upper() + escolhido[1:]
     if lang_alvo != "pt-BR":
         try:
@@ -1079,7 +1359,8 @@ def _ddgs_licenciadas(consulta: str, maximo: int = 12) -> list[dict]:
     for licenca in ("ShareCommercially", "Share"):
         try:
             with DDGS() as d:
-                res = list(d.images(consulta, safesearch="moderate", license_image=licenca, max_results=maximo * 2))
+                _kw_img = {"backend": "duckduckgo"} if os.environ.get("VIDEO_MAKER_SEM_BING", "").strip() == "1" else {}
+                res = list(d.images(consulta, safesearch="moderate", license_image=licenca, max_results=maximo * 2, **_kw_img))
         except TypeError:
             continue
         except Exception:
@@ -1280,6 +1561,14 @@ def baixar_imagens_seguras(termo: str, pasta: Path, total: int, fe, ancora: str 
 # 6. VOZ COM TEMPO DE CADA PALAVRA
 # ==============================================================================
 async def _tts(texto: str, mp3: Path, voz: str, rate: str, pitch: str = "+0Hz") -> list[dict]:
+    # Kokoro local/offline (VIDEO_MAKER_TTS=kokoro): sintetiza a voz no PC, sem rede,
+    # sem API e sem chave. O Edge-TTS continua sendo o padrão quando a variável não é 'kokoro'.
+    if os.environ.get("VIDEO_MAKER_TTS", "auto").strip().lower() == "kokoro":
+        try:
+            from robots.kokoro_tts import sintetizar_kokoro
+        except ImportError:
+            from kokoro_tts import sintetizar_kokoro
+        return await asyncio.to_thread(sintetizar_kokoro, texto, voz, mp3, rate, pitch)
     import edge_tts
     try:
         com = edge_tts.Communicate(texto, voz, rate=rate, pitch=pitch, boundary="WordBoundary")
@@ -1478,8 +1767,66 @@ def _rate_por_estilo(rate_base: str) -> str:
     return "+5%"
 
 
+def _rate_efetivo(rate: str | None) -> str:
+    """Rate final da narração: o argumento explícito vence o env."""
+    _exp = str(rate).strip() if rate is not None else ""
+    return _rate_por_estilo(_exp or os.environ.get("VIDEO_MAKER_RATE", "").strip() or "+5%")
+
+
+# Curva medida de velocidade do Kokoro (2026-12-06, mesma frase/voz pt-BR,
+# venv Kokoro): velocidade -> fator de duração relativo à velocidade 1.05
+# (rate +5%). A resposta NÃO é linear: -20% quase não desacelera (×1,05),
+# -40% desacelera muito (×1,45). O retry de ritmo interpola nesta curva.
+_CURVA_VELOCIDADE_KOKORO: tuple[tuple[float, float], ...] = (
+    (1.10, 0.964),
+    (1.05, 1.0),
+    (0.80, 1.047),
+    (0.60, 1.452),
+)
+
+
+def _fator_duracao_kokoro(velocidade: float) -> float:
+    """Fator de duração do Kokoro para uma velocidade (interpolação linear)."""
+    pts = sorted(_CURVA_VELOCIDADE_KOKORO)
+    if velocidade >= pts[-1][0]:
+        return pts[-1][1]
+    if velocidade <= pts[0][0]:
+        (x0, y0), (x1, y1) = pts[0], pts[1]
+        slope = (y1 - y0) / (x1 - x0) if x1 != x0 else 0.0
+        return y0 + slope * (velocidade - x0)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x0 <= velocidade <= x1:
+            t = (velocidade - x0) / (x1 - x0) if x1 != x0 else 0.0
+            return y0 + t * (y1 - y0)
+    return 1.0
+
+
+def _velocidade_para_ppm_alvo(ppm_atual: float, velocidade_atual: float, ppm_alvo: float = 155.0) -> float:
+    """Velocidade Kokoro que leva o ritmo medido ao alvo (busca binária na curva)."""
+    if ppm_atual <= 0 or ppm_alvo <= 0:
+        return velocidade_atual
+    fator_necessario = (ppm_atual / ppm_alvo) * _fator_duracao_kokoro(velocidade_atual)
+    lo, hi = 0.50, 1.20
+    for _ in range(40):
+        mid = (lo + hi) / 2.0
+        if _fator_duracao_kokoro(mid) < fator_necessario:
+            hi = mid
+        else:
+            lo = mid
+    return round((lo + hi) / 2.0, 3)
+
+
 def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioNeural",
-              rate: str = "+5%", blocos: list[dict] | None = None) -> tuple[float, list[dict]]:
+              rate: str = "+5%", blocos: list[dict] | None = None, _retry_ritmo: int = 0) -> tuple[float, list[dict]]:
+    """Gera a narração (TTS por bloco) com pausas entre blocos, ritmo 150–160 ppm
+    e volume normalizado em −16 LUFS (regras 4 e 8 de docs/padroes-virais.md).
+
+    - Pausa de 0,5 s de silêncio entre blocos (a narração antiga era uma parede
+      contínua de 100+ s sem nenhum silêncio ≥0,5 s).
+    - Ritmo alvo 150–160 palavras/min: se a 1ª passada sair acima de 162 ppm,
+      regenera UMA vez com rate reduzido (_retry_ritmo guarda a tentativa).
+    - Loudness final normalizada para −16 LUFS (não muda a duração).
+    """
     voz_usar = os.environ.get("VIDEO_MAKER_VOICE", "").strip() or voz
     lang_alvo = os.environ.get("VIDEO_MAKER_LANG", "").strip()
     _CN = None
@@ -1495,7 +1842,11 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
             voz_usar = _CN.voz_para_idioma(lang_alvo, voz_usar)
         except Exception:
             pass
-    rate_usar = _rate_por_estilo(os.environ.get("VIDEO_MAKER_RATE", "").strip() or rate)
+    # O rate EXPLÍCITO (argumento) vence o env: o retry de ritmo e a cura do
+    # gate passam o rate novo aqui — antes o VIDEO_MAKER_RATE do canal
+    # (aplicar_env_canal) sempre vencia e o retry não mudava nada (o piloto
+    # de 2026-12-06 mediu 183 ppm antes E depois do "retry").
+    rate_usar = _rate_efetivo(rate)
 
     tem_papel_explicito = False
     if blocos:
@@ -1544,6 +1895,19 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
         falhou = False
         n_bl_tot = len(blocos)
         _fl_tr_seg = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        # Pausa entre blocos (≥0,5 s de silêncio): um wav de silêncio intercalado
+        # no concat; o offset do bloco seguinte já inclui a pausa.
+        _PAUSA_ENTRE_BLOCOS_S = 0.5
+        _sil_wav = mp3.parent / "_silencio_0500.wav"
+        try:
+            if not _sil_wav.exists() or _sil_wav.stat().st_size < 1000:
+                subprocess.run(
+                    [ffmpeg, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono",
+                     "-t", f"{_PAUSA_ENTRE_BLOCOS_S}", "-c:a", "pcm_s16le", "-ar", "48000", str(_sil_wav)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=_fl_tr_seg, timeout=10,
+                )
+        except Exception:
+            _sil_wav = None
         for idx_b, b in enumerate(blocos):
             txt_b = fluidificar_texto_tts(b.get("texto", ""))
             if not txt_b.strip():
@@ -1619,6 +1983,10 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
                     wc["end"] = en
                     tempos_total.append(wc)
                 offset_acc += dur_b
+                # Pausa de 0,5 s antes do próximo bloco (respiro dramático, nunca parede contínua).
+                if _sil_wav is not None and _sil_wav.exists() and idx_b < n_bl_tot - 1:
+                    seg_paths.append(_sil_wav)
+                    offset_acc += _PAUSA_ENTRE_BLOCOS_S
             except Exception:
                 seg_mp3.unlink(missing_ok=True)
                 seg_wav.unlink(missing_ok=True)
@@ -1641,6 +2009,23 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
                 )
                 if mp3.exists() and mp3.stat().st_size > 1000:
                     dur_final = duracao_audio(ffmpeg, mp3)
+                    _normalizar_loudness_16db(ffmpeg, mp3)
+                    dur_final = duracao_audio(ffmpeg, mp3)
+                    # Ritmo alvo 150–160 ppm: se saiu acima de 162 ppm, regenera
+                    # UMA vez com rate reduzido (a pausa entre blocos já conta na duração).
+                    _pal_tot = sum(len(str(b.get("texto") or "").split()) for b in blocos)
+                    _ppm = (_pal_tot / dur_final * 60.0) if dur_final > 0 else 0.0
+                    if _ppm > 162.0 and _retry_ritmo < 1:
+                        _m_rt = re.match(r"([+-]?\d+)%", str(rate_usar or "+5%").strip())
+                        _base_rt = int(_m_rt.group(1)) if _m_rt else 5
+                        # Calibrado na curva medida do Kokoro (não linear):
+                        # 184 ppm a +5% precisa de ~-27%, não de -15%.
+                        _vel_atual = max(0.5, min(2.0, 1.0 + _base_rt / 100.0))
+                        _vel_nova = _velocidade_para_ppm_alvo(_ppm, _vel_atual)
+                        _novo_rt = max(-45, min(20, int(round((_vel_nova - 1.0) * 100.0))))
+                        print(f"> [narracao] Ritmo {_ppm:.0f} ppm (>162); regenerando com rate {_novo_rt:+d}% (alvo 150–160 ppm)...", flush=True)
+                        return gerar_voz(texto, mp3, ffmpeg, fe, voz=voz, rate=f"{_novo_rt:+d}%",
+                                         blocos=blocos, _retry_ritmo=_retry_ritmo + 1)
                     return dur_final, tempos_total
             finally:
                 lista_txt.unlink(missing_ok=True)
@@ -1751,6 +2136,11 @@ def gerar_voz(texto: str, mp3: Path, ffmpeg: str, fe, voz: str = "pt-BR-AntonioN
                     tmp_trim.unlink(missing_ok=True)
         except Exception:
             pass
+    # Normaliza a narração para −16 LUFS (±2 dB) antes de montar os timings
+    # (o loudnorm não muda a duração, então as marcas continuam válidas).
+    if mp3.exists() and mp3.stat().st_size > 1000 and dur > 0.4:
+        if _normalizar_loudness_16db(ffmpeg, mp3):
+            dur = duracao_audio(ffmpeg, mp3)
     tempos = fe.build_word_timings(texto_limpo, dur, marcas)
     # Mapeia o início exato de cada bloco na linha do tempo contínua para sincronia fina de cenas
     if blocos and tempos:
@@ -1907,13 +2297,26 @@ def _foco(img_bgr) -> tuple[float, float]:
 
 def _planejar_cenas(n_fotos: int, duracao: float, ritmo: float | None = None,
                     inicios: list[float] | None = None) -> list[dict]:
-    """Sincroniza cada corte visual EXATAMENTE com o início/fim de cada bloco narrado + micro-cortes anti-swipe (2.4s)."""
+    """Sincroniza cada corte visual EXATAMENTE com o início/fim de cada bloco narrado + micro-cortes anti-swipe (2.4s).
+
+    Dois regimes (docs/padroes-virais.md regra 19, decisão C1): narração/tutorial
+    corta rápido (VIDEO_MAKER_RITMO=rapido/dinamico, cena 1,6–2,65 s); drama/vlog/
+    entrevista usa planos longos (VIDEO_MAKER_RITMO=drama/lento, 20–30 s com
+    push-in lento — nunca micro-cortes em drama). Os movimentos de Ken Burns
+    variam por cena (zoom/pan/sobe/desce) para nenhum trecho ficar parado >3 s.
+    """
     ritmo_cfg = os.environ.get("VIDEO_MAKER_RITMO", "dinamico").strip().lower()
-    sub_dur = 2.4 if ritmo_cfg == "rapido" else (3.2 if ritmo_cfg == "cinematografico" else 2.65)
+    _SUB_DUR_POR_RITMO = {"rapido": 1.6, "frenetico": 1.6, "dinamico": 2.65, "cinematografico": 3.2,
+                          "lento": 15.0, "suave_contemplativo": 15.0, "vlog": 12.0, "drama": 25.0}
+    sub_dur = _SUB_DUR_POR_RITMO.get(ritmo_cfg, 2.65)
     if ritmo:
-        sub_dur = max(2.2, min(3.5, float(ritmo)))
+        sub_dur = max(1.5, min(30.0, float(ritmo)))
     # Movimentos 100% progressivos/lineares: NUNCA alternar zoom_in com zoom_out ou pan esquerdo/direito em vai-e-volta
-    movs = ["zoom_in", "zoom_in_suave", "pan_dir", "sobe", "zoom_in"]
+    if ritmo_cfg in ("drama", "lento"):
+        # Planos longos: só push-in lento e pan suave (o rosto carrega a emoção).
+        movs = ["zoom_in_suave", "pan_dir", "zoom_in", "sobe"]
+    else:
+        movs = ["zoom_in", "zoom_in_suave", "pan_dir", "pan_esq", "sobe", "desce", "zoom_out_suave"]
 
     if not inicios:
         inicios_ok = [0.0]
@@ -1948,7 +2351,8 @@ def _planejar_cenas(n_fotos: int, duracao: float, ritmo: float | None = None,
                 "bloco_idx": bi,
                 "inicio_bloco": (s_idx == 0),
                 "mov": movs[(k + volta) % len(movs)],
-                "aperto": 1.0 + 0.08 * (volta % 3),
+                # Aperto varia por cena (1,00–1,20) para o Ken Burns nunca repetir o mesmo quadro.
+                "aperto": round(1.0 + 0.05 * ((k * 7 + volta) % 5), 3),
                 "no_gancho": c_ini < 4.9,
             })
             k += 1
@@ -2815,7 +3219,17 @@ def renderizar_short(fe, ffmpeg: str, pasta: Path, termo: str, blocos: list[dict
                      duracao: float, saida: Path, trilha: Path | None = None, midias: dict | None = None) -> Path:
     """midias (opcional, de robots/materiais.py ou midia_segura.py):
     {"fotos": [...], "clipes": [...], "cartoes": [...], "prints_x": [...], "prints_reddit": [...],
-     "thumbnail_frame0": Path, "parte": int, "total_partes": int, "gancho_capa": str}."""
+     "thumbnail_frame0": Path, "parte": int, "total_partes": int, "gancho_capa": str,
+     "plano_animacao_2d": dict (robots/animacao_2d.py — FASE 1, réplica exata do formato animado)}."""
+    # ENCAIXE DO MOTOR 2D (FASE 1): com o motor disponível, o render animado
+    # assume a partir do plano; sem motor, segue o caminho legado abaixo.
+    _plano_a2d = (midias or {}).get("plano_animacao_2d") or {}
+    if isinstance(_plano_a2d, dict) and _plano_a2d.get("motor_disponivel"):
+        from robots import animacao_2d as _A2D_R
+        print("> [animacao-2d] Motor disponível — render animado frame a frame.", flush=True)
+        return _A2D_R.renderizar_short_animado(
+            _plano_a2d, voz_mp3, Path(pasta) / "legendas.srt", saida
+        )
     try:
         from robots.hw_accel import TravaEnergiaWindows
     except ImportError:
@@ -2852,6 +3266,12 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
     tempos = [pw for lg in (legendas or []) for pw in (lg.get("palavras") or [])]
     _cid_sr = str(os.environ.get("VIDEO_MAKER_CHANNEL") or midias.get("canal_id") or "jhonatan-satiro").strip()
     _lang_sr = str(os.environ.get("VIDEO_MAKER_LANG") or midias.get("idioma") or "pt-BR").strip() or "pt-BR"
+    # Modo de legenda por nicho (decisão C3, docs/padroes-virais.md regra 3):
+    # grande = karaokê palavra por palavra (narração/tutorial/glitch/constelação);
+    # pequena = discreta no rodapé (vlog); nenhuma = drama/mistério/gag.
+    _modo_legenda = str(midias.get("modo_legenda") or os.environ.get("VIDEO_MAKER_MODO_LEGENDA") or "grande").strip().lower()
+    if _modo_legenda not in ("grande", "pequena", "nenhuma", "gigante"):
+        _modo_legenda = "grande"
     _leg_extras = midias.get("fotos_extras_legendas") or {}
     lista_fotos = [m for m in midias.get("fotos", []) if Path(m["arquivo"]).exists()] + \
         [{"arquivo": p, "legenda": _leg_extras.get(str(p), ""), "origem": "busca"} for p in fotos]
@@ -3912,6 +4332,13 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
                         _eh_contagem_enigma = False
                 # Abre o enigma já no Frame 0 (_bi_vis == 0) quando o teste visual estiver ativo, antes do deslizamento!
                 _eh_enigma_fs = bool(not _eh_revelacao_fs and ((_bi_vis == 0 and _tem_enigma_ativo) or _eh_contagem_enigma))
+                if _eh_enigma_fs:
+                    # TRAVA (2026-12-06): tela cheia do enigma por NO MÁXIMO 5 s a partir do
+                    # início do bloco — o bloco inteiro parado (16–19 s) era o defeito
+                    # central do Short reprovado. Depois de 5 s volta ao layout dossiê.
+                    _tb_ini_e = inicios_blocos[_bi_vis] if _bi_vis < len(inicios_blocos) else 0.0
+                    if t - _tb_ini_e > ENIGMA_MAX_S:
+                        _eh_enigma_fs = False
                 if _eh_revelacao_fs:
                     _rev_key = f"enigma_rev_{_bi_vis}"
                     _rev_img = _hib_meta_cache.get(_rev_key)
@@ -4120,7 +4547,7 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
         _cta_vis_fim = (t_cta_meio <= 0.0) and ((ini_cta - 1.6) <= t <= (duracao - 1.15))
         _cta_vis_prev = _cta_vis_meio or _cta_vis_fim
         _leg_vis_bot = 1045
-        if g and g["start"] - 0.05 <= t <= g["fim_tela"] and not (_eh_enigma_fs or _eh_revelacao_fs):
+        if g and g["start"] - 0.05 <= t <= g["fim_tela"] and not (_eh_enigma_fs or _eh_revelacao_fs) and _modo_legenda != "nenhuma":
             ativa = 0
             for k, pw in enumerate(g["palavras"]):
                 if t >= pw["start"] - 0.03:
@@ -4130,6 +4557,14 @@ def _renderizar_short_exec(fe, ffmpeg: str, pasta: Path, termo: str, blocos: lis
             prog_w = min(1.0, max(0.0, (t - float(pw_at.get("start", t))) / pw_dur))
             leg = _imagem_legenda(fe, g, ativa, cache_leg, progresso_palavra=prog_w)
             _leg_y0 = (LEG_Y - (44 if _cta_vis_prev else 0)) - leg.height // 2
+            if _modo_legenda == "pequena":
+                # Legenda discreta no rodapé (vlog ASMR): metade do tamanho, embaixo.
+                leg = leg.resize((max(2, leg.width // 2), max(2, leg.height // 2)), Image.Resampling.LANCZOS)
+                _leg_y0 = 1700 - leg.height // 2
+            elif _modo_legenda == "gigante":
+                # Glitch: 1 palavra gigante por vez (A-09).
+                leg = leg.resize((min(W, int(leg.width * 1.35)), max(2, int(leg.height * 1.35))), Image.Resampling.LANCZOS)
+                _leg_y0 = (LEG_Y - (44 if _cta_vis_prev else 0)) - leg.height // 2
             if _SL_SH is not None:
                 _SL_SH._blend_rgba(tela, leg, (0, _leg_y0))
             else:

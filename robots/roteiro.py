@@ -379,6 +379,24 @@ def gerar_roteiro_short(
     fidelidade 100% ao texto do usuário, sem tocar no aprendizado.
     """
     lang_cod, idioma_nome, perfil_pais = _resolver_idioma_e_pais(lang)
+    # Faixa de duração POR FORMATO (decisão C2) + estrutura por nicho
+    # (robots/roteiro_nicho.py): o roteiro pede as palavras da faixa do canal,
+    # não mais 199–318 palavras fixas da faixa única 75–120 s.
+    _canal_id_rt = str(os.environ.get("VIDEO_MAKER_CHANNEL") or "").strip()
+    try:
+        from robots.shorts_regras import faixa_duracao_para_canal as _fx_rt
+        from robots.shorts_regras import formato_para_canal as _fmt_rt
+        from robots.roteiro_nicho import regras_nicho as _rn_rt
+        from robots.roteiro_nicho import tema_historia_drama as _thd_rt
+    except ImportError:
+        from shorts_regras import faixa_duracao_para_canal as _fx_rt  # type: ignore
+        from shorts_regras import formato_para_canal as _fmt_rt  # type: ignore
+        from roteiro_nicho import regras_nicho as _rn_rt  # type: ignore
+        from roteiro_nicho import tema_historia_drama as _thd_rt  # type: ignore
+    _formato_rt = _fmt_rt(_canal_id_rt)
+    _faixa_rt = _fx_rt(_canal_id_rt)
+    _min_short_s = float(_faixa_rt[0])
+    _max_short_s = float(_faixa_rt[1])
     if os.environ.get("VIDEO_MAKER_TEMA_LIVRE") == "1":
         nicho_ok = "Tema Geral / Público Amplo (NÃO force metáforas do nicho de tecnologia/IA se o assunto for de outra área; use linguagem popular e direta)"
     else:
@@ -390,11 +408,11 @@ def gerar_roteiro_short(
         if raw_user:
             _rate_cfg = str((_obter_canal_ativo_cfg().get("rate") or os.environ.get("VIDEO_MAKER_RATE") or "+5%"))
             _dur_est = estimar_duracao_palavras(raw_user, lang=lang_cod, rate=_rate_cfg)
-            _min_short_manual = 85.0 if parte > 0 and total_partes > 1 else 75.0
-            if _dur_est < _min_short_manual or _dur_est > 120.0:
+            _min_short_manual = float(_faixa_rt[0])
+            if _dur_est < _min_short_manual or _dur_est > float(_faixa_rt[1]):
                 print(
                     f"> [roteiro] ⚠️ AVISO DE DURAÇÃO (Short {lang_cod} {_rate_cfg}): "
-                    f"{len(raw_user.split())} palavras estimam ~{_dur_est:.1f}s (janela alvo {_min_short_manual:.0f}s–120s).",
+                    f"{len(raw_user.split())} palavras estimam ~{_dur_est:.1f}s (janela alvo {_min_short_manual:.0f}s–{float(_faixa_rt[1]):.0f}s).",
                     flush=True,
                 )
             falas = _dividir_texto_manual(raw_user, max_palavras=24)
@@ -416,6 +434,14 @@ def gerar_roteiro_short(
                 "blocos": blocos,
                 "manual": True,
             }
+
+    # Drama: o tema tem que ser uma HISTÓRIA, nunca a descrição do formato
+    # ("mininovelas em episódios curtos..." virava um ensaio sobre o formato).
+    if _formato_rt == "drama":
+        _termo_historia = _thd_rt(termo)
+        if _termo_historia != termo:
+            print(f"> [roteiro] Drama: tema de formato trocado por história concreta: '{_termo_historia}'", flush=True)
+            termo = _termo_historia
 
     parte_info = ""
     if parte > 0 and total_partes > 1:
@@ -450,13 +476,12 @@ def gerar_roteiro_short(
     except Exception:
         _eh_teste_enigma_r = False
 
-    _min_short_s = 85.0 if parte > 0 and total_partes > 1 else 75.0
     _min_palavras_short = int(_min_short_s * 2.65 + 0.999)
-    _max_palavras_short = int(120.0 * 2.65)
+    _max_palavras_short = int(_max_short_s * 2.65)
     if _eh_teste_enigma_r:
         _blocos_alvo_s = (
             f"8 a 10 blocos progressivos, totalizando entre {_min_palavras_short} e {_max_palavras_short} palavras "
-            f"(~{_min_short_s:.0f}–120s; Bloco 1 com EXATAMENTE 6 a 8 palavras)"
+            f"(~{_min_short_s:.0f}–{_max_short_s:.0f}s; Bloco 1 com EXATAMENTE 6 a 8 palavras)"
         )
         _regra_meio_s = (
             "3. FORMATO DE ENIGMA VISUAL EM NARRATIVA COMPLETA (IMAGEM DESDE O FRAME 0): "
@@ -470,11 +495,13 @@ def gerar_roteiro_short(
     else:
         _blocos_alvo_s = (
             f"8 a 10 blocos narrativos progressivos, totalizando entre {_min_palavras_short} e {_max_palavras_short} palavras "
-            f"(~{_min_short_s:.0f}–120s; cada bloco desenvolve um fato distinto, sem enrolação)"
+            f"(~{_min_short_s:.0f}–{_max_short_s:.0f}s; cada bloco desenvolve um fato distinto, sem enrolação)"
         )
+        # ESTRUTURA POR NICHO (robots/roteiro_nicho.py — docs/padroes-virais.md §4):
+        # cada canal tem estrutura própria; o template único com o tema colado acabou.
+        _regras_nicho_rt = _rn_rt(_formato_rt)
         _regra_meio_s = (
-            "3. FORMATO INVESTIGATIVO / MISTÉRIO (ESTE VÍDEO NÃO É UM TESTE VISUAL): "
-            "É proibido mencionar teste visual ou contagem regressiva. Use linguagem clara, envolvente e apropriada ao público do canal. "
+            f"3. FORMATO {_regras_nicho_rt['nome'].upper()}: {_regras_nicho_rt['regras_prompt']} "
             "Organize 8–10 blocos com progressão: gancho, contexto, evidências, contraponto quando existir, consequência e conclusão. "
             "Cada bloco acrescenta um dado ou uma inferência identificável; não invente segredo, intenção, número ou causalidade. "
             "Apresente a principal revelação no último terço, mas antes do CTA final. Feche com uma pergunta específica, convite natural para inscrição e like."
@@ -686,6 +713,25 @@ Retorne EXATAMENTE este JSON:
         if _t0_ponto and _t0_limpo and not _t0_limpo.endswith("."):
             _t0_limpo += "."
         blocos_limpos[0]["texto"] = _t0_limpo
+
+    # Garantia R2 (playbook §8 / validador Check 2, ANTES do TTS): a 1ª frase
+    # do Bloco 0 precisa conter 2ª pessoa ("você", "imagine", "descubra"...).
+    # O banco de ganchos compõe a maioria dos ganchos em 3ª pessoa, o que
+    # bloqueava o pré-render (sys.exit 4) depois de TTS + avatar já
+    # renderizados. Se a 1ª frase não tiver gatilho de 2ª pessoa, abre com
+    # uma frase curta de endereçamento direto; o áudio acompanha o texto
+    # porque a correção acontece antes da narração.
+    if blocos_limpos and blocos_limpos[0].get("texto"):
+        _t0 = str(blocos_limpos[0]["texto"]).strip()
+        _primeira = re.split(r"[.!?…]+", _t0, maxsplit=1)[0].strip().lower()
+        _gatilhos_2p = ("você", "voce", "imagine", "pense", "olhe", "veja", "descubra")
+        if _t0 and not any(_g in _primeira for _g in _gatilhos_2p):
+            # Abertura de 1 palavra ("Imagine") em vez de uma frase de 4 palavras:
+            # a frase "Você precisa ouvir isso." engordava o Bloco 0 e o quality
+            # gate cortava o gancho no meio para caber em 9 palavras.
+            _abertura_2p = "Imagine "
+            blocos_limpos[0]["texto"] = _abertura_2p + _t0[0].lower() + _t0[1:] if _t0 else _t0
+            print("> [roteiro] R2: abertura em 2ª pessoa ('Imagine') adicionada ao Bloco 0.", flush=True)
 
     # Ponte de loop (decisão do Jhonatan, 2026-12-05; playbook §3/§10): o Short
     # USA ponte de loop — o último bloco termina suspenso (vírgula, sem ponto

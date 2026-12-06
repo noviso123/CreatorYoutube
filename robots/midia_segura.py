@@ -1303,6 +1303,13 @@ def coletar_provas_sociais(
         pass
 
     # 2. Busca web leve (DDGS text, sem navegador) para X e complemento Reddit quando RSS não retornar
+    #    VIDEO_MAKER_SEM_BING=1: pula a busca DDGS text por completo. O
+    #    backend "auto" do ddgs inclui mojeek, wikipedia, yahoo, duckduckgo
+    #    e startpage — cada um aciona uma aprovação de rede que pausa o
+    #    processo nesta VM. Os cards sociais são complemento opcional; os
+    #    prints via RSS (etapa 1) já foram coletados acima.
+    if os.environ.get("VIDEO_MAKER_SEM_BING", "").strip() == "1":
+        return {"prints_x": prints_x, "prints_reddit": prints_rd, "videos_x": [], "detalhes": detalhes}
     try:
         try:
             from ddgs import DDGS

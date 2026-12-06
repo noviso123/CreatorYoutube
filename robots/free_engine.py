@@ -930,7 +930,8 @@ def search_free_images(query: str, max_results: int = 5, topic_term: str = "") -
             for _q_try, _mr_try in _tentativas_ddgs:
                 try:
                     with DDGS() as ddgs:
-                        results = list(ddgs.images(_q_try, max_results=_mr_try, safesearch="strict"))
+                        _kw_img = {"backend": "duckduckgo"} if os.environ.get("VIDEO_MAKER_SEM_BING", "").strip() == "1" else {}
+                        results = list(ddgs.images(_q_try, max_results=_mr_try, safesearch="strict", **_kw_img))
                     _ultimo_err_ddgs = None
                     if results:
                         break
@@ -1877,7 +1878,8 @@ def buscar_imagem_capa_viral(tdir: Path, search_term: str) -> Path | None:
             for _ in range(2):
                 try:
                     with DDGS() as ddgs:
-                        results = list(ddgs.images(q[:65], max_results=8, safesearch="strict"))
+                        _kw_img = {"backend": "duckduckgo"} if os.environ.get("VIDEO_MAKER_SEM_BING", "").strip() == "1" else {}
+                        results = list(ddgs.images(q[:65], max_results=8, safesearch="strict", **_kw_img))
                     break
                 except Exception:
                     continue
@@ -3795,7 +3797,8 @@ def _audio_valido(ffmpeg_exe: str, mp3: Path) -> bool:
 
 async def _narrar_trecho(texto: str, voice: str, out_mp3: Path, rate: str, lang: str, tts_mode: str,
                          ffmpeg_exe: str, rotulo: str, pitch_override: str = "") -> list[dict]:
-    """Edge-TTS com limite de tempo e 3 tentativas; se a rede falhar, cai para a voz local do Windows (SAPI)."""
+    """Edge-TTS com limite de tempo e 3 tentativas; se a rede falhar, cai para a voz local do Windows (SAPI).
+    Com VIDEO_MAKER_TTS=kokoro usa o Kokoro local/offline no lugar do Edge-TTS (sem rede, sem API)."""
     _t_low = str(texto or "")
     try:
         try:
@@ -3847,19 +3850,36 @@ async def _narrar_trecho(texto: str, voice: str, out_mp3: Path, rate: str, lang:
         else:
             pitch_emo = os.environ.get("TTS_PITCH", "+0Hz")
             _rate_emo = f"{_base_pct:+d}%"
-        for tentativa in range(3):
+        if tts_mode == "kokoro":
+            # Kokoro local/offline (VIDEO_MAKER_TTS=kokoro): sem rede, sem API, sem chave.
+            # Se falhar, NÃO tenta o Edge-TTS (o modo foi explícito) — cai para o SAPI abaixo.
             try:
+                try:
+                    from robots.kokoro_tts import sintetizar_kokoro
+                except ImportError:
+                    from kokoro_tts import sintetizar_kokoro
                 out_mp3.unlink(missing_ok=True)
-                limites = await asyncio.wait_for(
-                    _save_edge_tts_with_boundaries(_t_fala, voice, out_mp3, rate=_rate_emo, pitch=pitch_emo), timeout=75)
+                limites = await asyncio.to_thread(
+                    sintetizar_kokoro, _t_fala, voice, out_mp3, _rate_emo, pitch_emo, lang)
                 if _audio_valido(ffmpeg_exe, out_mp3):
                     return limites
-                raise RuntimeError("áudio vazio ou cortado")
-            except Exception as err:
-                motivo = "tempo esgotado (75s)" if isinstance(err, asyncio.TimeoutError) else str(err)
-                print(f"> [video-robot] Edge TTS {rotulo}: tentativa {tentativa + 1}/3 falhou ({motivo})", flush=True)
-                await asyncio.sleep(1.5 * (tentativa + 1))
-        print(f"> [video-robot] TTS fallback to 100% local SAPI ({rotulo})", flush=True)
+                raise RuntimeError("áudio vazio ou cortado (Kokoro)")
+            except Exception as err_k:
+                print(f"> [video-robot] Kokoro TTS {rotulo} falhou ({err_k})", flush=True)
+        else:
+            for tentativa in range(3):
+                try:
+                    out_mp3.unlink(missing_ok=True)
+                    limites = await asyncio.wait_for(
+                        _save_edge_tts_with_boundaries(_t_fala, voice, out_mp3, rate=_rate_emo, pitch=pitch_emo), timeout=75)
+                    if _audio_valido(ffmpeg_exe, out_mp3):
+                        return limites
+                    raise RuntimeError("áudio vazio ou cortado")
+                except Exception as err:
+                    motivo = "tempo esgotado (75s)" if isinstance(err, asyncio.TimeoutError) else str(err)
+                    print(f"> [video-robot] Edge TTS {rotulo}: tentativa {tentativa + 1}/3 falhou ({motivo})", flush=True)
+                    await asyncio.sleep(1.5 * (tentativa + 1))
+            print(f"> [video-robot] TTS fallback to 100% local SAPI ({rotulo})", flush=True)
     out_mp3.unlink(missing_ok=True)
     await asyncio.to_thread(generate_local_sapi_tts, _t_low or texto, out_mp3, lang)
     return []

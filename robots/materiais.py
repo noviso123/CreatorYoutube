@@ -451,12 +451,23 @@ def buscar_imagens_ddgs(
                 _q_enc = urllib.parse.quote(q)
 
                 def _fetch_ddgs():
+                    # VIDEO_MAKER_SEM_BING=1: pula o DDGS por completo. O
+                    # backend "auto" inclui o Bing Images e até o motor
+                    # DuckDuckGo aciona aprovação de rede nesta VM; as
+                    # outras fontes (NASA, Flickr, Archive, Openverse)
+                    # seguem e já foram validadas sem cartões.
+                    if os.environ.get("VIDEO_MAKER_SEM_BING", "").strip() == "1":
+                        return []
                     try:
                         return list(ddgs.images(q, max_results=por_consulta + 6, safesearch="strict", type_image="photo"))
                     except Exception:
                         return []
 
                 def _fetch_bing():
+                    # VIDEO_MAKER_SEM_BING=1: pula o Bing Images (ex.: VM sem
+                    # liberação para www.bing.com — as outras 5 fontes seguem).
+                    if os.environ.get("VIDEO_MAKER_SEM_BING", "").strip() == "1":
+                        return []
                     out_b = []
                     try:
                         _b_url = f"https://www.bing.com/images/search?q={_q_enc}&qft=+filterui:photo-photo&FORM=IRFLTR"
@@ -1538,6 +1549,99 @@ def planejar_mix_proporcional(total_cenas: int, termo: str = "") -> dict[str, in
     }
 
 
+def gerar_fundos_procedurais(
+    pasta: Path,
+    n: int,
+    termo: str = "",
+    canal_id: str = "",
+    semente: str = "",
+) -> list[dict]:
+    """Gera fundos procedurais VARIADOS (PIL, 1080x1920) — 1 por bloco.
+
+    Cada fundo tem matiz própria (rotação por ângulo dourado a partir do hash do
+    tema), gradiente vertical distinto, formas geométricas suaves e grão — para
+    que nenhum bloco repita o mesmo visual quando a coleta real volta curta.
+    É o que impede o 'card único': sem material real suficiente, o vídeo usa
+    estes fundos distintos por bloco (com Ken Burns variado) em vez de repetir
+    1–2 imagens por 100 s. Devolve entradas no formato de `fotos` (com
+    "origem": "procedural" para a suficiência distinguir).
+    """
+    from PIL import Image, ImageDraw, ImageFilter
+
+    import hashlib as _hl
+
+    pasta = Path(pasta)
+    pasta.mkdir(parents=True, exist_ok=True)
+    n = max(1, min(24, int(n or 1)))
+    base = int(_hl.md5(f"{termo}|{canal_id}|{semente}".encode("utf-8")).hexdigest(), 16)
+    rng = __import__("random").Random(base)
+    saida: list[dict] = []
+    for i in range(n):
+        # Matiz distinta por bloco (ângulo dourado) + luminosidade variada.
+        hue = (base % 360 + i * 137) % 360
+        sat = rng.randint(55, 85)
+        val_top = rng.randint(16, 34)
+        val_bot = rng.randint(4, 12)
+        img = Image.new("RGB", (1080, 1920))
+        topo = Image.new("RGB", (1, 1), _hsv_para_rgb(hue, sat, val_top))
+        base_img = Image.new("RGB", (1, 1), _hsv_para_rgb((hue + 24) % 360, sat, val_bot))
+        grad = Image.new("RGB", (1080, 1920))
+        px_top = topo.getpixel((0, 0))
+        px_bot = base_img.getpixel((0, 0))
+        for y in range(1920):
+            f = y / 1919.0
+            cor = tuple(int(px_top[c] + (px_bot[c] - px_top[c]) * f) for c in range(3))
+            grad.paste(cor, (0, y, 1080, y + 1))
+        img = grad
+        d = ImageDraw.Draw(img, "RGBA")
+        # Formas suaves distintas por bloco: círculos concêntricos / faixas diagonais / grade.
+        variante = (base + i) % 3
+        if variante == 0:
+            cx, cy = rng.randint(200, 880), rng.randint(300, 900)
+            for r in (420, 300, 180):
+                d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, 26), width=6)
+            d.ellipse((cx - 60, cy - 60, cx + 60, cy + 60), fill=(255, 255, 255, 18))
+        elif variante == 1:
+            for k in range(5):
+                y0 = 200 + k * 320 + rng.randint(-40, 40)
+                d.line((0, y0, 1080, y0 - 180), fill=(255, 255, 255, 20), width=26)
+        else:
+            for k in range(6):
+                x0 = 90 + k * 170
+                d.line((x0, 0, x0, 1920), fill=(255, 255, 255, 14), width=4)
+            d.rectangle((120, 1450, 960, 1520), fill=(255, 255, 255, 22))
+        # Vinheta + grão leve para não parecer chapado.
+        vinheta = Image.new("L", (1080, 1920), 0)
+        dv = ImageDraw.Draw(vinheta)
+        dv.ellipse((-260, -260, 1340, 2180), fill=255)
+        vinheta = vinheta.filter(ImageFilter.GaussianBlur(180))
+        preto = Image.new("RGB", (1080, 1920), (0, 0, 0))
+        img = Image.composite(img, preto, vinheta)
+        ruido = Image.effect_noise((1080, 1920), 12).convert("L")
+        img = Image.blend(img, Image.merge("RGB", (ruido, ruido, ruido)), 0.05)
+        destino = pasta / f"fundo_procedural_{i + 1:02d}.png"
+        img.save(destino)
+        saida.append({
+            "arquivo": destino,
+            "path": str(destino),
+            "legenda": termo,
+            "title": termo,
+            "source": "procedural-local",
+            "author": "CreatorYoutube",
+            "license": "Gerado localmente (PIL)",
+            "origem": "procedural",
+        })
+    return saida
+
+
+def _hsv_para_rgb(h: int, s: int, v: int) -> tuple[int, int, int]:
+    """HSV (h 0–359, s/v 0–100) → RGB 0–255."""
+    import colorsys
+
+    r, g, b = colorsys.hsv_to_rgb((h % 360) / 360.0, max(0, min(100, s)) / 100.0, max(0, min(100, v)) / 100.0)
+    return (int(r * 255), int(g * 255), int(b * 255))
+
+
 def coletar(
     termo: str,
     pasta: Path,
@@ -1582,11 +1686,30 @@ def coletar(
     ) if n_clipes else []
     cartoes = montar_cartoes(termo, {}, textos or [])
 
+    # Fundos procedurais variados (2026-12-06): se a coleta real voltou curta,
+    # completa com visuais distintos por bloco — nunca renderizar com 1–2 mídias
+    # por 100 s. Os fundos contam como material distinto na suficiência.
+    _n_real = len(fotos) + len(clipes)
+    _n_procedural = 0
+    if _n_real < limite:
+        try:
+            _fundos = gerar_fundos_procedurais(
+                pasta / "fundos", limite - _n_real, termo=termo,
+                canal_id=os.environ.get("VIDEO_MAKER_CHANNEL", ""),
+                semente="|".join((textos or [])[:3]),
+            )
+            fotos = list(fotos) + _fundos
+            _n_procedural = len(_fundos)
+            print(f"> [materiais] Fundos procedurais: {_n_procedural} (coleta real curta: {_n_real}/{limite}).")
+        except Exception as _err_fundo:
+            print(f"> [materiais] Aviso: fundos procedurais indisponíveis ({_err_fundo})")
+
     return {
         "fotos": fotos,
         "clipes": clipes,
         "cartoes": cartoes,
         "ficha": {},
+        "fundos_procedurais": _n_procedural,
         "creditos": [
             {"author": f.get("author", "Web"), "license": f.get("license", "Editorial"), "source": f.get("source", "")}
             for f in fotos
